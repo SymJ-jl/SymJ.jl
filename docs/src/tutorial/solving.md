@@ -12,7 +12,7 @@ SymJ provides solvers for different types of equations, the most general being `
 
 Equations are specified with `~` (as is common in Julia) or `Eq`. This
 infix operator binds more loosely than everything else, so no
-parentheses are typically needed. Equations are held internally as a
+parentheses are typically needed. There is no implicit "solve for 0"; equations must be explicitly stated. Equations are held internally as a
 `Relation`. The left- and right-hand sides of a relation are returned
 by `lhs` and `rhs` respectively.
 
@@ -84,6 +84,13 @@ SymJ.real_roots((x - 1)^2 * (x^2 - 2), x)
 
 ```@example tut
 SymJ.root_intervals(x^2 - 2, x; width = 1 // 100)
+```
+
+The roots of a polynomial along with their multiplicities are returned by `SymJ.roots` as a vector of root / multiplicity pairs with exact roots, complex ones included:
+
+```@example tut
+ex = prod((x - i)^i for i in 1:4)
+SymJ.roots(ex, x)
 ```
 
 ## Solving equations
@@ -162,7 +169,7 @@ solve(x^3 ~ 1, x)
 
 ### Inequalities
 
-`<` and its relatives compare numbers and return `true` or `false`, so inequalities use other operators: `≪` (typed `\ll`), `≦` (`\leqq`), `≫` (`\gg`), `≧` (`\geqq`) and `≶` (`\lessgtr`).
+`<` and its relatives compare numbers and return `true` or `false`, so inequalities use other operators: `≪` (typed `\ll`), `≦` (`\leqq`), `≫` (`\gg`), `≧` (`\geqq`) and `≶` (`\lessgtr`). Alternatively, the functions `Lt`, `Le`, `Gt`, `Ge` and `Ne` are available, in addition to `Eq`.
 
 The solution to an inequality is a union of intervals:
 
@@ -214,9 +221,11 @@ Equations through Lambert's W have all its branches over ℂ:
 SymJ.solveset(x * exp(x) ~ 1, x; domain = ℂ)
 ```
 
+For equations, solutions are returned as a `SolutionSet` object. These can be tested for emptiness with `isempty`, for inclusion through `in`, and overlap with `intersect`. For finite solution sets, `collect` will return a vector of solutions.
+
 ### More on assumptions
 
-Symbols are complex numbers unless a fact says otherwise. Facts are relations, such as `x > 0`, or membership in one of `Integers ⊂ Rationals ⊂ Reals ⊂ Complexes` (also written `ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ`), such as `n in Integers`. Facts are passed to the `assume` keyword, and only the solutions they allow are kept.
+For most methods, symbols are complex numbers unless a fact says otherwise. Facts are relations, such as `x > 0`, or membership in one of `Integers ⊂ Rationals ⊂ Reals ⊂ Complexes` (also written `ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ`), such as `n in Integers`. Facts are passed to the `assume` keyword, and only the solutions they allow are kept.
 
 The `@assume` macro lets facts be written with Julia's familiar Boolean operators, including `&&`, `||`, `!` and chained comparisons.
 
@@ -265,6 +274,8 @@ end
     16(a^4)^(3//4) / (9a^2)
 end
 ```
+
+In addition to assumptions, some methods have a `domain` keyword argument to specify if the main argument is real or complex, others have an `extension` keyword argument to specify extensions to the rational numbers.
 
 #### Cases
 

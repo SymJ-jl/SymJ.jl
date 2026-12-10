@@ -10,7 +10,7 @@ SymJ is one of several ways to do symbolic mathematics in Julia. Other packages 
 
 - [SymPy](https://github.com/JuliaPy/SymPy.jl) connects to the
   Python library SymPy, a full-featured computer algebra system, which
-  needs a Python installation.
+  needs a Python installation. By design, SymJ shares many similarities to SymPy.
 
 - [Giac](https://github.com/s-celles/Giac.jl) wraps Giac, a mature
   computer algebra system written in C++.
@@ -77,7 +77,7 @@ A symbolic function is made with `@syms f()`:
 f(x^2)
 ```
 
-(`SymFunction` is also used for this task.)
+(`SymJ.SymFunction` is also used for this task.)
 
 An indexed family of variables is an array of symbols named by their
 indices (the array itself is indexed from 1):
@@ -131,14 +131,6 @@ A common idiom is to use `one(x)` or `zero(x)` instead of `1` or `0`.
 
 Expressions are formed with combinations of symbolic numbers, variables, and deferred function calls.
 
-An expression is a tree: an operation applied to arguments. SymJ implements
-TermInterface, so `operation` and `arguments` take it apart; `isexpr` checks if there is an expression tree (or a leaf):
-
-```@example tut
-using SymJ: operation, arguments, isexpr
-F = 9 // 5 * (y - 32)
-operation(F), arguments(F), isexpr(F), isexpr(Sym(9//5))
-```
 
 Expressions are built by applying functions to variables. Expressions are kept in a canonical form: like terms are collected, numbers are combined, and products of powers merge.
 
@@ -154,6 +146,25 @@ sin(-x)
 )
 ```
 
+### Introspection
+
+An expression is a tree: an operation applied to arguments. SymJ implements
+TermInterface, so `operation` and `arguments` take it apart; `isexpr` checks if there is an expression tree (otherwise it is a leaf, either a symbolic number or variable):
+
+```@example tut
+using SymJ: operation, arguments, isexpr
+F = 9 // 5 * (y - 32)
+operation(F), arguments(F), isexpr(F), isexpr(Sym(9//5))
+```
+
+For leaves in an expression, the non-allocating `SymJ.isconstant` is false for symbolic variables, and true for symbolic numbers (and symbolic expressions without variables).
+
+The `free_symbols` method returns a vector of all the different symbolic variables in an expression.
+
+```@example tut
+ex = x^2 - 2y^2
+free_symbols(ex), SymJ.isconstant(ex)
+```
 
 ## Substitution
 
@@ -231,10 +242,10 @@ The conversion of a symbolic constant to a numeric Julia value can be controlled
 | `ex()`, `SymJ.unwrap_const(ex)` | the exact Julia value | `Int`, `Rational`, `π`, …; a float where Julia's arithmetic gives one (`sqrt(2)`) |
 | `SymJ.N(ex)` | a `Float64` (`ComplexF64` when not real) | checked in higher precision |
 | `float(ex)` | a `Float64` or a `BigFloat` (or their complex) | as Julia's `float`: `BigFloat` when `ex` holds a big integer or rational, or is past `Float64`'s range |
-| `SymJ.evalf(ex, T, prec)` | a `T` (`Complex{T}` when not real) | for `BigFloat` type, use `prec` bits |
+| `SymJ.evalf(ex, T, prec)` | a `T` (`Complex{T}` when not real) | for `BigFloat` type, use `prec` bits to modify precision |
 | `T(ex)` (`Int`, `Rational`, `Float64`, `BigFloat`, …) | a `T` | an `InexactError` when the value is not a `T` |
 
-`SymJ.N` (not exported) is a function which returns a `Float64` value for a numeric expression; `float` returns an `AbstractFloat` value, possibly a `BigFloat`. All but `T(ex)` return an expression with a free variable unchanged, so `SymJ.unwrap_const` and `float` can be mapped over a mix of constants and expressions:
+The generic `float` returns an `AbstractFloat` value, a `BigFloat` if needed, and broadcasts over arrays. `SymJ.N` is a function which always returns a `Float64` or a `Complex{Float64}` value for a numeric expression. All but `T(ex)` return an expression with a free variable unchanged, so `SymJ.unwrap_const` and `float` can be mapped over a mix of constants and expressions:
 
 ```@example tut
 map(SymJ.unwrap_const, [Sym(3) / 4, sqrt(Sym(2)), x^2 + x]), float(Sym(pi) / 4)
@@ -244,7 +255,7 @@ map(SymJ.unwrap_const, [Sym(3) / 4, sqrt(Sym(2)), x^2 + x]), float(Sym(pi) / 4)
 SymJ.N(Sym(10)^400), float(Sym(10)^400), SymJ.evalf(sqrt(Sym(2)), BigFloat, 100)
 ```
 
-The value from `N`, `float` and `SymJ.evalf` is computed with more precision where `Float64` (or the requested precision) loses it, so digits lost to cancellation are recovered:
+The value from `SymJ.N`, `float` and `SymJ.evalf` is computed with more precision where `Float64` (or the requested precision) loses it, so digits lost to cancellation are recovered:
 
 ```@example tut
 ex = sqrt(Sym(10)^20 + 1) - Sym(10)^10
@@ -309,7 +320,7 @@ An expression can also be broadcast over a collection:
 u.(0:4)
 ```
 
-Calling interprets the expression each time. For many evaluations, `lambdify` compiles it into a Julia function, as fast as one written by hand:
+Calling interprets the expression each time. For many evaluations, `lambdify` (utilizing RuntimeGeneratedFunctions as Symbolics does) compiles it into a Julia function, as fast as one written by hand and avoiding world-age issues:
 
 ```@example tut
 g = lambdify(sin(x)^2 + exp(-x / 2), x)
@@ -369,12 +380,6 @@ contour(xs, ys, (x,y) -> ex(; x, y))
 
 There are several functions to extract and manipulate parts of expressions.
 
- The `free_symbols` method returns a vector of all free symbols, empty if the expression is constant. (`SymJ.isconstant` tests for this without allocating.)
-
-```@example tut
-ex = x^2 - 2y^2
-free_symbols(ex), SymJ.isconstant(ex)
-```
 
 `SymJ.gather` groups the terms of an expression by powers of a variable (SymPy's `collect`); `SymJ.coeff` picks out one coefficient:
 
@@ -493,11 +498,16 @@ refine(sin(x + 2n*Sym(π)); assume = @assume(n in Integers))
 ### More fine-grained simplification
 
 The transformations `simplify` tries are also available on their own,
-unexported: `SymJ.simplify_rational`, `SymJ.simplify_powers`,
-`SymJ.simplify_trig`, `SymJ.simplify_hyperbolic`, `SymJ.simplify_log`,
-`SymJ.simplify_radicals` and `SymJ.simplify_gamma`. `SymJ.simplify_denominator`
-(SymPy's `radsimp`, also available under that name) writes an expression with a
-denominator free of radicals, whatever the size:
+unexported:
+[`SymJ.simplify_rational`](@ref),
+[`SymJ.simplify_powers`](@ref),
+[`SymJ.simplify_trig`](@ref),
+[`SymJ.simplify_hyperbolic`](@ref),
+[`SymJ.simplify_log`](@ref),
+[`SymJ.simplify_radicals`](@ref),
+[`SymJ.simplify_gamma`](@ref), and
+[`SymJ.simplify_denominator`](@ref)
+(SymPy's `radsimp`), which writes an expression with a denominator free of radicals:
 
 ```@example tut
 (
@@ -523,8 +533,11 @@ SymJ.simplify_gamma(factorial(n) / (factorial(k) * factorial(n - k)))
 With SpecialFunctions' `gamma` it also applies the reflection formula
 (`gamma(x)gamma(1 - x) = π/sin(πx)`) and the duplication formula.
 
+## Expand
 
-Expansion goes the other way. `SymJ.expand_trig` writes trigonometric
+`expand` distributes products and positive integer powers over sums.
+
+As with `simplify`, there are specialized methods. `SymJ.expand_trig` writes trigonometric
 and hyperbolic functions of sums and integer multiples through
 functions of the terms:
 
@@ -647,7 +660,6 @@ factor(x^6 - y^6)
 )
 ```
 
-
 Assumptions may change how an expression factors:
 
 ```@example tut
@@ -661,11 +673,23 @@ factor(ex; assume = (x ∈ ℝ,))
 (Without facts, symbols are complex, and
 $\sqrt{ab} = \sqrt{a}\sqrt{b}$ can fail.)
 
+Factoring over extensions of the rational numbers is possible; see the `extension` keyword.
+
+```@example tut
+(
+factor(x^2 + 1),
+factor(x^2 + 1; extension = (im,)),
+factor(x^2 - 2; extension = sqrt(Sym(2)))
+)
+```
+
 `SymJ.factor_squarefree` only separates repeated factors, which is cheaper:
 
 ```@example tut
 SymJ.factor_squarefree(expand((x - 1)^3 * (x + 2)^2))
 ```
+
+Related to factoring a polynomial are the roots of a polynomial, discussed in the section on solving.
 
 Other polynomial operations include the least common multiple (`lcm`) and the greatest common divisor (`gcd`) of polynomials:
 

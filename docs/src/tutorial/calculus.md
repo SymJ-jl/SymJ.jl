@@ -160,7 +160,7 @@ expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))
 ## Integrals
 
 Antiderivatives come from `integrate`, from SymJIntegrate, a package
-that use both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi's rules).
+that uses both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi's rules).
 
 ```@example tut
 integrate(x^2 * exp(x), x)
@@ -239,18 +239,17 @@ numeric limits where `f` is not singular, is a float:
 `integrate(x / sqrt(1 - x^3), (x, 0, 1//2))` is `0.12832…`.
 
 An integrand proven to have no elementary antiderivative, over numeric limits where the
-integral converges, gives the integral unevaluated; `SymJ.N` (or `float`, or calling it) finds its
-value by numeric quadrature (QuadGK's), and `SymJ.evalf` to a `BigFloat` precision:
+integral converges, gives the integral unevaluated; `float` (or `SymJ.N`, or calling it) finds its value by numeric quadrature (QuadGK's), and `SymJ.evalf` to a `BigFloat` precision:
 
 ```@example tut
 ex = integrate(exp(x^3), (x, 0, 1))
-ex, SymJ.N(ex), SymJ.evalf(ex, BigFloat, 100)
+ex, float(ex), SymJ.evalf(ex, BigFloat, 100)
 ```
 
 ```@example tut
 @syms y
 ex = integrate(exp(-x^2 * y^2), (x, 0, 1), (y, 0, 1))
-ex, SymJ.N(ex)
+ex, float(ex)
 ```
 
 Before keeping such an integral, SymJ tries differentiation under the integral sign
@@ -376,15 +375,18 @@ SymJ.dsolve(y'(x) ~ y(x)^2 - 2 / x^2, y(x))
 ```
 
 An equation nonlinear in `y'` gives its general solutions and its
-singular solutions; Clairaut's equation gives a family of lines and
-their envelope, and d'Alembert's equation a solution in the parameter
-`p = y'`:
+singular solutions; Clairaut's equation (`y = xy' + f(y')`) gives a family of lines and
+their envelope:
 
 ```@example tut
-(
-SymJ.dsolve(y(x) ~ x * y'(x) + y'(x)^2, y(x)),
+SymJ.dsolve(y(x) ~ x * y'(x) + y'(x)^2, y(x))
+```
+
+For d'Alembert's equation (`y = xf(y') + g(y')`), a solution in the parameter
+`p = y'` is given:
+
+```@example tut
 SymJ.dsolve(y(x) ~ 2x * y'(x) + y'(x)^2, y(x))
-)
 ```
 
 When `y` cannot be solved for, the solution is implicit:
@@ -398,23 +400,24 @@ through the roots of the characteristic polynomial; a right side is
 handled by undetermined coefficients, or by variation of parameters:
 
 ```@example tut
-(
-SymJ.dsolve(y''(x) + 2y'(x) + 5y(x) ~ 0, y(x)),
+SymJ.dsolve(y''(x) + 2y'(x) + 5y(x) ~ 0, y(x))
+```
+
+```@example tut
 SymJ.dsolve(y''(x) + y(x) ~ sin(x), y(x))
-)
 ```
 
 ```@example tut
 SymJ.dsolve(y''(x) + y(x) ~ tan(x), y(x))
 ```
 
-Cauchy–Euler equations, with coefficients `x^k` on `y⁽ᵏ⁾`, are solved too:
+Cauchy–Euler equations (with coefficients `x^k` on `y⁽ᵏ⁾`, such as `ax²y'' + bxy' + cy = g(x)`) are solved too:
 
 ```@example tut
 SymJ.dsolve(x^2 * y''(x) - 2y(x) ~ 0, y(x))
 ```
 
-Equations that reduce to Bessel's or Airy's equation have solutions in
+Equations that reduce to Bessel's equation (`x²y'' + xy' + (x² - ν²)y = 0`) or Airy's equation (`y'' ± kxy = 0`) have solutions in
 those functions, or in elementary ones for Bessel functions of
 half-integer order:
 
@@ -511,6 +514,20 @@ series(sin(x), x)
 series(exp(x), x, 1, 3)
 ```
 
+A series is an object that keeps its error term. Series about the same
+point can be added, multiplied and divided, with the order tracked:
+
+```@example tut
+s, c = series(sin(x), x), series(cos(x), x)
+s / c
+```
+
+Calling `Sym` on a series drops the `O` term:
+
+```@example tut
+Sym(s)
+```
+
 Laurent series (negative powers), Puiseux series (fractional powers), logarithmic terms and expansions at infinity (in powers of `1/x`) are included:
 
 ```@example tut
@@ -553,19 +570,6 @@ series(exp(x^2) * erfc(x), x, Inf, 4)
 ```
 
 
-A series is an object that keeps its error term. Series about the same
-point can be added, multiplied and divided, with the order tracked:
-
-```@example tut
-s, c = series(sin(x), x), series(cos(x), x)
-s / c
-```
-
-Calling `Sym` on a series drops the `O` term:
-
-```@example tut
-Sym(s)
-```
 
 ## Sums
 

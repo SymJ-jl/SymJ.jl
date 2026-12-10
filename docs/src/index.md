@@ -3,17 +3,13 @@
 !!! warning "Work in progress"
     SymJ is under active development. Its interface may change, including in ways that break existing code, before a stable release.
 
-SymJ is a symbolic manipulation kernel written in pure Julia. It
-builds expressions in a canonical form as you go, keeps numbers exact,
-and is fast: construction, expansion, differentiation and substitution
-are within a small factor of SymEngine, and usually
-faster. Expressions are callable, so they can stand in for functions
-in numeric code, and they implement
-[TermInterface](https://github.com/JuliaSymbolics/TermInterface.jl),
-so generic term-rewriting code, such as
-[GruntzLimit](https://github.com/jverzani/GruntzLimit.jl) for limits
-and [RischIntegrate](https://github.com/jverzani/RischIntegrate.jl)
-for integrals, works on them.
+SymJ is a symbolic manipulation kernel written in pure Julia. It is
+influenced by the SymPy library for Python and implements many of the
+features of a traditional computer algebra system. SymJ builds
+expressions in a canonical form as you go, keeps numbers exact, and is
+reasonably fast.
+
+- This page introduces the general usage.
 
 - The tutorial works through the symbolic side of calculus with SymJ, in four pages: [Expressions](tutorial/expressions.md), [Solving](tutorial/solving.md), [Calculus](tutorial/calculus.md) and [Matrices](tutorial/matrices.md).
 
@@ -40,11 +36,9 @@ using SymJ
     SymPy.jl. Julia reports such a name as ambiguous only where it is used unqualified:
     there, write `SymJ.simplify(ex)`, or choose SymJ's with `using SymJ: simplify`.
 
-### Symbolic variables and numbers
+### Symbolic variables and symbolic expressions
 
-Variables are made with `@syms`, or with `Sym` from a name. Numbers
-stay exact: `Sym` makes an exact number, and arithmetic with symbols
-keeps integers and rationals exact.
+Symbolic variables are made with `@syms`, or with `Sym` from a name.
 
 ```@example usage
 @syms x y z
@@ -52,20 +46,16 @@ p = (x + 1)^2 / 3
 ```
 
 ```@example usage
-sqrt(Sym(8)), sin(Sym(π) / 3), Sym(2)^100
+θ = Sym(:θ)
 ```
 
-A floating point number in an operation makes the result a float, so
-use `1//2`, not `1/2`, for an exact half:
+Variables have type `Sym`, as do symbolic expressions. Symbolic expressions are built by using symbolic variables in arithmetic operations or by calling methods for `Sym` objects:
 
 ```@example usage
-x / 2 == x * (1 // 2), x * (1 / 2)
+2 + x + y^2 + sin(z)
 ```
 
-A useful idiom is to use `one(x)/2`, for some variable `x` say, in
-contrast to `1/2`.
-
-### Expressions are built in canonical form
+#### Expressions are built in canonical form
 
 Sums collect like terms and products collect like bases as they are
 built, with no separate simplification step:
@@ -73,6 +63,31 @@ built, with no separate simplification step:
 ```@example usage
 x + 2x - y + x * y * x, exp(x) * exp(y), (x * y)^2
 ```
+
+#### Expressions implement TermInterface
+
+SymJ implements the TermInterface contract. Expressions have a tree-like structure, with the leaves being symbolic variables or symbolic numbers and otherwise, a node has an "operation" and accompanying "arguments".
+
+
+### Symbolic numbers
+
+When used in symbolic expressions numbers are promoted to be `Sym` objects. Integers and rationals stay exact and their symbolic values are widened as needed. Symbolic numbers can be produced directly using the `Sym` constructor.
+
+
+
+```@example usage
+sqrt(Sym(8)), sin(Sym(π) / 3), Sym(2)^100
+```
+
+A floating point number in an operation makes the result a float, so, for example,
+use `1//2`, not `1/2`, for an exact half:
+
+```@example usage
+x / 2 == x * (1 // 2), x * (1 / 2)
+```
+
+A useful idiom is to use `one(x)/2`, for some variable `x` say, in contrast to `1/2`.
+
 
 ### Calling an expression
 
@@ -107,10 +122,7 @@ ex(; x = 2, y = 3), ex(; x = 2)
 ex(x => 2), subs(ex, x => y + 1)
 ```
 
-
-
-
-For speed in a loop, `lambdify` compiles an expression into a Julia function:
+When performance is important, `lambdify` compiles an expression into a Julia function:
 
 ```@example usage
 ex = sin(x)^2 + 3x^5 - exp(-x / 2)
@@ -138,7 +150,7 @@ SymJ.nsimplify(1.4142135623730951)
 
 ### Algebra
 
-Several methods for algebraic manipulation, such as `expand`, `factor`, `simplify`, `cancel`, and `apart`, are exported.
+Overall, there are very few exported functions; however, several methods for algebraic manipulation, such as `expand`, `factor`, `simplify`, `cancel`, and `apart`, are exported.
 
 ```@example usage
 expand((x + y + 1)^3)
@@ -159,14 +171,15 @@ cancel((x^2 - 1) / (x + 1)), apart(1 / (x^2 - 1), x)
 
 #### Polynomials
 
+Polynomials may be kept as standard symbolic expressions or, through the `Poly` constructor as sparse, multivariate, symbolic polynomials. When there are many terms, `Poly` objects have performance gains over a simple symbolic expression and some additional methods.
 
 For polynomial expressions, `gcd` works:
 
 ```@example usage
 gcd(x^2 - 1, x^2 + 2x + 1)
 ```
+For `Poly` objects, there are specific methods, like `degree` or `nterms`:
 
-The `Poly` constructor is used to create sparse, multivariate, symbolic polynomials. These have some performance gains over a simple symbolic expression and some additional methods.
 
 ```@example usage
 q = SymJ.Poly(x^2 * y + 3x - 1, x, y)
@@ -193,31 +206,4 @@ solve([x + y ~ 3, x - y ~ 1], [x, y])
 
 Assumptions may be specified to `solve` and many other methods; assumptions are not attached to a variable.
 
-### Calculus
-
-The basic operations `limit`, `diff`, and `integrate` of calculus are implemented in `SymJ` or a related package.
-
-For derivatives, `diff` differentiates an expression with respect to a specified variable; `diff(f, x, n)` gives the `n`-th derivative.
-
-```@example usage
-diff(x^x, x), diff(sin(x)^2, x, 2)
-```
-
-The notation allows for mixed derivatives:
-
-```@example usage
-diff(x^2 * y, x, y)
-```
-
-Limits are computed by GruntzLimit (loaded by default) and
-integrals by SymJIntegrate, two companion packages that work on
-SymJ expressions.
-
-```@example usage
-limit(sin(x) / x, x => 0), limit((1 + 1 / x)^x, x => Inf)
-```
-
-```@example usage
-using SymJIntegrate
-integrate(x * sin(x), x), integrate(1 / (1 + x^2), (x, -1, 1))
-```
+There are other methods for solving specific equations, such as `SymJ.dsolve` for solving symbolic differential equations.

@@ -18,6 +18,7 @@ A few ideas run through the package:
 
 * Expressions are callable: an expression in one variable evaluates at a number to a Julia number (`u(3)`); pairs substitute (`(x^2 + y)(x => 2)` is `y + 4`).
 
+SymPy was an inspiration for SymJ. The development of SymJ was greatly aided by a review of the large issue tracker of the SymPy project.
 
 ```julia
 using SymJ
@@ -38,7 +39,9 @@ cancel((x^2 - 1)/(x^2 + 2x + 1))  # (x - 1)/(x + 1)
 solve(x^2 - 2 ~ 0, x)             # [-sqrt(2), sqrt(2)]
 ```
 
-The CAS badge compares SymJ (with GruntzLimit for limits and
+## Benchmarks
+
+The CAS badge compares SymJ (with
 SymJIntegrate for integrals), Symbolics (with GruntzLimit and
 RischIntegrate), SymPy, Giac and RSSN on 311 problems: expansion, factoring, gcds, rational
 functions, partial fractions, derivatives, equations, limits and
@@ -51,8 +54,6 @@ For more thorough benchmarking, [casbench.github.io](https://casbench.github.io/
 has "reproducible, verified and dated benchmarks" of computer algebra systems, Julia
 packages (including [SymJ](https://casbench.github.io/results/systems/symj-jl/)) and
 other systems.
-
-The development of SymJ was greatly aided by a review of the large issue tracker of the SymPy project.
 
 ## Notes on Julia versions
 
