@@ -63,7 +63,7 @@ SymJ works on Julia 1.12 and later, but the experience differs by version. Times
 |:------------------------|----------:|----------------:|:-------------------|
 | 1.12                    | ~1 s      | ~10 min         | no                 |
 | 1.13.0 – 1.13.4         | 3–5 s     | ~4 min          | yes, see below     |
-| 1.13.5 (expected)       | 3–5 s     | ~4 min          | fixed              |
+| 1.13.5 and later        | 1–2 s     | ~1.5 min        | fixed              |
 | 1.14.0-beta1 and before | ~0.5 s    | ~3 min          | yes, see below     |
 | 1.14.0-beta2 and later  | ~0.5 s    | ~3 min          | fixed              |
 
