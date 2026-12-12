@@ -89,8 +89,10 @@ function _factor_poly(p::Poly{SymNumber}; gcd_method::Symbol = :auto)
     for (q, m) in sqf, g in _factor_sqfree(q)
         push!(out, g => m)
     end
-    sort!(out; by = fm -> (fm.second, degree(fm.first), string(Sym(fm.first))))
-    unit, out
+    # (the keys computed once: `sort!(out; by)` printed each factor at every comparison,
+    # a third of the time of factor(x^12 - 1))
+    keys = [(m, degree(q), string(Sym(q))) for (q, m) in out]
+    unit, out[sortperm(keys)]
 end
 
 function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing, extension = nothing)::Sym
@@ -322,8 +324,20 @@ function _zassenhaus(f::Vector{BigInt})
         k += 1
         pk *= p
     end
-    lifted = _hensel_lift(_zmod(f, pk), modfacs, p, k)
-    _recombine(f, lifted, pk)
+    T = _lift_type(pk, n)
+    m = T(pk)
+    _recombine(f, _hensel_lift(_zmod(f, m), modfacs, p, k), m)
+end
+
+# The integer type for Hensel lifting and recombination mod M, for f of degree n: Int or
+# Int128 when no product can overflow (coefficients below 2M, the leading one of h in
+# _hensel2 before it is reduced; sums of at most n + 1 products in _zmul), else BigInt.
+# (van Hoeij's precision is often just past 64 bits: BigInts that small spent most of
+# their time being allocated)
+function _lift_type(M::Integer, n::Int)
+    M <= isqrt(typemax(Int) ÷ (4 * (n + 1))) && return Int
+    M <= isqrt(typemax(Int128) ÷ (4 * (n + 1))) && return Int128
+    BigInt
 end
 
 const _FACTOR_PRIMES = filter(_isprime32, 3:2:3000)
@@ -432,7 +446,8 @@ end
 # equal-degree factorization (p odd): the monic irreducible factors of degree d of g
 function _edf(g::Vector{Int}, d::Int, p::Int, rng = _XorShift(0x9e3779b97f4a7c15))
     _udeg(g) == d && return [g]
-    e = (big(p)^d - 1) ÷ 2
+    # (an Int when p^d fits: a BigInt exponent made each squaring step a BigInt shift)
+    e = d * log2(p) < 62 ? (p^d - 1) ÷ 2 : (big(p)^d - 1) ÷ 2
     while true
         _check_deadline()
         a = _utrim!(Int[Int(_next!(rng) % UInt64(p)) for _ in 1:_udeg(g)])
@@ -451,13 +466,13 @@ end
 
 ## integer polynomials (Vector{BigInt}, low to high)
 
-_ztrim!(a::Vector{BigInt}) = (while !isempty(a) && iszero(a[end]); pop!(a); end; a)
-_zmod(a::Vector{BigInt}, m::BigInt) = _ztrim!(BigInt[mod(c, m) for c in a])
-_zsym(a::Vector{BigInt}, m::BigInt) = _ztrim!(BigInt[(r = mod(c, m); r > m >> 1 ? r - m : r) for c in a])
+_ztrim!(a::Vector{<:Integer}) = (while !isempty(a) && iszero(a[end]); pop!(a); end; a)
+_zmod(a::Vector{<:Integer}, m::T) where {T<:Integer} = _ztrim!(T[mod(c, m) for c in a])
+_zsym(a::Vector{T}, m::T) where {T<:Integer} = _ztrim!(T[(r = mod(c, m); r > m >> 1 ? r - m : r) for c in a])
 
-function _zmul(a::Vector{BigInt}, b::Vector{BigInt})
-    (isempty(a) || isempty(b)) && return BigInt[]
-    r = zeros(BigInt, length(a) + length(b) - 1)
+function _zmul(a::Vector{T}, b::Vector{T}) where {T<:Integer}
+    (isempty(a) || isempty(b)) && return T[]
+    r = zeros(T, length(a) + length(b) - 1)
     for i in eachindex(a)
         _check_deadline()               # (a row of big-integer products: SymJ's time limit)
         for j in eachindex(b)
@@ -467,8 +482,8 @@ function _zmul(a::Vector{BigInt}, b::Vector{BigInt})
     _ztrim!(r)
 end
 
-function _zsub(a::Vector{BigInt}, b::Vector{BigInt})
-    r = zeros(BigInt, max(length(a), length(b)))
+function _zsub(a::Vector{T}, b::Vector{T}) where {T<:Integer}
+    r = zeros(T, max(length(a), length(b)))
     for i in eachindex(a)
         r[i] += a[i]
     end
@@ -507,12 +522,12 @@ end
 
 # F ≡ g*h mod p, g monic, lc(h) = lc(F), gcd(g, h) = 1 mod p: lift to F ≡ G*H mod p^k
 # (linear lifting, one power of p per step)
-function _hensel2(F::Vector{BigInt}, g::Vector{BigInt}, h::Vector{BigInt}, p::Int, k::Int)
-    M = big(p)^k
+function _hensel2(F::Vector{T}, g::Vector{T}, h::Vector{T}, p::Int, k::Int) where {T<:Integer}
+    M = T(p)^k
     gp = _utrim!(Int[mod(c, p) for c in g])
     hp = _utrim!(Int[mod(c, p) for c in h])
     _, s, t = _uxgcd(gp, hp, p)
-    pj = big(p)
+    pj = T(p)
     for _ in 1:(k - 1)
         _check_deadline()
         e = _zmod(_zsub(F, _zmul(g, h)), M)
@@ -528,8 +543,8 @@ function _hensel2(F::Vector{BigInt}, g::Vector{BigInt}, h::Vector{BigInt}, p::In
     _zmod(g, M), _zmod(h, M)
 end
 
-function _zadd_scaled(a::Vector{BigInt}, b::Vector{Int}, c::BigInt)
-    r = zeros(BigInt, max(length(a), length(b)))
+function _zadd_scaled(a::Vector{T}, b::Vector{Int}, c::T) where {T<:Integer}
+    r = zeros(T, max(length(a), length(b)))
     for i in eachindex(a)
         r[i] = a[i]
     end
@@ -540,16 +555,16 @@ function _zadd_scaled(a::Vector{BigInt}, b::Vector{Int}, c::BigInt)
 end
 
 # F ≡ lc(F) Π facs mod p (facs monic, coprime): monic lifts of the facs mod p^k
-function _hensel_lift(F::Vector{BigInt}, facs::Vector{Vector{Int}}, p::Int, k::Int)
-    M = big(p)^k
+function _hensel_lift(F::Vector{T}, facs::Vector{Vector{Int}}, p::Int, k::Int) where {T<:Integer}
+    M = T(p)^k
     l = F[end]
     length(facs) == 1 && return [_zmod(F .* invmod(l, M), M)]
     mid = length(facs) ÷ 2
     g = foldl((a, b) -> _umul(a, b, p), facs[1:mid])
     h = _uscale(foldl((a, b) -> _umul(a, b, p), facs[(mid+1):end]), Int(mod(l, p)), p)
-    hb = BigInt.(h)
+    hb = T.(h)
     hb[end] = l                            # exact leading coefficient
-    G, H = _hensel2(F, BigInt.(g), hb, p, k)
+    G, H = _hensel2(F, T.(g), hb, p, k)
     vcat(_hensel_lift(G, facs[1:mid], p, k), _hensel_lift(H, facs[(mid+1):end], p, k))
 end
 
@@ -574,7 +589,8 @@ function _subsets(n::Int, s::Int)
     end
 end
 
-function _recombine(f::Vector{BigInt}, lifted::Vector{Vector{BigInt}}, M::BigInt)
+# (lifted and M are Ints when M is small, see _zassenhaus; the trial division is over BigInt)
+function _recombine(f::Vector{BigInt}, lifted::Vector{Vector{T}}, M::T) where {T<:Integer}
     out = Vector{BigInt}[]
     rest = collect(eachindex(lifted))
     s = 1
@@ -582,11 +598,14 @@ function _recombine(f::Vector{BigInt}, lifted::Vector{Vector{BigInt}}, M::BigInt
         found = false
         for S in _subsets(length(rest), s)
             _check_deadline()
-            cand = BigInt[f[end]]
+            cand = T[mod(f[end], M)]
             for i in S
                 cand = _zmod(_zmul(cand, lifted[rest[i]]), M)
             end
-            g = _zprimitive(_zsym(cand, M))
+            g = _zprimitive(BigInt.(_zsym(cand, M)))
+            # (a factor's constant term divides f's: most candidates fail here, before
+            # the division)
+            iszero(f[1]) || (!iszero(g[1]) && iszero(rem(f[1], g[1]))) || continue
             q = _zdivexact(f, g)
             q === nothing && continue
             push!(out, g)

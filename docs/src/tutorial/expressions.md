@@ -216,7 +216,7 @@ sin(Sym(π) / 4), log(Sym(1)), sin(Sym(2))
 
 To work with these symbolic values in the rest of the Julia ecosystem, there are numerous ways to produce related values.
 
-In SymJ, symbolic expressions are subtypes of `Function` (that is, `Sym <: Function`) and have an associated call syntax. What is returned differs by what is called and how. For a symbolic number or numeric constant, the expression is evaluated to a Julia object:
+In SymJ, symbolic expressions are callable, though they are not subtypes of `Function`. What is returned differs by what is called and how. For a symbolic number or numeric constant, the expression is evaluated to a Julia object:
 
 ```@example tut
 ex, ex1 = Sym(2)^8, sqrt(Sym(2))
@@ -360,12 +360,14 @@ The use of pairs is a shortcut notation for `subs`.
 
 ## Plotting
 
-Since an expression in zero or one variable is callable, it can be passed where a function is expected, for instance to a plotting package:
+Since an expression in zero or one variable is callable, it can be passed where a function is expected, as to `find_zero` or `quadgk`, or as `ex.(xs)` with broadcasting. An expression is not a subtype of `Function`, but Plots takes one as it takes a function (SymJ adds recipes when Plots is loaded), in the forms `plot(ex, a, b)`, `plot(ex)`, `plot(ex, xs)`, `plot([ex1, ex2], a, b)`, and `plot(ex1, ex2, a, b)` for a parametric curve:
 
 ```julia
 using Plots
 plot(sin(x)^2 * exp(-x / 4), 0, 4pi)
 ```
+
+A package that takes only a `Function` is given one by [`lambdify`](@ref) (or `t -> ex(t)`): `plot(lambdify(ex), a, b)`.
 
 For plot recipes requiring a multivariate function, a specification of variables might be needed:
 
@@ -844,14 +846,22 @@ pw, pw(x => -2), diff(pw, x)
 limit(pw, x => 0), limit(pw, x => 1; dir = :-)
 ```
 
-`ifelse` with a symbolic condition is a piecewise function of two pieces,
-resolved when a substitution decides the condition (write the condition
-with `≫` and its kin: `x > 0` compares numbers and returns a `Bool`):
+A piecewise function of two pieces is `SymJ.piecewise(c => a, true => b)`,
+or for short `SymJ.ifelse(c, a, b)`, resolved when a substitution decides
+the condition (write the condition with `≫` and its kin: `x > 0` compares
+numbers and returns a `Bool`):
 
 ```@example tut
-f = ifelse(x ≫ 0, x, -x)
+f = SymJ.piecewise(x ≫ 0 => x, true => -x)
 f, f(x => -3)
 ```
+
+Why not Base's `ifelse`? Base itself calls `ifelse` on values whose type it
+does not know, so a SymJ method for `Base.ifelse` would make Julia discard
+and recompile that code once SymJ is loaded, as well as the precompiled
+code of packages loaded after it, such as Pkg, slowing their first use.
+`Base.ifelse` keeps taking only a `Bool` condition, and SymJ's version
+lives under its own name.
 
 The unit step `SymJ.heaviside` (½ at 0) and the delta `SymJ.dirac` are
 its derivative pair; `SymJ.piecewise(ex)` writes `heaviside`, `sign`,

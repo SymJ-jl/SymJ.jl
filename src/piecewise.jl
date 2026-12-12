@@ -127,7 +127,7 @@ function piecewise(pairs::Pair...)
 end
 
 """
-    ifelse(c, a, b)
+    SymJ.ifelse(c, a, b)
 
 With a symbolic condition `c`, the piecewise function `SymJ.piecewise(c => a, true => b)`:
 `a` where `c` holds, else `b`. A substitution that decides `c` picks the piece, and a
@@ -139,12 +139,19 @@ condition is an `ArgumentError`.
 the condition is written with `≪`, `≦`, `≫`, `≧`, `Eq` or `Ne`.
 
 ```julia
-f = ifelse(x ≫ 0, x, -x)        # piecewise(x ≫ 0 => x, true => -x)
-f(x => -3), diff(f, x)          # 3, piecewise(x ≫ 0 => 1, true => -1)
-ifelse(Sym(2) ≫ 1, 10, 20)      # 10
+f = SymJ.ifelse(x ≫ 0, x, -x)     # piecewise(x ≫ 0 => x, true => -x)
+f(x => -3), diff(f, x)            # 3, piecewise(x ≫ 0 => 1, true => -1)
+SymJ.ifelse(Sym(2) ≫ 1, 10, 20)   # 10
 ```
+
+With a `Bool` condition, Base's `ifelse`. SymJ adds no method to `Base.ifelse`: Base calls
+it on values of unknown type (`ifelse(::Any, …)`), and a method would invalidate that
+code when SymJ loads, and the cached code of packages loaded after it, such as Pkg
+(notes/inference_leaks.md).
 """
-Base.ifelse(c::Union{Relation,FactAnd,FactOr,Sym}, a, b) = piecewise(c => a, true => b)
+function ifelse end
+ifelse(c::Union{Relation,FactAnd,FactOr,Sym}, a, b) = piecewise(c => a, true => b)
+ifelse(c::Bool, a, b) = Base.ifelse(c, a, b)
 
 _pieces(e::Sym) = [(e.args[i], e.args[i+1]) for i in 1:2:length(e.args)]
 _pwnode(ps) = _mkfn_node(:piecewise, Sym[x for p in ps for x in p])

@@ -243,6 +243,10 @@ _isexactnum(a::Sym) = a.kind == NUMBER && isexact(a.num)
 
 GCD and LCM of expressions that are polynomials with numeric coefficients in their
 symbols, computed through [`Poly`](@ref); `method` and `maxtime` as for polynomials.
+Coefficients that are roots of rational numbers (`sqrt(Sym(2))`, `Sym(12)^(1//3)`) are
+adjoined to the rationals, as with `extension`: the gcd and the lcm are over the field
+the coefficients generate, so `gcd((x + sqrt(2))*(x - 1), (x + sqrt(2))*(x + 3))`, expanded,
+is `x + sqrt(2)`.
 
 With `extension` (as for [`factor`](@ref): `im`, a root of a rational number, or a tuple
 of them) the gcd and the lcm are over the rationals with those numbers added:
@@ -251,12 +255,14 @@ of them) the gcd and the lcm are over the rationals with those numbers added:
 """
 function Base.gcd(a::Sym, b::Sym; method::Symbol = :auto, maxtime = nothing, extension = nothing)
     exts = _extension_list(extension)
+    exts === nothing && (exts = _coefficient_extension(a, b))
     exts === nothing || return _within(() -> _with_widening(_gcd_ext, a, b, exts), maxtime)
     _isexactnum(a) && _isexactnum(b) && return Sym(SymNumber(gcd(_rat(a.num), _rat(b.num))))
     _within(() -> _with_widening(() -> Sym(_gcd_poly(_poly_pair(a, b)...; method))), maxtime)
 end
 function Base.lcm(a::Sym, b::Sym; method::Symbol = :auto, extension = nothing)
     exts = _extension_list(extension)
+    exts === nothing && (exts = _coefficient_extension(a, b))
     exts === nothing || return _with_widening(_lcm_ext, a, b, exts)
     _isexactnum(a) && _isexactnum(b) && return Sym(SymNumber(lcm(_rat(a.num), _rat(b.num))))
     _with_widening(() -> Sym(_lcm_poly(_poly_pair(a, b)...; method)))
@@ -293,6 +299,24 @@ end
 function _monic(e::Sym, gs::Vector{Sym})
     g = Poly{Sym}(expand(e), gs)
     iszero(g) ? g : Poly{Sym}(expand(cancel(Sym(g) / g.coefs[1])), gs)
+end
+
+# the roots of rational numbers among the coefficients of a and b (√2, 12^(1/3),
+# (-1)^(1/3)), as an `extension` list, when a and b are polynomials in their symbols
+# with those numbers in the coefficients; nothing when the coefficients are rational
+# (the plain path), or when another kind of atom appears (sin(x): the plain path's error)
+function _coefficient_extension(a::Sym, b::Sym)
+    gs = Set{Sym}()
+    (_numpoly_symbols!(gs, a) && _numpoly_symbols!(gs, b)) && return nothing
+    atoms = Set{Sym}()
+    (_poly_atoms!(atoms, a) && _poly_atoms!(atoms, b)) || return nothing
+    rs = Sym[]
+    for t in atoms
+        _isnamed(t) && continue
+        _is_radical_number(t) || return nothing
+        push!(rs, t)
+    end
+    isempty(rs) ? nothing : Any[r for r in _display_sort(rs)]
 end
 
 function _poly_pair(a::Sym, b::Sym)

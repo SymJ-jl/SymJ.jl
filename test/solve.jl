@@ -343,6 +343,19 @@
     @test_throws ArgumentError x >= 1
     @test occursin("≪", (try x < 1 catch e; sprint(showerror, e) end))
     @test occursin("≧", (try x >= 1 catch e; sprint(showerror, e) end))
+    # `x > 0` reaches SymJ as `0 < x` (from Julia 1.13 on); the message also names the
+    # direction typed
+    @test occursin("x ≫ 0", (try x > 0 catch e; sprint(showerror, e) end))
+    @test occursin("x ≧ 1", (try x >= 1 catch e; sprint(showerror, e) end))
+    @test occursin("x ≪ 1", (try x < 1 catch e; sprint(showerror, e) end))
+    @test Sym(3) > 2
+    @test !(2 >= Sym(3))
+    # from Julia 1.13 on, no SymJ methods for > and >= (Base's y < x, y <= x): one would
+    # invalidate inference of `a > 0` outside SymJ (notes/inference_leaks.md); on 1.12
+    # they stay, as without them SymJ's precompile runs away
+    @test VERSION < v"1.13-" || !any(m -> m.module === SymJ, methods(>))
+    @test VERSION < v"1.13-" || !any(m -> m.module === SymJ, methods(>=))
+    @test !any(m -> m.module === SymJ, methods(convert, (Type{Sym}, Sym)))
 
     # systems of inequalities: one unknown (sets), several (cylindrical, linear)
     @test string(solve([x ≫ 1, x ≪ 3], [x])) == "(1, 3)"
@@ -791,4 +804,82 @@ end
     @test all(d -> collect(keys(d)) == [y, x], SymJ.fsolve([x^3 + y^3 ~ 1, x^2 + y ~ 3], [y, x]))
     # the type prints by its short name after `using SymJ`
     @test Base.isexported(SymJ, :OrderedDict)
+end
+
+@testset "integer solutions of nonlinear equations (Diophantine)" begin
+    @syms x y z
+    Z2 = (x ∈ ℤ, y ∈ ℤ)
+    C1 = Sym(:C1)
+    pairs(sols) = Set((s[x], s[y]) for s in sols)
+    # the points of the solutions, families at C1 in ks (evaluated closely, then rounded)
+    function points(sols, ks)
+        out = Set{Tuple{BigInt,BigInt}}()
+        for s in sols, k in (has(s[x], C1) || has(s[y], C1) ? ks : (0,))
+            v = [round(BigInt, real(SymJ.evalf(subs(s[u], C1 => k), BigFloat, 2000))) for u in (x, y)]
+            push!(out, (v[1], v[2]))
+        end
+        out
+    end
+    # every integer solution in a box among the points, every point a solution
+    function agrees(F, sols; box = 40, ks = -12:12)
+        P = points(sols, ks)
+        brute = Set((X, Y) for X in big(-box):big(box), Y in big(-box):big(box) if iszero(F(X, Y)))
+        all(p -> iszero(F(p...)), P) && issubset(brute, P)
+    end
+    # xy-form, through the divisors
+    @test pairs(solve([x * y ~ 6], [x, y]; assume = Z2)) ==
+          Set(Sym.(p) for p in [(1, 6), (2, 3), (3, 2), (6, 1), (-1, -6), (-2, -3), (-3, -2), (-6, -1)])
+    @test agrees((X, Y) -> 3X * Y + 2X - 5Y + 7, solve([3x * y + 2x - 5y + 7 ~ 0], [x, y]; assume = Z2))
+    # ellipses: finitely many
+    @test length(solve([x^2 + y^2 ~ 25], [x, y]; assume = Z2)) == 12
+    @test agrees((X, Y) -> 3X^2 + X * Y + 2Y^2 - 5X + 4Y - 100, solve([3x^2 + x * y + 2y^2 - 5x + 4y ~ 100], [x, y]; assume = Z2))
+    @test agrees((X, Y) -> X^2 + X * Y + Y^2 - 7, solve([x^2 + x * y + y^2 ~ 7], [x, y]; assume = Z2))
+    # parabolic (b² = 4ac): families quadratic in C1
+    @test agrees((X, Y) -> X^2 + 2X * Y + Y^2 + 3X - 5Y + 2, solve([x^2 + 2x * y + y^2 + 3x - 5y + 2 ~ 0], [x, y]; assume = Z2))
+    @test agrees((X, Y) -> 4X^2 + 12X * Y + 9Y^2 + X - 2, solve([4x^2 + 12x * y + 9y^2 + x ~ 2], [x, y]; assume = Z2))
+    @test solve([y^2 + x ~ 6], [x, y]; assume = Z2) == [Dict(x => 6 - y^2, y => y)]   # x of degree 1
+    # a square discriminant: (Y - sX)(Y + sX) = K through the divisors
+    @test length(solve([x^2 - y^2 ~ 15], [x, y]; assume = Z2)) == 8
+    @test agrees((X, Y) -> 6X^2 + 5X * Y - 4Y^2 + 3X + 7Y - 20, solve([6x^2 + 5x * y - 4y^2 + 3x + 7y ~ 20], [x, y]; assume = Z2))
+    # Pell-type: families through the powers of the fundamental unit
+    pell = solve([x^2 - 2y^2 ~ 1], [x, y]; assume = Z2)
+    @test agrees((X, Y) -> X^2 - 2Y^2 - 1, pell; box = 200)
+    @test (big(577), big(408)) in points(pell, -6:6)
+    @test agrees((X, Y) -> X^2 - 2Y^2 + 1, solve([x^2 - 2y^2 ~ -1], [x, y]; assume = Z2); box = 200)
+    @test agrees((X, Y) -> X^2 - 13Y^2 - 27, solve([x^2 - 13y^2 ~ 27], [x, y]; assume = Z2); box = 200)
+    @test agrees((X, Y) -> 5X^2 - 7X * Y + Y^2 + 3X - 2Y - 11, solve([5x^2 - 7x * y + y^2 + 3x - 2y ~ 11], [x, y]; assume = Z2); box = 100)
+    # x² - 61y² = -1: the least solution is (29718, 3805), its unit 1766319049 + 226153980√61
+    @test (big(29718), big(3805)) in points(solve([x^2 - 61y^2 ~ -1], [x, y]; assume = Z2), 0:0)
+    # none: x² ≡ 2 (mod 3) has no solution
+    @test isempty(solve([x^2 - 3y^2 ~ 2], [x, y]; assume = Z2))
+    # factored first: each factor's solutions (here two lines)
+    @test length(solve([x^2 - y^2 - 4x + 4y ~ 0], [x, y]; assume = Z2)) == 2
+    @test isempty(solve([x^2 ~ 2], [x, y]; assume = Z2))
+    # a polynomial family with integer coefficients is integer solutions
+    # (another unknown left free when the solver's choice gives x = -√(z - 1))
+    @test solve([y ~ x^2, z ~ y + 1], [x, y, z]; assume = (Z2..., z ∈ ℤ)) == [Dict(x => x, y => x^2, z => x^2 + 1)]
+    @test_throws ArgumentError solve([y ~ x^2 / 2, z ~ y], [x, y, z]; assume = (Z2..., z ∈ ℤ))   # x even
+    # an unknown of degree 1: the others free (coefficient ±1) or in residue classes
+    @syms w
+    Z3 = (Z2..., z ∈ ℤ)
+    @test solve([z ~ x^2 + y^2], [x, y, z]; assume = Z3) == [Dict(x => x, y => y, z => x^2 + y^2)]
+    @test length(solve([3z ~ x^2 + y^2 + 1], [x, y, z]; assume = Z3)) == 4    # x, y ≢ 0 (mod 3)
+    @test isempty(solve([3z ~ x^2 + 1], [x, z]; assume = (x ∈ ℤ, z ∈ ℤ)))      # x² ≢ 2 (mod 3)
+    # sums of squares and other sums of even powers: finitely many, by a search
+    @test length(solve([x^2 + y^2 + z^2 ~ 50], [x, y, z]; assume = Z3)) == 84
+    @test length(solve([x^2 + y^2 + z^2 + w^2 ~ 30], [x, y, z, w]; assume = (Z3..., w ∈ ℤ))) == 576   # Jacobi: 8·σ(30)
+    @test Set((s[x], s[y]) for s in solve([x^4 + y^4 ~ 97], [x, y]; assume = Z2)) ==
+          Set(Sym.(p) for p in [(2, 3), (3, 2), (-2, 3), (3, -2), (2, -3), (-3, 2), (-2, -3), (-3, -2)])
+    @test isempty(solve([x^2 + y^2 + z^2 ~ 7], [x, y, z]; assume = Z3))     # 7 = 8k + 7
+    # Pythagorean triples: (k(m² - n²), 2kmn, k(m² + n²)) and that with x, y swapped
+    pyth = solve([x^2 + y^2 ~ z^2], [x, y, z]; assume = Z3)
+    @test length(pyth) == 2
+    @test all(s -> iszero(expand(s[x]^2 + s[y]^2 - s[z]^2)), pyth)
+    trip = Set(Tuple(Int(subs(s[u], Sym(:C1) => m, Sym(:C2) => n, Sym(:C3) => k)) for u in (x, y, z))
+               for s in pyth, m in -6:6, n in -6:6, k in -12:12)
+    @test (20, 21, 29) in trip
+    @test (-21, 20, -29) in trip
+    # other nonlinear equations in integer unknowns: an error, not the real solutions
+    @test_throws ArgumentError solve([x^3 + y^3 ~ 9], [x, y]; assume = Z2)
+    @test_throws ArgumentError solve([x^2 + y^2 ~ 25, x + y ~ z], [x, y, z]; assume = (Z2..., z ∈ ℤ))
 end

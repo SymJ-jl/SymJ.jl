@@ -285,12 +285,16 @@ ones, checking each candidate by exact division.
 Recombination by trying subsets is exponential in the number of modular factors, and
 some irreducible polynomials split into many factors modulo every prime (the
 Swinnerton-Dyer polynomials). From nine factors on, SymJ uses **van Hoeij's method**:
-traces of the lifted factors form a lattice in which the true factors give short
-vectors, found by lattice reduction (LLL). The reduction is exact, in integers (Cohen's
+data of the lifted factors form a lattice in which the true factors give short
+vectors, found by lattice reduction (LLL). The data are the coefficients of the
+logarithmic derivatives f·g′/g (whose sums over a true factor have computable bounds,
+small at both ends), fed in one column at a time with only the bits above those bounds
+(Novocin's gradual feeding; Hart, van Hoeij and Novocin 2011), and the precision is
+raised only when the columns run out. The reduction is exact, in integers (Cohen's
 integral LLL), because a single short vector is taken as proof that the polynomial is
-irreducible, and floating point could not guarantee that. Keeping it in integers instead
-of rationals made it 8–13x faster: the degree-64 Swinnerton-Dyer polynomial is shown
-irreducible in 0.76 s.
+irreducible, and floating point could not guarantee that. The degree-64
+Swinnerton-Dyer polynomial is shown irreducible in about 30 ms, and x¹²⁰ − 1, with 39
+factors modulo the prime chosen, factors in about 15 ms.
 
 **Multivariate polynomials** use Wang's extended Zassenhaus method:
 
@@ -459,6 +463,11 @@ With Latexify loaded, an extension gives `latexify` recipes for expressions and
 relations, and a `text/latex` display for them, for arrays of expressions and for
 tuples of expressions. Notebooks and these pages then show results typeset. As in
 SymPyCore, the printed form, which is valid Julia, is handed to Latexify to typeset.
+
+With RischIntegrate loaded, an extension declares SymJ's expressions symbolic terms for it
+(`RischIntegrate.symbolic_term_type`), so that it builds its answers with SymJ's own
+operations and keeps constants exact (`cos(1)`, not `0.5403…`). It recognized them as
+`Function`s before they stopped being one.
 
 ## How it compares
 

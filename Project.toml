@@ -21,9 +21,13 @@ TermInterface = "8ea1fca8-c5ef-4a55-8b96-4e9afe9c9a3c"
 
 [weakdeps]
 Latexify = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
+RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
+RischIntegrate = "c180fd1b-065d-41df-ac4d-d8d9562c1957"
 
 [extensions]
 SymJLatexifyExt = "Latexify"
+SymJRecipesBaseExt = "RecipesBase"
+SymJRischIntegrateExt = "RischIntegrate"
 
 [compat]
 CommonEq = "0.2.1"
@@ -34,11 +38,13 @@ HypergeometricFunctions = "0.3"
 LambertW = "1"
 Latexify = "0.16.12"
 LinearAlgebra = "1"
-OrderedCollections = "1.6"
+OrderedCollections = "1.6, 2"
 PolyLog = "2.4.2"
 PrecompileTools = "1.0.1"
 Primes = "0.5"
 QuadGK = "2.0.2"
+RecipesBase = "1.3"
+RischIntegrate = "1.8"
 RuntimeGeneratedFunctions = "0.5.12"
 SpecialFunctions = "2.3"
 TermInterface = "2"
@@ -50,8 +56,9 @@ HypergeometricFunctions = "34004b35-14d8-5ef3-9330-4cdb6864b03a"
 Latexify = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
 PolyLog = "85e3b03c-9856-11eb-0374-4dc1f8670e7f"
 Primes = "27ebfcd6-29c5-5fa9-bf4b-fb8fc14df3ae"
+RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["ForwardDiff", "HypergeometricFunctions", "Latexify", "PolyLog", "Primes", "SpecialFunctions", "Test"]
+test = ["ForwardDiff", "HypergeometricFunctions", "Latexify", "PolyLog", "Primes", "RecipesBase", "SpecialFunctions", "Test"]

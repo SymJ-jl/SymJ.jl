@@ -355,6 +355,20 @@ end
     @test (SymJ.@rule (~x)^(~n::isinteger) => ~n * (~x)^(~n - 1))(x^3) == 3x^2
     @test (SymJ.@rule (~x)^(~n::isinteger) => ~n * (~x)^(~n - 1))(x^y) === nothing
     @test (SymJ.@rule (~f)(-~x) => (~f)(~x))(h(-t)) == h(t)
+    # a sum (product) pattern whose parts each take one term (factor), with no slot among
+    # them, fails at once against a subject with more terms (factors) than it has parts
+    # (it took 96 s for 92 terms: every way of giving the terms to the parts was tried)
+    sum4 = SymJ.@rule(~!a * t^~!r + ~!b * t^~!s + ~!c * t^~!q + ~!d * t^~!w => 1)
+    poly = expand(prod((t - i)^i for i in 1:6))
+    @test SymJ._quickfail(sum4.lhs.node, poly)
+    @test sum4(poly) === nothing
+    @test sum4(2t^5 - t^3 + 7t^2 + t) == 1
+    prod4 = SymJ.@rule((~!a + ~!b * t)^~!m * (~!c + ~!d * t)^~!n * (~!e + ~!f * t)^~!p * (~!g + ~!h * t)^~!q => 1)
+    @test SymJ._quickfail(prod4.lhs.node, prod((t - i)^i for i in 1:6) * exp(-t))
+    @test prod4((t - 1) * (t + 2)^3 * (2t + 5) * (t - 7)) == 1
+    # a term ~c*u (one free slot, the rest literal) collects every term with u's factors,
+    # so it may take more terms than the pattern has parts (SymPy #3883)
+    @test match(SymJ.pattern(:(~c * a + log(a))), a * t + 3a + log(a)) == Dict(:c => t + 3)
     @test_throws ArgumentError SymJ.@rule(sin(~x) => cos(~y))
     # rules at run time: a template or a function of the bindings
     @test SymJ.rule(:(sin(~x)^2) => :(1 - cos(~x)^2))(sin(t)^2) == 1 - cos(t)^2
@@ -394,6 +408,23 @@ end
     @test match(SymJ.pattern(:((~!b * sin(x))^(1 // 2))), sqrt(a * sin(x))) == Dict(:b => a)
     @test match(SymJ.pattern(:((~!b * sin(x))^(~n))), sin(x)^(3 // 2)) == Dict(:b => 1, :n => Sym(3) / 2)
     @test (SymJ.@rule (~!b * cos(~u))^(5 // 2) => ~b + ~u)(cos(x)^(5 // 2)) == 1 + x
+    # a factor (P₁*P₂)^~!r beside other factors: with r = 1 it is the factors P₁ and P₂
+    # (matched nothing: the power took one of the subject's factors; SymJOSR)
+    pr = SymJ.pattern(:(~!e * (sin(~u)^(~!p) * cos(~v)^(~!q))^(~!r)))
+    @test match(pr, a * sin(x) * cos(y)^2) == Dict(:e => a, :u => x, :p => 1, :v => y, :q => 2, :r => 1)
+    @test match(pr, sin(x) * cos(y)^2) == Dict(:e => 1, :u => x, :p => 1, :v => y, :q => 2, :r => 1)
+    @test match(pr, a * sqrt(sin(x) * cos(y))) == Dict(:e => a, :u => x, :p => 1, :v => y, :q => 1, :r => Sym(1) / 2)
+    @test match(pr, a * sin(x)) === nothing
+    @test match(SymJ.pattern(:(3 * ~e * (2 * sin(~u) * cos(~v))^(~!r))), 6a * sin(x) * cos(y)) == Dict(:e => a, :u => x, :v => y, :r => 1)
+    @test match(SymJ.pattern(:(log(~!e * (sin(~u)^(~!p) * cos(~v)^(~!q))^(~!r)))), log(a * sin(x) / cos(y))) ==
+        Dict(:e => a, :u => x, :p => 1, :v => y, :q => -1, :r => 1)
+    pl = SymJ.pattern(:(~!e * ((~!a + ~!b * x)^(~!p) * (~!c + ~!d * x)^(~!q))^(~!r)))
+    @test match(pl, (x + 1) / (3x + 2)) !== nothing
+    @test match(pl, y * (x + 1) / (3x + 2)) !== nothing
+    @test match(pl, y * (x + 1)) !== nothing
+    # two such factors
+    @test match(SymJ.pattern(:((sin(~u) * cos(~u))^(~!r) * (exp(~v) * log(~v))^(~!s))), sin(x) * cos(x) * exp(y) * log(y)) ==
+        Dict(:u => x, :v => y, :r => 1, :s => 1)
 end
 
 @testset "rewrite to a target" begin

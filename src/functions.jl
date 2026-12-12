@@ -103,10 +103,11 @@ end
 # had to infer it all. The REPL's hint inference does that from scratch, with its own
 # cache, as one types integrate(sin(x), ... : it ran for minutes, and on Julia 1.13 it
 # froze Ctrl-R history search (which waits on the same thread pool).
-# Not on Julia 1.14, where the barrier made SymJ's own precompile run past an hour on
-# macOS (60 s without; Linux was unaffected), and whose Ctrl-R freeze is fixed upstream
-# (JuliaLang/julia#65238, marked for backport to 1.14).
-@static if VERSION < v"1.14-"
+# Not from Julia 1.13.5 on, which have the upstream Ctrl-R fix (JuliaLang/julia#65238):
+# there the barrier costs more than it saves. On 1.13.5 it made SymJ's precompile ~20 min
+# (80 s without) and its load 3.7–5.4 s (1.2–2.2 s without); on 1.14 the precompile ran
+# past an hour on macOS (60 s without).
+@static if VERSION < v"1.13.5"
     _apply_float_entry(rule, name, args) = Base.inferencebarrier(_apply_float)(rule, name, args)::Union{Nothing,Sym}
 else
     _apply_float_entry(rule, name, args) = _apply_float(rule, name, args)

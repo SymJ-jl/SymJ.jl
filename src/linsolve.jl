@@ -135,6 +135,12 @@ function solve(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple
             # Julia 1.14's inference of the package run past 40 minutes)
             ok && !isempty(split) && return solve(split, vars; assume)
         end
+        # integer unknowns in a polynomial equation that is not linear: its integer
+        # solutions (Diophantine; diophantine.jl)
+        if all(v -> _isnamed(v) && get(A.dom, v, _CR) <= _ZR, vs) && !_islinear(eqs, vs)
+            rz = _diophantine(eqs, vs, A)
+            rz === nothing || return rz
+        end
         r = with(() -> solve(eqs, vars), _SYSTEM_ASSUME => A)
         # (a family in free unknowns narrowed by their facts first: a1 + b1 = 0 with a1, b1 > 0
         # has none; SymPy #12932, #12546)
@@ -147,7 +153,26 @@ function solve(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple
             end
             out
         end
-        return r isa Cases ? _map_cases(keep, r) : keep(r)
+        keepz(sols) = _dio_check_families(keep(sols), vs, A)
+        try
+            return r isa Cases ? _map_cases(keepz, r) : keepz(r)
+        catch err
+            (err isa ArgumentError && startswith(err.msg, _DIO_FAMILY_MSG)) || rethrow()
+            # a family not of integers in the free unknown the solver chose (x = √(z - 1)
+            # from y = x², z = y + 1): another unknown left free (the solver keeps the last)
+            for i in 1:(length(vs) - 1)
+                rot = circshift(vs, i)
+                r2 = with(() -> solve(eqs, rot), _SYSTEM_ASSUME => A)
+                out = try
+                    r2 isa Cases ? _map_cases(keepz, r2) : keepz(r2)
+                catch err2
+                    (err2 isa ArgumentError && startswith(err2.msg, _DIO_FAMILY_MSG)) || rethrow()
+                    nothing
+                end
+                out === nothing || return out
+            end
+            rethrow()
+        end
     end
     uvars = Sym[Sym(v) for v in vars]
     all(_isnamed, uvars) || return with(_NOT_PARAMS => unique!(Sym[s for v in uvars for s in _named(v)])) do   # (typed: see _factsyms)

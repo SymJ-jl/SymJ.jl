@@ -18,7 +18,7 @@ evaluation, relations, pattern matching, open questions), [Algebra](@ref design-
 - **Speed comparable to SymEngine.** Construction, canonicalization, expansion,
   differentiation and substitution should be within a small factor of SymEngine, and
   ideally faster.
-- **Callable objects.** Symbolic objects subtype `Function` (via `AbstractSymbolic`).
+- **Callable objects.** Symbolic objects are callable, but not subtypes of `Function`: a subtype would make each `hash` or `convert` method on them invalidate Base's methods on `::Function` (notes/inference_leaks.md). Broadcasting takes them as scalars; plotting goes through recipes (the RecipesBase extension).
   Calling is meant to make expressions drop-in replacements for functions in numeric
   code:
   - `ex(x => 1, y => 2)` substitutes and returns a `Sym`.
@@ -61,7 +61,7 @@ evaluation, relations, pattern matching, open questions), [Algebra](@ref design-
 ## One concrete node type
 
 ```julia
-abstract type AbstractSymbolic <: Function end
+abstract type AbstractSymbolic end    # callable, but not <: Function
 
 mutable struct Sym <: AbstractSymbolic
     const kind::Kind              # NUMBER SYMBOL CONSTANT ADD MUL POW FN

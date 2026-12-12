@@ -95,13 +95,18 @@ Sym(x::Irrational) = throw(ArgumentError("Sym: no exact form of $x; use Sym(Floa
 
 # `<`, `≤`, `>`, `≥` compare expressions as numbers (a Bool), so they work for
 # constants; for anything with a symbol, an error pointing to the symbolic operator.
-const _SYMBOLIC_OP = Dict(:< => ("≪", "\\ll", "Lt"), :<= => ("≦", "\\leqq", "Le"),
-                          :> => ("≫", "\\gg", "Gt"), :>= => ("≧", "\\geqq", "Ge"))
+# From Julia 1.13 on `x > 0` arrives here as `0 < x` (see below), so the error gives
+# both directions.
+const _SYMBOLIC_OP = Dict(:< => ("<", ">", "≪", "≫", "\\ll", "\\gg", "Lt"),
+                          :<= => ("<=", ">=", "≦", "≧", "\\leqq", "\\geqq", "Le"),
+                          :> => (">", "<", "≫", "≪", "\\gg", "\\ll", "Gt"),
+                          :>= => (">=", "<=", "≧", "≦", "\\geqq", "\\leqq", "Ge"))
 function _compare(op::Symbol, a::Sym, b::Sym)::Bool
     if _hassymbol(a) || _hassymbol(b)
-        infix, tab, f = _SYMBOLIC_OP[op]
-        throw(ArgumentError("`$a $op $b`: `$op` compares numbers and returns a Bool; for a " *
-                            "symbolic inequality use `$infix` (typed $tab) or `$f(a, b)`"))
+        lt, gt, infix, xfni, tab, bat, f = _SYMBOLIC_OP[op]
+        throw(ArgumentError("`$a $lt $b` (or `$b $gt $a`): `$lt` and `$gt` compare numbers " *
+                            "and return a Bool; for a symbolic inequality use `$a $infix $b` " *
+                            "or `$b $xfni $a` (typed $tab, $bat), or `$f(a, b)`"))
     end
     va, vb = N(a), N(b)
     (va isa Real && vb isa Real) || throw(ArgumentError("`$a $op $b`: not real numbers"))
@@ -127,12 +132,22 @@ function _sign_of_difference(a::Sym, b::Sym, va, vb)
     iszero(simplify(d)) && return 0
     throw(ArgumentError("cannot decide the sign of $d numerically"))
 end
+
+# From Julia 1.13 on, no methods for `>` and `>=`: Base's `>(x, y) = y < x` and
+# `>=(x, y) = y <= x` reach these. Base has that one method for each, so a SymJ method
+# would be followed by inference of `x > 0` on an `x` of unknown type anywhere (Base,
+# Pkg's TOML printer, the compiler itself): `using SymJ` invalidated ~400 compiled
+# methods, a few seconds to re-infer on first use (notes/inference_leaks.md). On 1.12,
+# without them, inference of SymJ's own precompile runs away (> 20 min, against 5), so
+# there they stay.
 for (S, T) in ((Sym, Sym), (Sym, Real), (Real, Sym))
     @eval Base.:<(a::$S, b::$T) = _compare(:<, Sym(a), Sym(b))
     @eval Base.:<=(a::$S, b::$T) = _compare(:<=, Sym(a), Sym(b))
-    @eval Base.:>(a::$S, b::$T) = _compare(:>, Sym(a), Sym(b))
-    @eval Base.:>=(a::$S, b::$T) = _compare(:>=, Sym(a), Sym(b))
     @eval Base.isless(a::$S, b::$T) = _compare(:<, Sym(a), Sym(b))
+    @static if VERSION < v"1.13-"
+        @eval Base.:>(a::$S, b::$T) = _compare(:>, Sym(a), Sym(b))
+        @eval Base.:>=(a::$S, b::$T) = _compare(:>=, Sym(a), Sym(b))
+    end
 end
 
 Base.:(==)(a::Relation, b::Relation) = a.op === b.op && a.lhs == b.lhs && a.rhs == b.rhs

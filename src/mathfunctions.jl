@@ -120,13 +120,20 @@ function Base.round(x::Sym, r::RoundingMode = RoundNearest; digits::Union{Nothin
     s = Sym(base)^digits
     _round(x * s, r) / s
 end
+# floor(Int, x) and the like: through Base.inferencebarrier, because Base has one method
+# floor(::Type{T}, x), so inference of a call floor(Int, ::Any) in code outside SymJ
+# (Base's replace on a string of unknown type, reached from Pkg's REPL prompt) follows
+# this method too, and from round(::Sym) the whole package: Pkg's prompt took ~3 min
+# to appear after using SymJ.
+_round_to(::Type{T}, x::Sym, r::RoundingMode) where {T<:Integer} = T(round(x, r))
 for (f, r) in ((:floor, RoundDown), (:ceil, RoundUp), (:trunc, RoundToZero))
     @eval begin
         Base.$f(x::Sym; kw...) = round(x, $r; kw...)
-        Base.$f(::Type{T}, x::Sym) where {T<:Integer} = T(round(x, $r))
+        Base.$f(::Type{T}, x::Sym) where {T<:Integer} = Base.inferencebarrier(_round_to)(T, x, $r)::T
     end
 end
-Base.round(::Type{T}, x::Sym, r::RoundingMode = RoundNearest) where {T<:Integer} = T(round(x, r))
+Base.round(::Type{T}, x::Sym, r::RoundingMode = RoundNearest) where {T<:Integer} =
+    Base.inferencebarrier(_round_to)(T, x, r)::T
 
 ## conversions of numbers: Int(Sym(3)), Rational(Sym(7)/2), BigFloat(PI); an
 ## InexactError when the value does not fit the type (a symbol, an irrational for an

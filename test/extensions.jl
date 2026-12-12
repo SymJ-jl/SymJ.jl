@@ -3,6 +3,7 @@
 import SpecialFunctions as SF
 import HypergeometricFunctions as HF
 import PolyLog as PL
+import RecipesBase
 
 @testset "extensions" begin
     @syms x n a b c
@@ -141,5 +142,19 @@ import PolyLog as PL
         @test N(PL.li(Sym(1) // 2, Sym(9) // 10)) ≈ sum(0.9^k / sqrt(k) for k in 1:3000)
         @test SF.zeta(Sym(-3)) == Sym(1) / 120
         @test SF.gamma(Sym(-3) / 2) == 4sqrt(PI) / 3
+    end
+
+    # plotting: an expression is handed to Plots as the function t -> ex(t)
+    @testset "RecipesBase" begin
+        rec(args...) = only(RecipesBase.apply_recipe(Dict{Symbol,Any}(), args...)).args
+        r = rec(sin(x)^2, 0, 2)
+        @test r[1](0.5) ≈ sin(0.5)^2
+        @test r[2:3] == (0, 2)
+        @test rec(x^3)[1](2) == 8
+        @test rec(x^2, [1, 2])[2] == [1, 2]
+        @test map(g -> g(2), rec([x, x^2], 0, 1)[1]) == [2, 4]
+        r = rec(cos(x), sin(x), 0, 1)
+        @test (r[1](0), r[2](0)) == (1, 0)
+        @test r[3:4] == (0, 1)
     end
 end

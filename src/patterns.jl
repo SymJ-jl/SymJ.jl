@@ -63,7 +63,7 @@ function _slotspec(a)
 end
 
 function _pred_value(p)
-    p isa Function && return p
+    p isa _Callable && return p
     if p isa Symbol
         for M in (Main, Base, @__MODULE__)
             isdefined(M, p) && return getfield(M, p)
@@ -119,7 +119,7 @@ function _to_pat(ex::Expr, P::_PatBuild)::Sym
     if (f === :/ || f === (/) || f === ://) && P.binds === nothing && length(args) == 2 && _hasslot(args[2])
         return mul(args[1], _pat_pow(args[2], SymNumber(-1)))
     end
-    f isa Function && return Sym(f(args...))
+    f isa _Callable && return Sym(f(args...))
     f isa Symbol || throw(ArgumentError("pattern: can't read the function $f"))
     f === :// && length(args) == 2 && return args[1] / args[2]
     (f === :+ || f === :*) && length(args) == 1 && return args[1]
@@ -158,7 +158,7 @@ function _pat_function(f::Symbol)
     M = @__MODULE__
     isdefined(M, f) || return nothing
     g = getfield(M, f)
-    g isa Function && !(g isa Sym) ? g : nothing
+    g isa _Callable && !(g isa Sym) ? g : nothing
 end
 
 # the function a head slot binds, for a function node's name
@@ -185,13 +185,54 @@ struct _PNode
     divides::Bool            # a product's coefficient divides into its slots
     optional::Bool           # a product ~!b*t, t literal: as a sum's term, absent when b = 0
     need::Int                # a sum's terms or a product's factors a subject needs at least
+    most::Int                # and can have at most (typemax(Int): no bound; _most)
+    # a product with a factor (P₁*P₂)^~!r: (the exponent's node, the product with that
+    # factor replaced by P₁ and P₂), what the product is when r takes its default 1
+    flat::Vector{Tuple{_PNode,_PNode}}
 end
 function _PN(kind, sym; name = NONAME, flavor = 0x00, pred = nothing, num = N1, kids = _PNode[],
              literals = Sym[], slots = _PNode[], divides = false)
     optional = kind == _P_MUL && length(_slotnames!(Set{Symbol}(), sym)) == 1 && any(sl -> sl.flavor == _SL_DEF, slots)
     need = kind == _P_ADD || kind == _P_MUL ?
         length(literals) + count(q -> !(kind == _P_ADD && q.optional), kids) + count(sl -> !_zero_ok(sl), slots) : 0
-    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need)
+    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need,
+           _most(kind, kids, literals, slots), Tuple{_PNode,_PNode}[])
+end
+
+# the most terms (factors) a sum (product) pattern can match: with no slot among its parts
+# (a slot takes a group of elements), each part and literal takes one element, and a
+# product's coefficient may be one more. Not for a sum with a part ~c*t, one free slot and
+# the rest literal, which collects every term with t's factors (g x + 3g as (x + 3) g;
+# _pm_others). (A product's (P₁*P₂)^~r factor matches more when r = 1, through p.flat:
+# _quickfail checks for that.) A pattern of 4 parts against a sum of 92 terms then fails
+# at once, not after every way of giving the terms to the parts.
+function _most(kind, kids, literals, slots)
+    (kind == _P_ADD || kind == _P_MUL) && isempty(slots) || return typemax(Int)
+    kind == _P_ADD && any(q -> q.kind == _P_MUL && length(q.slots) == 1 && isempty(q.kids) && !isempty(q.literals), kids) &&
+        return typemax(Int)
+    length(kids) + length(literals) + (kind == _P_MUL)
+end
+
+# the product p with its flattened forms filled in: for each factor (P₁*P₂)^~e, e a slot,
+# the product with that factor replaced by the factors of P₁*P₂ (itself with its
+# flattened forms, for a second such factor)
+function _with_flat(p::_PNode)::_PNode
+    for i in eachindex(p.kids)
+        q = p.kids[i]
+        (q.kind == _P_POW && q.kids[1].kind == _P_MUL && q.kids[2].kind == _P_SLOT) || continue
+        b = q.kids[1]
+        kids = _PNode[]
+        for j in eachindex(p.kids)
+            j == i ? append!(kids, b.kids) : push!(kids, p.kids[j])
+        end
+        literals = append!(copy(p.literals), b.literals)
+        slots = append!(copy(p.slots), b.slots)
+        need = length(literals) + length(kids) + count(sl -> !_zero_ok(sl), slots)
+        m = _PNode(_P_MUL, p.sym, p.name, p.flavor, p.pred, p.num * b.num, kids, literals, slots,
+                   p.divides || b.divides, false, need, _most(_P_MUL, kids, literals, slots), Tuple{_PNode,_PNode}[])
+        push!(p.flat, (q.kids[2], _with_flat(m)))
+    end
+    p
 end
 
 _zero_ok(sl::_PNode) = sl.flavor == _SL_DEF || sl.flavor == _SL_STAR
@@ -234,8 +275,8 @@ function _pcompile(p::Sym, P::_PatBuild)
             _hasslot(f) ? push!(others, _pcompile(f, P)) : push!(literals, f)
         end
     end
-    _PN(_P_MUL, p; num = p.num, kids = _written_order(others, P), literals, slots = _slot_order(slots, P),
-        divides = !isempty(slots) || any(q -> q.kind == _P_POW && _recip_pat(q), others))
+    _with_flat(_PN(_P_MUL, p; num = p.num, kids = _written_order(others, P), literals, slots = _slot_order(slots, P),
+                   divides = !isempty(slots) || any(q -> q.kind == _P_POW && _recip_pat(q), others)))
 end
 
 # defaults first, then scaled slots, then slots with predicates, each as written: so the
@@ -468,7 +509,7 @@ function _ac_elems(p::_PNode, s::Sym)
 end
 
 # a cheap test that p can't match s, before any search: the head, a function's arity,
-# whether a sum or product has enough terms or factors
+# whether a sum or product has enough terms or factors, and not too many
 function _quickfail(p::_PNode, s::Sym)
     K = p.kind
     K == _P_LIT && return !_eq(p.sym, s)
@@ -484,12 +525,21 @@ function _quickfail(p::_PNode, s::Sym)
         # (p.need, set when p is compiled: a sum's term ~!b*t may be absent, b = 0)
         have = K == _P_ADD ? (s.kind == ADD ? length(s.args) + (s.num != N0) : !iszero(s)) :
             (s.kind == MUL ? length(s.args) + 1 : 2)   # a product's coefficient may be an element
-        return have < p.need
+        return have < p.need || (have > p.most && isempty(p.flat))
     end
     false
 end
 
 function _pm_ac(p::_PNode, s::Sym, B::_Binds, k::_Goal)::Bool
+    _pm_ac1(p, s, B, k) && return true
+    # a factor (P₁*P₂)^~!r with r = 1 is the factors P₁ and P₂, each matching elements of
+    # its own: ~!e*((~!a + ~!b*x)^~!p*(~!c + ~!d*x)^~!q)^~!r against (x + 1)/(B*x + A)
+    for (pe, q) in p.flat
+        _exp_one(pe, B) && _bind(B, pe.name, ONE, pe.pred, _gmatch(q, s, k)) && return true
+    end
+    false
+end
+function _pm_ac1(p::_PNode, s::Sym, B::_Binds, k::_Goal)::Bool
     _quickfail(p, s) && return false
     elems = _ac_elems(p, s)
     elems === nothing && return false
@@ -866,7 +916,7 @@ SymJ.rule(:((~x)^(~n)) => d -> d[:n] * d[:x]^(d[:n] - 1))
 function rule(p::Pair)
     lhs = p.first isa Pattern ? p.first : pattern(p.first)
     t = p.second
-    t isa Function && !(t isa Sym) && return Rule(lhs, B -> t(_bdict(B)), string(lhs.ex, " => ", t))
+    t isa _Callable && !(t isa Sym) && return Rule(lhs, B -> t(_bdict(B)), string(lhs.ex, " => ", t))
     _mkrule(lhs, d -> _to_pat(t, _PatBuild(d)), t)
 end
 
@@ -1012,7 +1062,6 @@ replace(e -> SymJ.isnumber(e) ? 2e : e, x^2 + 3x + 1)              # x^4 + 6x + 
 """
 Base.replace(ex::Sym, r::Rule) = rewrite(ex, r; fixpoint = false)
 Base.replace(ex::Sym, r::Rule, s::Rule, rs::Rule...) = rewrite(ex, r, s, rs...; fixpoint = false)
-# (a Sym is callable, so these are written out against Base's replace(f::Function, p::Pair))
 Base.replace(ex::Sym, p::Pair) = _replace_with(ex, (p,))
 Base.replace(ex::Sym, p::Pair, q::Pair, rest::Pair...) = _replace_with(ex, (p, q, rest...))
 Base.replace(ex::Sym, p::Union{Pair,Rule}, q::Union{Pair,Rule}, rest::Union{Pair,Rule}...) = _replace_with(ex, (p, q, rest...))
@@ -1020,8 +1069,8 @@ function _replace_with(ex::Sym, ps)
     fs = Any[_replacer(q) for q in ps]
     _replace_walk(e -> (for f in fs; v = f(e); v === nothing || return v; end; nothing), ex)
 end
+Base.replace(::AbstractSymbolic, ::Sym) = throw(ArgumentError("replace: give the replacements as old => new"))
 function Base.replace(f::Function, ex::Sym)
-    f isa Sym && throw(ArgumentError("replace: give the replacements as old => new"))
     _replace_walk(e -> (v = f(e); v === nothing ? nothing : Sym(v)), ex)
 end
 
@@ -1065,8 +1114,8 @@ function _replacer(p::Pair)
         o = Sym(old)
         return e -> _eq(e, o) ? Sym(new) : nothing
     end
-    old isa Function || throw(ArgumentError("replace: $old => $new is not a replacement"))
-    new isa Function || throw(ArgumentError("replace: $new is not a function (for the predicate $old)"))
+    old isa _Callable || throw(ArgumentError("replace: $old => $new is not a replacement"))
+    new isa _Callable || throw(ArgumentError("replace: $new is not a function (for the predicate $old)"))
     function (e)
         t = old(e)
         t isa Bool || throw(ArgumentError("replace: $old($e) is $t, not true or false; to replace calls of a function, use a pattern, such as :(sin(~x)) => :(cos(~x))"))

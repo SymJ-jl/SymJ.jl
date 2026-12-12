@@ -521,10 +521,15 @@ end
 # coefficients: the basis over Q(parameters) divided by them
 function _gb_divisors(g::Sym, vars::Vector{Sym})
     P = try Poly{Sym}(g, vars) catch; return end
-    evs, cs = collect(exponent_vectors(P)), collect(coefficients(P))
+    # (cs typed and a loop, not foreach: P comes from a try, and on Julia 1.12
+    # foreach(f, cs) was compiled for cs::Any, so any package's new foreach method
+    # invalidated it and ~1300 SymJ methods above it; test/compile.jl)
+    evs, cs = collect(exponent_vectors(P)), Sym[c for c in coefficients(P)]
     isempty(cs) && return
     _divisor!(cs[argmax(evs)])
-    foreach(c -> _divisor!(numer_denom(c)[2]), cs)
+    for c in cs
+        _divisor!(numer_denom(c)[2])
+    end
 end
 
 # p a polynomial in x alone, with rational coefficients

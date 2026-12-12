@@ -148,7 +148,7 @@ SymJ.rewrite(binomial(n, k), factorial)   # factorial(n)/(factorial(k)*factorial
 SymJ.rewrite(sin(x) + cos(x), sin => exp) # only sin rewritten
 ```
 """
-function rewrite(ex, target::Function)
+function rewrite(ex, target::_Callable)
     e = Sym(ex)
     # a complex constant in polar form, when its argument is a rational multiple of π:
     # (1 + im*sqrt(3))/2 is exp(im*π/3) (SymPy #24522)
@@ -203,13 +203,13 @@ function _polar_exp(e::Sym)
 end
 function rewrite(ex, p::Pair)
     fs = p.first isa Union{Tuple,AbstractVector} ? p.first : (p.first,)
-    all(f -> f isa Function && !(f isa Sym), fs) ||
+    all(f -> f isa _Callable && !(f isa Sym), fs) ||
         throw(ArgumentError("rewrite: in fs => target, fs is a function or a tuple of functions, not $(p.first)"))
-    p.second isa Function || throw(ArgumentError("rewrite: the target $(p.second) is not a function"))
+    p.second isa _Callable || throw(ArgumentError("rewrite: the target $(p.second) is not a function"))
     _rewrite_to(Sym(ex), _rewrite_table(p.second), Set{Symbol}(nameof(f) for f in fs))
 end
 
-function _rewrite_table(target::Function)
+function _rewrite_table(target::_Callable)
     target isa Sym && throw(ArgumentError("rewrite: the target is a function, such as exp or sin, not the expression $target"))
     t = get(_REWRITE_TARGETS, nameof(target), nothing)
     t === nothing && throw(ArgumentError("rewrite: no rewriting in terms of $target; the targets are " *

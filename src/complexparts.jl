@@ -236,7 +236,7 @@ register_function!(:abs; julia = abs, diff = FUNCTION_RULES[:abs].diff,
 function _conj_pairs_to_abs(e::Sym)
     isempty(e.args) && return e
     if e.kind == MUL
-        ts = [_conj_pairs_to_abs(b^p) for (b, p) in zip(e.args, e.exps)]
+        ts = Sym[_conj_pairs_to_abs(b^p) for (b, p) in zip(e.args, e.exps)]
         rest = _unpair_conj(ts)
         length(rest) == length(ts) && return Sym(e.num) * prod(ts)
         pairs = ONE

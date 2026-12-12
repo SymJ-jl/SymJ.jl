@@ -120,6 +120,24 @@ solve([-123x + 77y ~ 3], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))   # [OrderedDi
 solve([2x + 4y ~ -3], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))      # [] (no integer solutions)
 ```
 
+A polynomial equation with integer coefficients in integer unknowns (a Diophantine
+equation) is factored, and each factor solved: a linear one as above, and a quadratic in
+two unknowns, `a x² + b xy + c y² + d x + e y + f = 0`, by its kind. An ellipse has
+finitely many solutions; so does `xy = 6` or `x² - y² = 15` (through divisors); a parabola
+has families quadratic in `C1`; a Pell-type equation (`b² - 4ac > 0` not a square) has
+none or families through the powers of a unit, as `x² - 2y² = 1`, whose solutions are
+`±(x + y√2) = (3 + 2√2)^C1`. An unknown of degree 1, `c z = G(x, y)`, gives the others
+free (`c = ±1`) or in the residue classes mod `c` where `c` divides `G`; `x² + y² = z²`
+gives the Pythagorean triples; a sum of even powers with positive coefficients
+(`x² + y² + z² = 50`, `x⁴ + y⁴ = 97`) has finitely many solutions, found by a search.
+Other nonlinear equations in integer unknowns are an error (their real solutions would not
+be integer ones).
+
+```julia
+solve([x*y ~ 6], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))           # the 8 divisor pairs
+solve([x^2 - 2y^2 ~ 1], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))    # families in C1
+```
+
 `drop_empty = true` drops the cases with no solutions (and those holding an error, such
 as every value of `x` solving the equation), and when one case is left gives its
 solutions alone: the conditions under which they hold are then not shown.

@@ -9,9 +9,10 @@
 @enum Kind::UInt8 NUMBER SYMBOL PARAMETER CONSTANT ADD MUL POW FN
 
 """
-    SymJ.AbstractSymbolic <: Function
+    SymJ.AbstractSymbolic
 
-Supertype of SymJ's symbolic objects. Symbolic objects are callable, and calling a
+Supertype of SymJ's symbolic objects. Symbolic objects are callable (though not subtypes
+of `Function`; broadcasting takes them as scalars), and calling a
 [`SymFunction`](@ref) builds an unevaluated function application. An expression `ex` can
 be called in these ways:
 
@@ -29,7 +30,11 @@ be called in these ways:
 - `ex()`: the value of a constant expression as a Julia number, or `ex` itself if it has
   a free variable.
 """
-abstract type AbstractSymbolic <: Function end
+abstract type AbstractSymbolic end
+# a symbolic object is a scalar in broadcasting (as a Function is)
+Base.broadcastable(x::AbstractSymbolic) = Ref(x)
+# what SymJ's own code takes as a function: a Julia function or a callable symbolic object
+const _Callable = Union{Function,AbstractSymbolic}
 
 """
     Sym
@@ -364,6 +369,6 @@ Base.zero(::Sym) = ZERO
 Base.one(::Type{Sym}) = ONE
 Base.one(::Sym) = ONE
 
-Base.convert(::Type{Sym}, x::Sym) = x
+# convert(::Type{Sym}, ::Sym) is Base's convert(::Type{T}, ::T); no SymJ method for it
 Base.convert(::Type{Sym}, x::Number) = Sym(x)
 Base.promote_rule(::Type{Sym}, ::Type{<:Number}) = Sym
