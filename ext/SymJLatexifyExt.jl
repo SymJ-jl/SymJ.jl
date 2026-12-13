@@ -28,6 +28,12 @@ const _GREEK = Set(["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta",
     "Phi", "Psi", "Omega"])
 function _greek_name(s::Symbol)
     str = String(s)
+    # a leading underscore, as in RootOf's _Z, typeset as one (Latexify read _Z^5 as an
+    # empty base with subscript Z and exponent 5)
+    if length(str) > 1 && str[1] == '_' && str[2] != '_'
+        rest = _greek_name(Symbol(str[2:end]))
+        return Latexify.LaTeXString("\\_" * (rest isa Symbol ? Latexify.latexraw(rest) : rest))
+    end
     # an array element from @syms A[1:2, 1:2]: A₁_₂ as A_{1,2}, x₋₁ as x_{-1} (Latexify made
     # each subscript character _1, A_1__{2}, which is not LaTeX and stopped the display)
     m = match(r"^([^₀-₉₋]+?)([₀-₉₋]+(?:_[₀-₉₋]+)*)$", str)
