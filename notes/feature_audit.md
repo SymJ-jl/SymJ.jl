@@ -28,7 +28,6 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 | Symbolic infinity and undefined | `oo`, `zoo`, `nan` | `infinity`, `undef` | ◐ `SymJ.oo` is `Sym(Inf)`, as limits return it, with infinity arithmetic (`oo + π = oo`, `1/oo = 0`, `oo - oo`, `0·oo` NaN); `SymJ.zoo`, complex infinity, absorbing finite constants (`zoo - zoo`, `0·zoo` NaN, `abs(zoo) = oo`), but not produced by division by zero or at poles (a `DivisionByZero` error, unlike SymPy); NaN is the float; ❌ no accumulation bounds (`AccumBounds`; SymPy #28576) |
 | Numeric evaluation | `evalf(n)` | `evalf` | ✅ `N` (Float64, checked in higher precision, so cancellation is recovered), `float` (Julia's: BigFloat for big numbers), `SymJ.evalf(ex, T, prec)` (a BigFloat to `prec` bits), calling with `BigFloat`, dual numbers, … (SymPy #28537, #28514) |
 | Assumptions on symbols | `symbols(positive=True)`, `ask`, `refine`, `Q` | `assume` | ✅ `@assume`, `assuming`/`@assuming` (a `SymJ.Assumptions`), per call or per block, not stored on symbols; used by `solve` (equations and systems), `limit`, `refine`, `simplify` (`sqrt(x^2) = x` for `x > 0`), `integrate`, `rsolve` and `dsolve`; expressions in parameters are generic (nonzero) by default; ◐ not integer congruences (`mod(n, 3) == 1`); no prime or composite predicate (SymPy #27446, #27441), no reasoning about unknown functions (congruence, SymPy #28154); round 5 (SymPy #23909–#25408): transcendental and algebraic predicates (#25237) |
-| Parameters (named constants) | — | — | ◐ implemented, hidden until the shared-name question is settled |
 
 ## Expressions
 
@@ -177,7 +176,6 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 |:--|:--|:--|
 | Limits in SymJ itself (a Gruntz port; prototype `SymJ._glimit`, 62/66 of GruntzLimit's benchmark, as fast as cached GruntzLimit) | hold off (2026-11-19) | GruntzLimit works; a port needs symbolic exponents in the series code (`_PS`, ~95 sites) |
 | Series with symbolic exponents, step 2 (`x^a + x^2`, by cases on `a`) | not started | step 1 (irrational constant exponents, a factor `x^a`) is done (#190, #195); step 2 waits on the port above |
-| Parameters (`SymJ.@parameters`, named constants kept by calling) | hidden | until the question of a name shared with a variable is settled |
 | The sign or content of a sum inside a product (`-(x + y)/z` against `(x + y)/(-z)`; SymPy #4596) | left (2026-11-16) | normalizing it changes how many results print |
 | Rational exponents printed as `1//3`, so output pastes back (SymPy #5458) | left (2026-11-16) | tempting later, for round trips at the command line |
 | `expand` idempotent where radicals merge into a sum (SymPy #5743) | dropped (2026-11-16) | every fix tried made checking an ODE system's solution 5× slower |
