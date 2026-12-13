@@ -847,6 +847,15 @@ end
     @test (big(577), big(408)) in points(pell, -6:6)
     @test agrees((X, Y) -> X^2 - 2Y^2 + 1, solve([x^2 - 2y^2 ~ -1], [x, y]; assume = Z2); box = 200)
     @test agrees((X, Y) -> X^2 - 13Y^2 - 27, solve([x^2 - 13y^2 ~ 27], [x, y]; assume = Z2); box = 200)
+    # a x² + c y² = k through the unit of -ac, not of D = -4ac (its square here): x² - 3y² = 1
+    # is ±(2 + √3)ⁿ, two families, not four in (7 + 4√3)ⁿ; each family starts at its least member
+    pell3 = solve([x^2 - 3y^2 ~ 1], [x, y]; assume = Z2)
+    @test length(pell3) == 2
+    @test agrees((X, Y) -> X^2 - 3Y^2 - 1, pell3; box = 200)
+    @test pell3[1][x] == (2 + sqrt(Sym(3)))^C1 / 2 + (2 - sqrt(Sym(3)))^C1 / 2
+    @test isempty(solve([x^2 - 3y^2 ~ -1], [x, y]; assume = Z2))
+    @test agrees((X, Y) -> 3X^2 - 2Y^2 - 1, solve([3x^2 - 2y^2 ~ 1], [x, y]; assume = Z2); box = 200)   # |c| < |a|
+    @test agrees((X, Y) -> 6X^2 - 10Y^2 - 14, solve([6x^2 - 10y^2 ~ 14], [x, y]; assume = Z2); box = 200)
     @test agrees((X, Y) -> 5X^2 - 7X * Y + Y^2 + 3X - 2Y - 11, solve([5x^2 - 7x * y + y^2 + 3x - 2y ~ 11], [x, y]; assume = Z2); box = 100)
     # x² - 61y² = -1: the least solution is (29718, 3805), its unit 1766319049 + 226153980√61
     @test (big(29718), big(3805)) in points(solve([x^2 - 61y^2 ~ -1], [x, y]; assume = Z2), 0:0)
