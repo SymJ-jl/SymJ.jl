@@ -8,7 +8,7 @@ using SymJIntegrate
 @syms x y z a b c t f()
 ```
 
-SymJ provides solvers for different types of equations, the most general being `solve`, described here along with a few other methods. In the Calculus section we also introduce `rsolve` and `dsolve`.
+SymJ provides solvers for different types of equations, the most general being `solve` (the generic function of CommonSolve.jl), described here along with a few other methods. In the Calculus section we also introduce `rsolve` and `dsolve`.
 
 Equations are specified with `~` (as is common in Julia) or `Eq`. This
 infix operator binds more loosely than everything else, so no
@@ -19,8 +19,9 @@ by `lhs` and `rhs` respectively.
 ## Roots of polynomials
 
 We will see more uses later, but `solve` finds the roots of a
-polynomial. Degrees up to four are solved exactly, with real roots of
-cubics given in trigonometric form (no complex numbers needed):
+polynomial when specified through a relation. Degrees up to four are
+solved exactly, with real roots of cubics given in trigonometric form
+(no complex numbers needed):
 
 ```@example tut
 p = expand((x^2 + x)^3 - 2)
@@ -35,7 +36,7 @@ solve(x^3 - 3x + 1 ~ 0, x)
 solve(x^4 - 10x^2 + 1 ~ 0, x)
 ```
 
-(Neither of the last two examples can be factored with `factor`, which provides factorization into irreducibles over the rationals.)
+(Neither of the last two examples can be factored with `factor`, which provides factorization into irreducibles over the rationals unless an extension is specified.)
 
 From degree five, it is possible there are no roots in
 radicals. Those of special forms, such as `x^5 ~ 2`, are still solved
@@ -51,7 +52,7 @@ r = solve(x^5 - x + 1 ~ 0, x)
 ```
 
 Such a root is exact, a description rather than an approximation.
-A numeric value comes from `SymJ.N` (or `SymJ.evalf`, for more digits):
+A numeric value comes from `float`, `SymJ.N`, or `SymJ.evalf` (for more digits):
 
 ```@example tut
 SymJ.N(r[1])
@@ -169,7 +170,7 @@ solve(x^3 ~ 1, x)
 
 ### Inequalities
 
-`<` and its relatives compare numbers and return `true` or `false`, so inequalities use other operators: `≪` (typed `\ll`), `≦` (`\leqq`), `≫` (`\gg`), `≧` (`\geqq`) and `≶` (`\lessgtr`). Alternatively, the functions `Lt`, `Le`, `Gt`, `Ge` and `Ne` are available, in addition to `Eq`.
+`<` and its relatives compare numbers and return `true` or `false`, so inequalities use other operators (from CommonEq.jl): `≪` (typed `\ll<tab>`), `≦` (`\leqq<tab>`), `≫` (`\gg<tab>`), `≧` (`\geqq<tab>`) and `≶` (`\lessgtr<tab>`). Alternatively, the functions `Lt`, `Le`, `Gt`, `Ge` and `Ne` are available, in addition to `Eq`.
 
 The solution to an inequality is a union of intervals:
 
@@ -321,12 +322,12 @@ otherwise (`solve(a*x ~ 1, x)` is `1/a`, with no case `a = 0`).
 | `integrate` | `x` and the parameters real: `1/x` integrates to `log(abs(x))`, `sqrt(a^2)` is `abs(a)`; cases on signs when the form depends on them (`1/(x^2 + a)`) |
 
 
+
 ### Numerically finding solutions
 
 As with polynomials, for an equation `solve` cannot solve exactly, `SymJ.fsolve` (with name
 and functionality mirroring Maple's function) finds its roots numerically: the
-real ones, on the whole line or an interval, and with `domain = ℂ`
-complex ones too.
+real ones, on the whole line or an interval:
 
 ```@example tut
 (
@@ -334,6 +335,13 @@ SymJ.fsolve(cos(x) ~ x, x),
 SymJ.fsolve(log(x) + sin(x) ~ 1, x, (0, 4))
 )
 ```
+
+With `domain = ℂ` complex solutions can be identified:
+
+```@example tut
+SymJ.fsolve(x*(x^2 + 1) ~ 0, x; domain=ℂ)
+```
+
 
 #### External zero finding
 
@@ -389,3 +397,35 @@ A system of linear inequalities gives a description of the region, each unknown 
 ```@example tut
 solve([x ≧ 0, y ≧ 0, x + y ≦ 1], [x, y])
 ```
+
+#### Diophantine equations
+
+For polynomials with integer coefficients, the question of integer-only solutions is of interest. Some such equations can be solved through `solve` by specifying assumptions.
+
+```@example tut
+eqn = [x*y + x + y ~ 52]
+solve(eqn, [x,y]; assume=(x∈ℤ, y∈ℤ))
+```
+
+Adding terms like `x ≫ 0` is also possible. In this example, we see how to do that with broadcasting:
+
+
+```@example tut
+vars = free_symbols(eqn)
+solve(eqn, vars; assume=(vars .∈ ℤ, vars .≧ 0))
+```
+
+Some answers yield a parameter
+
+```@example tut
+s = solve([x^2 − 3y^2 ~ 1], [x,y], assume=(x ∈ ℤ, y ∈ ℤ))[1]
+```
+
+The variable `C1` when substituted yields an integer:
+
+```@example tut
+@syms C1   # or free_symbols(s[x])
+subs(s[x], C1 => 3) |> float
+```
+
+(Though, due to how this expressions is evaluated, calling `Int` or `unwrap_const` yields an error or non-integer floating point.)

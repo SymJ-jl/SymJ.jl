@@ -12,7 +12,7 @@ using SymJIntegrate
 
 `limit(f, x => x0)` is the limit of `f` as `x` tends to `x0`, a
 number, an expression or `Inf`. It is computed by Gruntz's algorithm,
-through GruntzLimit. An infinite limit is returned as `Sym(Inf)` or `Sym(-Inf)`,
+through the GruntzLimit package. An infinite limit is returned as `Sym(Inf)` or `Sym(-Inf)`,
 which is also available as [`SymJ.oo`](@ref) (complex infinity is
 [`SymJ.zoo`](@ref)). In arithmetic it behaves as an infinity: `oo + π` is `oo`,
 `1/oo` is `0`, and `oo - oo` is `NaN`:
@@ -90,7 +90,7 @@ diff(x^2 * y * z, x, x, y, z)
 )
 ```
 
-The gradient, Jacobian and Hessian (not exported):
+The gradient, Jacobian and Hessian are available:
 
 ```@example tut
 @syms r θ
@@ -101,7 +101,7 @@ SymJ.hessian(x^3 + x * y^2, [x, y])
 )
 ```
 
-and the divergence, curl and Laplacian, in Cartesian coordinates:
+The divergence, curl and Laplacian, in Cartesian coordinates, as well:
 
 ```@example tut
 (
@@ -117,13 +117,18 @@ A symbolic function gives an unevaluated derivative:
 diff(f(x^2), x)
 ```
 
-For implicit differentiation, write `y` as a function `u(x)`, differentiate, and solve for the derivative:
+As a convenience, `diff` differentiates both sides of an equation.
+
+
+### Example: tangent lines
+
+The tangent line at `c` is `h(c) + h'(c)(x - c)`:
 
 ```@example tut
-@syms u()
-F = x^2 + u(x)^2 - 1
-solve(diff(F, x) ~ 0, diff(u(x), x))
+c₀ = 2
+expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))
 ```
+
 
 ### Example: critical points
 
@@ -147,15 +152,25 @@ More complicated equations for finding the critical points are also possible.
 solve(diff((a / x)^x, x) ~ 0, x), solve(diff(x^2 * exp(-x), x) ~ 0, x)
 ```
 
+### Example: implicit differentiation
 
-### Example: tangent lines
+For implicit differentiation, write `y` as a function `u(x)`, differentiate, and solve for the derivative. For example to find $dy/dx$ from the equations $x^2 + y^2 ~ 1$ we have:
 
-The tangent line at `c` is `h(c) + h'(c)(x - c)`:
 
 ```@example tut
-c₀ = 2
-expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))
+@syms u()
+F = x^2 + u(x)^2 - 1
+solve(diff(F, x) ~ 0, diff(u(x), x))
 ```
+
+```@example tut
+@syms x y u()
+eqn = x^2 + y^2 ~ 1
+F = eqn(y => u(x))
+out = solve(diff(F,x), diff(u(x),x))
+subs.(out, u(x) => y)
+```
+
 
 ## Integrals
 
@@ -211,9 +226,25 @@ H = SymJ.heaviside
 integrate(x * H(x - 1), x), integrate(cos(x) * SymJ.dirac(x - 1), x)
 ```
 
+#### Integration over a complex variable of integration
+
+By default `integrate` works over the reals: `1/x` integrates to `log(abs(x))`, and an answer that depends on the sign of a parameter comes back as cases. With `domain = :complex`, the variable of integration is complex, and the answer is an antiderivative that is holomorphic wherever the integrand is: `log(x)`, with no cases. Specifying `domain = :auto` chooses for you: an indefinite integral of a holomorphic integrand is done over ℂ, while an integrand with `abs`, `sign`, `real`, `imag`, `conj`, `max`, `min`, `floor`, `ceil` or a piecewise function, and every definite integral, is done over ℝ.
+
+```@example tut
+(
+integrate(1/x, x),                        # over ℝ: log(abs(x))
+integrate(1/x, x; domain = :auto),        # holomorphic integrand, over ℂ: log(x)
+integrate(x*abs(x), x; domain = :auto)    # abs, over ℝ: a piecewise answer
+)
+```
+
+With `domain = :complex` the last integral raises an error, and so does any definite integral (following). `domain = :complex` accepts assumptions on parameters but currently does not use them.
+
+
+
 ### Definite integrals
 
-A definite integral is the difference of an antiderivative's values at the end points. Calling the antiderivative with exact numbers keeps the answer exact:
+A definite integral is the difference of an antiderivative's values at the end points, when the assumptions of the Fundamental Theorem of Calculus hold. Calling the antiderivative with exact numbers keeps the answer exact:
 
 ```@example tut
 F = integrate(x^2, x)
@@ -224,7 +255,7 @@ F(3) - F(0)
 integrate(abs(x - 1), (x, 0, 3))
 ```
 
-`integrate(f, (x, a, b))` splits the interval at the points where `f` is singular and takes one-sided limits there and at infinite limits, so improper integrals come out right; one that diverges is `±∞`, or an error when it has no value:
+To accommodate improper integrals, as well, `integrate(f, (x, a, b))` splits the interval at the points where `f` is singular and takes one-sided limits there and at infinite limits; one that diverges is `±∞`, or an error when it has no value:
 
 ```@example tut
 (integrate(1 / (1 + x^2), (x, 0, Inf)),
@@ -344,7 +375,7 @@ G(x => Sym(π)) - G(x => 0)
 
 `SymJ.dsolve` solves an ordinary differential equation for an unknown
 function. The function is made with `@syms y()`, and its derivatives
-are written `y'(x)`, `y''(x)` (or `diff(y(x), x)`). The answer is an
+can be familiarly written as `y'(x)`, `y''(x)` (or `diff(y(x), x)`). The answer is an
 equation, with constants `C1, C2, …`:
 
 ```@example tut

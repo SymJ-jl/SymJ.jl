@@ -38,7 +38,7 @@ using SymJ
 
 ### Symbolic variables and symbolic expressions
 
-Symbolic variables are made with `@syms`, or with `Sym` from a name.
+Symbolic variables are made with `@syms`, or with `Sym` from a symbol or name.
 
 ```@example usage
 @syms x y z
@@ -86,26 +86,22 @@ use `1//2`, not `1/2`, for an exact half:
 x / 2 == x * (1 // 2), x * (1 / 2)
 ```
 
-A useful idiom is to use `one(x)/2`, for some variable `x` say, in contrast to `1/2`.
-
 
 ### Calling an expression
 
-The basic `Sym` type is a subtype of `Function`. `Sym` values are callable, though with some idiosyncratic conventions.
+`Sym` values are callable, though with some idiosyncratic conventions.
 
 * A constant expression called with no arguments gives its value as a Julia number.
 
-* An expression of just one variable may be called using the first
-positional argument and returns a Julia number. It is evaluated with
-Julia's own arithmetic, so it works in numeric code (with dual
-numbers, `BigFloat`, intervals, …). (Cf. [`lambdify`](@ref) for more performant evaluation.)
+* An expression of just one variable may be called using the first positional argument and returns a Julia number. It is evaluated with Julia's own arithmetic, so it works in numeric code (with dual numbers, `BigFloat`, intervals, …). (Cf. [`lambdify`](@ref) for more performant evaluation.)
 
 * For expressions with multiple variables, keyword arguments can be used to specify the values. If all the symbolic variables are substituted, a Julia number is returned. If some variables are left unspecified, a symbolic value is returned with the specified variables substituted through [`subs`](@ref).
 
 * Use pairs to substitute in values, always leaving a symbolic value.
 
 ```@example usage
-(Sym(2)^10)()
+constant_ex = Sym(2)^10
+constant_ex()
 ```
 
 ```@example usage
@@ -127,14 +123,14 @@ When performance is important, `lambdify` compiles an expression into a Julia fu
 ```@example usage
 ex = sin(x)^2 + 3x^5 - exp(-x / 2)
 f = lambdify(ex, x)
-ex(0.5), f(0.5)      # the ex call is much costlier
+ex(0.5), f(0.5)      # the ex call is much costlier; compiling f is costly
 ```
 
-For symbolic constants, a call without a value will return a Julia number (as will `SymJ.unwrap_const`) with a matching type; the unexported `SymJ.N` function gives a `Float64`:
+For symbolic constants, a call without a value will return a Julia number (as will `SymJ.unwrap_const`) with a matching type; use `float` for a floating point value; the unexported `SymJ.N` function fits the value into a `Float64` or `Complex{Float64}`:
 
 ```@example usage
 ex = one(x)/2
-ex(), SymJ.N(ex)
+ex(), float(ex), SymJ.N(ex)
 ```
 
 ```@example usage
@@ -148,62 +144,8 @@ The unexported `nsimplify` function is a partial inverse to `SymJ.N`; it will id
 SymJ.nsimplify(1.4142135623730951)
 ```
 
-### Algebra
+## Methods
 
-Overall, there are very few exported functions; however, several methods for algebraic manipulation, such as `expand`, `factor`, `simplify`, `cancel`, and `apart`, are exported.
+As much as reasonable, SymJ adds specialized methods to many generic methods in Base, LinearAlgebra, and a few other packages, like Primes (for `factor`) and CommonSolve (for `solve`). This makes working with symbolic objects not so different from non-symbolic objects. SymJ also exports a handful of new methods that are typical of a computer algebra system including: `simplify`, `expand`, `cancel`, `apart`, `limit`, `series`, `subs`, and `lambdify`.
 
-```@example usage
-expand((x + y + 1)^3)
-```
-
-```@example usage
-factor(x^4 - 1), factor(x^2 * y^2 - 1)
-```
-
-```@example usage
-ex = (x^2 - 1)/(x-1)
-simplify(ex)
-```
-
-```@example usage
-cancel((x^2 - 1) / (x + 1)), apart(1 / (x^2 - 1), x)
-```
-
-#### Polynomials
-
-Polynomials may be kept as standard symbolic expressions or, through the `Poly` constructor as sparse, multivariate, symbolic polynomials. When there are many terms, `Poly` objects have performance gains over a simple symbolic expression and some additional methods.
-
-For polynomial expressions, `gcd` works:
-
-```@example usage
-gcd(x^2 - 1, x^2 + 2x + 1)
-```
-For `Poly` objects, there are specific methods, like `degree` or `nterms`:
-
-
-```@example usage
-q = SymJ.Poly(x^2 * y + 3x - 1, x, y)
-SymJ.degree(q), SymJ.degree(q, y), SymJ.nterms(q)
-```
-
-### Equations and inequalities
-
-An equation is written with `~`; `solve` (from CommonSolve) finds its
-solutions. An inequality uses `≪` (typed `\ll<tab>`), `≦` (`\leqq<tab>`), `≫` (`\gg<tab>`), `≧` (`\geqq<tab>`), or `≶` (`\lessgtr<tab>`) (from CommonEq);
-base comparison operators, e.g., `<`, are kept for comparing numbers and return a `Bool`.
-
-```@example usage
-solve(x^2 - 5x + 6 ~ 0, x), solve(x^3 - 3x + 1 ~ 0, x)
-```
-
-```@example usage
-solve(x^2 ≫ 1, x)
-```
-
-```@example usage
-solve([x + y ~ 3, x - y ~ 1], [x, y])
-```
-
-Assumptions may be specified to `solve` and many other methods; assumptions are not attached to a variable.
-
-There are other methods for solving specific equations, such as `SymJ.dsolve` for solving symbolic differential equations.
+To use other public methods they must be qualified (e.g. `SymJ.dsolve`) or imported. To make this last task easy there are internal modules that when called import commands: `SymJ.Commands` imports more than 50 CAS-specific functions, `SymJ.All` imports all public symbols (over 100).
