@@ -4,7 +4,9 @@ What SymPy and Giac provide, area by area, where SymJ stands, and what to build 
 Written 2026-10-23 against SymPy 1.14 and Giac (through Giac.jl 0.14), with SymJ 0.1.0
 plus GruntzLimit (limits) and RischIntegrate (integrals); every SymPy name was checked to
 exist in SymPy 1.14, and every Giac command in Giac.jl's command table. Updated through
-2026-11-21 (#206). The SymPy issue review (2026-10-31 – 2026-11-18) added the feature gaps
+2026-12-12 (#321). Since #262 (2026-12-03), `integrate` comes from the separate package
+SymJIntegrate (RischIntegrate, and RUBI's rules through SymJOSR), loaded beside SymJ; the
+integration rows describe SymJ with it loaded. The SymPy issue review (2026-10-31 – 2026-11-18) added the feature gaps
 it found, with their SymPy issue numbers; its record, including the gaps by round, is in
 [sympy_review/](sympy_review/README.md).
 
@@ -41,6 +43,8 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 | Collect by powers, coefficients | `collect`, `coeff` | `collect`, `coeff` | ✅ `SymJ.gather` (one variable or several, any powers, function calls), `SymJ.coeff`; `Poly` for polynomials |
 | Horner form | `horner` | `horner` | ✅ `SymJ.horner`, in one variable or recursively in several |
 | Common subexpressions | `cse` | — | ✅ `SymJ.cse` (repeated nodes, as `lambdify` shares them; not parts of larger sums) |
+| Time limits on long computations | — | — | ✅ `SymJ.with_time_limit(f, seconds)` (nested limits; `SymJ.TimeLimitExceeded`), `maxtime` on `gcd` and `cancel`; checked in expansion, factoring and radical simplification (#264, #265, #283, #294) |
+| Containment test | `has` | `has` | ✅ `occursin(x, ex)` (#272) |
 | Rewriting between forms (exp ↔ trig, …) | `ex.rewrite(...)` | `exp2pow`, `pow2exp`, `halftan`, `sincos`, `tan2sincos` | ✅ `SymJ.rewrite(ex, target)` (and `fs => target`): through `exp`, `log` (inverse functions), `sin`/`cos`, `sinh`/`cosh`, half-angle `tan`/`tanh`, `gamma`, `factorial`; `simplify` also moves between exponentials and trig, whichever is smaller; ❌ special-function targets: `li` ↔ `Shi`/`Chi`, `erfi` ↔ `expint`, Airy ↔ Bessel (SymPy #30352, #30349); targets `abs` (`sign(x)`; #27323) and `Integral` (Si, Ci, Fresnel, Ei, `expint`; #26144, #26143, #26134); `acos(sin(x))` and the like as periodic piecewise functions (#25720, #25719); round 5 (SymPy #23909–#25408): trig at rational multiples of π into radicals (`rewrite(cos(π/17), sqrt)`, #24560), a `cot` target and hyperbolic ↔ trig (`coth` via `cot(ix)`, #24199), trig to hypergeometric, Bessel, Mathieu (#24176); a form preferring negative exponents in output (#24834) |
 | Floats to exact numbers | `nsimplify` | — | ✅ `rationalize(ex)`: the floats in an expression as rationals; `SymJ.nsimplify(ex; constants)`: floats recognized as rationals, algebraic numbers (degree ≤ 4, in radicals) and rational combinations of constants (PSLQ) |
 | EML (exp-minus-log) form | — (requested, SymPy #29688) | — | ❌ |
@@ -64,12 +68,12 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 |:--|:--|:--|:--|
 | Polynomial type and arithmetic | `Poly` | built in | ✅ `Poly`, packed monomials |
 | Division, gcd, lcm | `div`, `rem`, `gcd`, `lcm` | `quo`, `rem`, `gcd`, `lcm` | ✅ modular gcd, Zippel chosen automatically (faster than FLINT on many benchmarks) |
-| Factor over ℚ, any number of variables | `factor`, `factor_list` | `factor` | ✅ Zassenhaus, van Hoeij, Wang's EEZ |
+| Factor over ℚ, any number of variables | `factor`, `factor_list` | `factor` | ✅ Zassenhaus, van Hoeij with CLDs and gradual feeding (Novocin; `x^120 - 1` in 13 ms, #314–#317), Wang's EEZ |
 | Squarefree decomposition | `sqf_list` | `sqrfree` | ✅ `SymJ.factor_squarefree`, `SymJ.squarefree_part` |
-| Factor over extensions, ℤ[i], ℤ/p | `factor(…; extension, gaussian, modulus)` | `cfactor`, factor mod p | ❌ also no algebraic number fields, irreducibility tests or `gcdex`/`invert` over them (SymPy #30845, #30613, #30196, #30158), and no polynomials over ℤ/p (#29715); `AlgebraicNumber` arithmetic (#26743), `factor` with `extension` (#25592); round 5 (SymPy #23909–#25408): exact square roots in ground domains (`is_square`, #25094), polynomial n-th roots (#25087) |
+| Factor over extensions, ℤ[i], ℤ/p | `factor(…; extension, gaussian, modulus)` | `cfactor`, factor mod p | ✅ `factor(p; extension = …)`: ℚ(i), ℚ(√d), roots of rationals of any degree, several numbers, a `SymJ.RootOf` (#282–#299; the extension is always asked for, never guessed, #299); `gcd`, `lcm`, `cancel`, `apart` with `extension` (#290, #292, #296, #312); SymPy #30845, #25592. ❌ no polynomials over ℤ/p (#29715), no irreducibility tests or `gcdex`/`invert` over a number field (#30613, #30196, #30158), no `AlgebraicNumber` arithmetic beyond `RootOf` (#26743); round 5 (SymPy #23909–#25408): exact square roots in ground domains (`is_square`, #25094), polynomial n-th roots (#25087) |
 | Resultant, discriminant | `resultant`, `discriminant` | `resultant`, `discriminant` | ✅ modular or subresultant, chosen per input |
 | Gröbner bases | `groebner` | `gbasis` | ✅ Buchberger with Gebauer–Möller and sugar; lex through FGLM; `reduced` |
-| Roots: exact to degree 4, numeric beyond | `roots`, `nroots` | `solve`, `proot` | ✅ exactly through `solve` (cubics with three real roots in trigonometric form; `solve` is exact only, and points to `SymJ.fsolve` past degree 4), numerically through `SymJ.fsolve`; ❌ no `RootOf`/`CRootOf` objects (SymPy #26740, #25965) |
+| Roots: exact to degree 4, numeric beyond | `roots`, `nroots` | `solve`, `proot` | ✅ exactly through `solve` (cubics with three real roots in trigonometric form; `solve` is exact only, and points to `SymJ.fsolve` past degree 4), numerically through `SymJ.fsolve`; `SymJ.RootOf(p, x, k)` (the k-th root, Maple's numbering; exact arithmetic reduced by its minimal polynomial; `N`, `evalf`) and `RootOf(p, x)` (some root), and `solve` gives `RootOf`s for irreducible factors of degree 5 to 16 (#295, #297, #300; SymPy #26740, #25965); `SymJ.roots(p, x)`: roots with multiplicities (#304); solvable quintics in radicals (Galois group in F₂₀, Dummit's method; #212) |
 | Real root isolation and counting | `real_roots`, `count_roots`, `sturm` | `realroot`, `sturm` | ✅ `SymJ.real_roots` (correctly rounded, with multiplicity), `SymJ.root_intervals` (exact isolating intervals); ❌ counting complex roots in a region (SymPy #26202) |
 | Interpolation | `interpolate` | `lagrange` | ❌ |
 | Orthogonal and cyclotomic polynomials | `legendre`, `chebyshevt`, `hermite`, `cyclotomic_poly` | `legendre`, `tchebyshev1`, `hermite`, `cyclotomic` | ❌ (Legendre of symbolic degree: SymPy #27298) |
@@ -82,11 +86,11 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 |:--|:--|:--|:--|
 | Polynomial equations | `solve`, `solveset` | `solve`, `csolve` | ✅ |
 | One function of the unknown, Lambert W, several logarithms | `solve` | `solve` | ✅; ◐ not Lambert W of `x*exp(x^2/2)` (SymPy #26105); ❌ inverting `factorial`, `gamma` (#25493) |
-| Trigonometric equations: all solutions | `solveset` (`ImageSet`, `imageset`) | `solve` | ◐ principal solutions in one period; no image sets (SymPy #29675, #29435 and its duplicates #29419, #29418, #29416) |
+| Trigonometric equations: all solutions | `solveset` (`ImageSet`, `imageset`) | `solve` | ✅ `SymJ.solveset(eq, x; domain = ℝ)`: image sets over n ∈ ℤ (`{π/6 + 2πn} ∪ {5π/6 + 2πn}`), nested functions (`sin(sin(x))`, `sin(x^2)`), `domain = ℂ` (`exp(x) ~ 2`: `log 2 + 2πin`), `ConditionSet` when none is found, intersections with intervals (#213; SymPy #29675, #29435, #29419, #29418, #29416); `solve` keeps one period |
 | Linear systems (symbolic coefficients) | `linsolve`, `solve` | `linsolve` | ✅ |
-| Nonlinear systems | `nonlinsolve`, `solve` | `solve` | ◐ polynomial and rational systems, through a lex Gröbner basis; not transcendental ones; transcendental systems such as `2^x + 2^y ~ 10` are an error (SymPy #30849, #29315); trigonometric polynomial systems (SymPy #28804), systems with `log` (#28659, #28064), equations in `real(x)`, `imag(x)` (#28851); with `log` or trig (#27233, #26070); in `z` and `conj(z)` (#27382, #27191, #26301); since round 5, `abs` (sign cases) and square roots (new unknowns) are taken; round 5 (SymPy #23909–#25408): trigonometric systems (#24787), exponential systems (#24060, #24824) |
-| Inequalities: one unknown; linear systems | `solve`, `solveset` | `solve` | ✅ unions of intervals; cylindrical description for linear systems; ❌ with parameters (`reduce_inequalities`; SymPy #30688, #30598, #27779, #27589); ❌ transcendental and `abs` inequalities: exponential (#27589), trigonometric (#27573, #25942), logarithmic (#25697), `abs` (#25983, #25738); round 5 (SymPy #23909–#25408): integer unknowns (`x ∈ ℤ`), and assumptions for inequality systems (#24753, #24626) |
-| Solutions under assumptions (domain, range, parameter cases) | `solveset(…, domain)`, assumptions on symbols | `assume` | ✅ `solve(…; assume)`: roots filtered by the unknown's facts; a `Cases` result when they depend on open facts. Not yet for systems; round 5 (SymPy #23909–#25408): integer solutions of polynomial systems (#24791) |
+| Nonlinear systems | `nonlinsolve`, `solve` | `solve` | ◐ polynomial and rational systems, through a lex Gröbner basis; transcendental systems where each unknown is bare or appears through generators of itself (powers of constant bases, one function, `sin`/`cos` of one argument; `2^x + 2^y ~ 10`, `a e^(-90b) ~ 33`; #214, SymPy #30849, #29315, #24060, #26070); ❌ others: trigonometric polynomial systems (SymPy #28804), systems with `log` (#28659, #28064), equations in `real(x)`, `imag(x)` (#28851); with `log` or trig (#27233, #26070); in `z` and `conj(z)` (#27382, #27191, #26301); since round 5, `abs` (sign cases) and square roots (new unknowns) are taken; round 5 (SymPy #23909–#25408): trigonometric systems (#24787), exponential systems (#24060, #24824) |
+| Inequalities: one unknown; linear systems | `solve`, `solveset` | `solve` | ✅ unions of intervals; cylindrical description for linear systems; rational inequalities with parameters, by cases on them (#211; SymPy #30688, #30598, #27779); exponential inequalities (`exp(x) > 2`, `x e^x < 1`; #211, #27589); ❌ trigonometric (#27573, #25942), logarithmic (#25697), `abs` (#25983, #25738); round 5 (SymPy #23909–#25408): integer unknowns (`x ∈ ℤ`), and assumptions for inequality systems (#24753, #24626) |
+| Solutions under assumptions (domain, range, parameter cases) | `solveset(…, domain)`, assumptions on symbols | `assume` | ✅ `solve(…; assume)`: roots filtered by the unknown's facts; a `Cases` result when they depend on open facts; systems over ℂ by default, `assume = (x ∈ ℝ, …)` narrowing to ℝ; integer unknowns (Diophantine row); facts can be built by broadcasting (`assume = (xs .∈ ℤ, xs .≫ 0)`, #321); `solve` with a failed equation retried on its simplified form, with a hint of which assumption helps (#226) |
 | Equations in several unrelated functions of the unknown | `solve` | `solve` | ◐ sin, cos, tan, cot, sec, csc of one argument, through `tan(x/2)` (`sin(x) + cos(x) ~ 1`; SymPy #29745); ❌ different arguments, `sin(4x) + sin(3x) ~ 0` (SymPy #30401), `sin(x)*cos(x/2) ~ 1` (#25954, #25941); exponentials with trig or hyperbolic functions (#26015); several radicals, `cbrt(x^2-1)` and `cbrt(x)` (#25711, #25709) |
 | Equations with `floor`, `sign` (interval solutions) | `solve`, `nonlinsolve` | not checked | ◐ `c*floor(u) + d ~ 0` (and `ceil`) gives its solution set, as an inequality does (SymPy #29026, #29007, #28970, #25001); ❌ `max`, `min` and piecewise left sides cannot be inverted (SymPy #28331) |
 | Congruences: equations in `mod` | `solveset` (with `Mod`), `solve_congruence` | — | ❌ cannot invert `mod` (SymPy #27562, #26632, #25883); round 5 (SymPy #23909–#25408): #24115 |
@@ -106,8 +110,8 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 | Limits, one-sided, at ∞ | `limit` (Gruntz) | `limit` | ✅ `limit`, through GruntzLimit (66/66 of its benchmark; answers by case of a parameter, which neither offers; assumptions settle cases); ❌ multivariable (SymPy #30871); elliptic integrals, modified Bessel functions (#26250, #26040), `floor` of an argument tending to ∞ (#27773); round 5 (SymPy #23909–#25408): multivariable limits (#24225) |
 | Series, Taylor, asymptotic, `O` | `series`, `fps`, `O` | `series`, `taylor` | ✅ Taylor, Laurent, Puiseux, at ∞, log terms (no `fps`, SymPy #29027, #26824, #26626, #26039; no coefficient of `x^n` for symbolic `n`, #27723; no `O` in expressions); one variable only: no multivariate (total-degree) Taylor series (SymPy #28583); no series of unknown functions (#26858), real branches of `abs` (#25682); asymptotic series at ±∞ with `e^g`, `cos h`, `sin h` factors (erf, Ei, Si, Ci, Bessel, Stirling; #27109, #26257, #26207, #26210, #26096); round 5 (SymPy #23909–#25408): series reversion (#24251, #24249); integrating expressions with `O` terms (#24477) |
 | Padé approximants | — | `pade` | ❌ (requested, SymPy #27665) |
-| Indefinite integrals | `integrate` | `integrate` | ✅ RischIntegrate (175/175 of the Apostol set, more than either), over ℝ: the variable and the parameters real (SymPy, Mathematica and Rubi work over ℂ), so an answer whose real form depends on a parameter's sign comes by cases (`∫ 1/(x² + a)`), cases equal up to expansion merged and cases where the integrand is nowhere real dropped, and `log|u|` for a log of an expression that may be negative (`dsolve` keeps `log u`); Fresnel antiderivatives (`SymJ.fresnels`, `SymJ.fresnelc`; SymPy #25093); ❌ antiderivatives in special functions beyond `erf`/`erfi` and polylogarithms: hypergeometric, Fresnel, elliptic, Owen's T (SymPy #30374, #29910, #29900, #30070, #30014, #30110; RischIntegrate's); round 5 (SymPy #23909–#25408): integrals of unevaluated `Sum`s, termwise (#25405); `atan2` integrands (#24004) |
-| Definite and improper integrals | `integrate(f, (x, a, b))` | `integrate(f, x, a, b)` | ✅ split at the integrand's singular points, one-sided limits there and at ±∞, `±∞` or an error when divergent, `Cases` on parameters (`∫₀^∞ e^(-ax)`); assumptions pick antiderivative forms through RischIntegrate's sign oracle (needs a RischIntegrate with it); with no antiderivative, Beta integrals over [0, π/2] (∫ sinᵃx cosᵇx; SymPy #30664), and differentiation under the integral sign with a constant of the integrand as the parameter, checked against quadrature (#30869, #30677: ∫₀^π log((1 + cos x/2)/(1 - cos x/2))/cos x = π²/3); ❌ other Beta forms such as ∫₀¹ xᵃ(1-x)ᵇ (#29751), a parameter inserted where the integrand has none (`∫₀^π e^(cos x) cos(sin x)`, #21030), and the Leibniz rule for integrals of unknown functions (#26249); `∫₀^(π/2) log(1 + cos x/2)/cos x = 5π²/72` since its I'(a) is refined under the assumptions on a (atan(√((1-a)/(1+a))) as acos(a)/2); integral representations of special functions, digamma and ζ (#26523, #26512); round 5 (SymPy #23909–#25408): integrals giving Bessel functions, `∫₀^π e^(z cos θ) dθ` (#25194); oscillatory improper integrals, `sinc` Fourier pairs (#25137); symbolic powers `n` over [0, π/2] (#24139) |
+| Indefinite integrals | `integrate` | `integrate` | ✅ through SymJIntegrate (#262): RischIntegrate (175/175 of the Apostol set, more than either), over ℝ: the variable and the parameters real (SymPy, Mathematica and Rubi work over ℂ), so an answer whose real form depends on a parameter's sign comes by cases (`∫ 1/(x² + a)`), cases equal up to expansion merged and cases where the integrand is nowhere real dropped, and `log|u|` for a log of an expression that may be negative (`dsolve` keeps `log u`); Fresnel antiderivatives (`SymJ.fresnels`, `SymJ.fresnelc`; SymPy #25093); ❌ antiderivatives in special functions beyond `erf`/`erfi` and polylogarithms: hypergeometric, Fresnel, elliptic, Owen's T (SymPy #30374, #29910, #29900, #30070, #30014, #30110; RischIntegrate's); round 5 (SymPy #23909–#25408): integrals of unevaluated `Sum`s, termwise (#25405); `atan2` integrands (#24004) |
+| Definite and improper integrals | `integrate(f, (x, a, b))` | `integrate(f, x, a, b)` | ✅ through SymJIntegrate (the definite-integral code moved there, #262): split at the integrand's singular points, one-sided limits there and at ±∞, `±∞` or an error when divergent, `Cases` on parameters (`∫₀^∞ e^(-ax)`); assumptions pick antiderivative forms through RischIntegrate's sign oracle (needs a RischIntegrate with it); with no antiderivative, Beta integrals over [0, π/2] (∫ sinᵃx cosᵇx; SymPy #30664), and differentiation under the integral sign with a constant of the integrand as the parameter, checked against quadrature (#30869, #30677: ∫₀^π log((1 + cos x/2)/(1 - cos x/2))/cos x = π²/3); ❌ other Beta forms such as ∫₀¹ xᵃ(1-x)ᵇ (#29751), a parameter inserted where the integrand has none (`∫₀^π e^(cos x) cos(sin x)`, #21030), and the Leibniz rule for integrals of unknown functions (#26249); `∫₀^(π/2) log(1 + cos x/2)/cos x = 5π²/72` since its I'(a) is refined under the assumptions on a (atan(√((1-a)/(1+a))) as acos(a)/2); integral representations of special functions, digamma and ζ (#26523, #26512); round 5 (SymPy #23909–#25408): integrals giving Bessel functions, `∫₀^π e^(z cos θ) dθ` (#25194); oscillatory improper integrals, `sinc` Fourier pairs (#25137); symbolic powers `n` over [0, π/2] (#24139) |
 | Numeric integration | `Integral(...).evalf()` | `romberg`, `gaussquad` | ✅ a definite integral with no elementary antiderivative stays an unevaluated `SymJ.Integral`, whose `N` is by quadrature (QuadGK; SymPy #29833) |
 | Sums of series | `summation`, `Sum` | `sum` | ✅ ★ `SymJ.summation`: Faulhaber, Gosper, partial fractions (harmonic, polygamma, `ζ(2n)`), binomial theorem, hypergeometric series, Zeilberger (definite hypergeometric sums: `Σ binomial(n,k)^2`, Vandermonde; recurrences of order up to 3 by Hyper, else d'Alembertian solutions, `Σ (-1)^(k+1) binomial(n,k)/k = H_n`, else interlaced ones, `Σ (-1)^k binomial(n,k)^3` (Dixon); bounds other than the summand's own); harmonic numbers by parts (`Σ k H_k`), generalized ones `H(n, m)` (`Σ 1/k^m`, `Σ H_k/k = (H_n² + H_n^(2))/2`; not Euler sums such as `Σ H_k/k²`); infinite sums by `limit`, convergence by cases; ◐ unevaluated `Sum` when the recurrence's solutions are not d'Alembertian (`Σ binomial(n,k)^3`); ❌ bilateral sums, from -∞ (SymPy #27786); no numeric evaluation of an unevaluated `Sum` (#27765); round 5 (SymPy #23909–#25408): products of symbolic `Sum`s not merged into a multiple sum by `expand` (#25078) |
 | Products | `product`, `Product` | `product` | ❌ |
@@ -143,8 +147,8 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 | Capability | SymPy | Giac | SymJ |
 |:--|:--|:--|:--|
 | Elementary functions with exact values and rules | ✅ | ✅ | ✅ (Base's mathematical functions) |
-| Special functions | `gamma`, `zeta`, `besselj`, `erf`, `polylog`, `hyper`, `meijerg`, … | many | ✅ through SpecialFunctions, HypergeometricFunctions, PolyLog (dependencies); ✅ Fresnel integrals `SymJ.fresnels`, `SymJ.fresnelc`; ❌ Meijer G; ❌ associated Legendre (`assoc_legendre`), `hyperexpand`, `besselsimp`, Owen's T (not in SymPy 1.14) (SymPy #30064, #29645, #30708, #29905, #30345; Bessel naming #29706); also Lerch Φ `lerchphi` and `expand_func` (#27276), spherical harmonics `Ynm`, `Znm` (#26906), `hyperexpand` of Meijer G (#26525), Fresnel (#26306), `Shi`, `Chi` (#26208), generalized `expint(ν, z)` (#25845); round 5 (SymPy #23909–#25408): Meijer G and `hyperexpand` (#25123, #24374), Jacobi elliptic functions `sn`, `cn`, `dn` (#24494), regularized incomplete beta `betainc_regularized` (#24186), Euler numbers and polynomials `euler` (#24156), spherical Bessel functions (#23970) |
-| Piecewise, Heaviside, Dirac delta | `Piecewise`, `Heaviside`, `DiracDelta` | `piecewise`, `Heaviside`, `Dirac` | ✅ `SymJ.piecewise`, `SymJ.heaviside`, `SymJ.dirac`: substitution, `diff`, `limit` by side, `refine`, `lambdify`, integration interval by interval (continuous) and of `dirac`; rewriting `abs`, `sign`, `max`, `min`; from `Cases`; ◐ no simplification across pieces (sums of piecewise functions are not combined), breakpoints with several parameters not ordered; ❌ `SingularityFunction` (SymPy #26700) |
+| Special functions | `gamma`, `zeta`, `besselj`, `erf`, `polylog`, `hyper`, `meijerg`, … | many | ✅ through SpecialFunctions, HypergeometricFunctions, PolyLog (dependencies); ✅ Fresnel integrals `SymJ.fresnels`, `SymJ.fresnelc`; Appell's F1 `SymJ.appellf1`, numerically and on expressions (#267); ❌ Meijer G; ❌ associated Legendre (`assoc_legendre`), `hyperexpand`, `besselsimp`, Owen's T (not in SymPy 1.14) (SymPy #30064, #29645, #30708, #29905, #30345; Bessel naming #29706); also Lerch Φ `lerchphi` and `expand_func` (#27276), spherical harmonics `Ynm`, `Znm` (#26906), `hyperexpand` of Meijer G (#26525), Fresnel (#26306), `Shi`, `Chi` (#26208), generalized `expint(ν, z)` (#25845); round 5 (SymPy #23909–#25408): Meijer G and `hyperexpand` (#25123, #24374), Jacobi elliptic functions `sn`, `cn`, `dn` (#24494), regularized incomplete beta `betainc_regularized` (#24186), Euler numbers and polynomials `euler` (#24156), spherical Bessel functions (#23970) |
+| Piecewise, Heaviside, Dirac delta | `Piecewise`, `Heaviside`, `DiracDelta` | `piecewise`, `Heaviside`, `Dirac` | ✅ `SymJ.piecewise`, `SymJ.heaviside`, `SymJ.dirac`: substitution, `diff`, `limit` by side, `refine`, `lambdify`, integration interval by interval (continuous) and of `dirac`; rewriting `abs`, `sign`, `max`, `min`; from `Cases`; `ifelse` with a symbolic condition (#271); ◐ no simplification across pieces (sums of piecewise functions are not combined), breakpoints with several parameters not ordered; ❌ `SingularityFunction` (SymPy #26700) |
 | Combinatorial functions | `factorial`, `binomial`, `fibonacci`, `harmonic`, `bell`, … | `factorial`, `comb`, … | ◐ `factorial`, `binomial` (a polynomial for an integer `k`) |
 
 ## Number theory
@@ -158,12 +162,12 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 
 | Capability | SymPy | Giac | SymJ |
 |:--|:--|:--|:--|
-| Solution sets: intervals, unions | `Interval`, `FiniteSet`, `ImageSet` | sets | ◐ `SymSet`, `CylindricalSet` from `solve` (not exported); no image sets (SymPy #29675, #29435); no interval arithmetic (`SetExpr`, `Interval**oo`; #27743); round 5 (SymPy #23909–#25408): symbolic membership `Contains` (#25207, #25115), Cartesian powers `Reals^n` (#25128) |
+| Solution sets: intervals, unions | `Interval`, `FiniteSet`, `ImageSet` | sets | ◐ `SymSet`, `CylindricalSet` from `solve`; `SolutionSet`, `ImageSet`, `ConditionSet` from `SymJ.solveset` (#213), and over ℤ `TupleSolutionSet`, `TupleImageSet` with conditions on n (rays, #321); `in`, and membership broadcast (`xs .∈ ℤ`); none exported; ❌ no arithmetic between image sets (`{πn/2} ∩ {πn/3}`); no interval arithmetic (`SetExpr`, `Interval**oo`; #27743); round 5 (SymPy #23909–#25408): symbolic membership `Contains` (#25207, #25115), Cartesian powers `Reals^n` (#25128) |
 | Boolean logic, satisfiability | `sympy.logic`, `satisfiable` | — | ❌ (SymPy #30861, #30729, #30719, #30714); normal forms `to_dnf`/`to_cnf`, `Xor`, `simplify_logic` with don't-cares: #28393, #28369; #27820, #27310, #27309, #27273, #26985 (`to_anf`), #26418, #25873, #25827 (`Xor`), #25451; round 5 (SymPy #23909–#25408): #25218 (`to_anf`), #25115; conjunctions of relations, `simplify(Le(x, y) & Ne(x, y))` (#24195) |
 | Text output | ✅ | ✅ | ✅ |
 | LaTeX output | `latex` | `latex` | ✅ with Latexify loaded: `latexify`, and typeset display of results (notebooks, the documentation) |
 | Code generation (C, Fortran, …) | `sympy.codegen` | — | ❌ (`lambdify` covers Julia) |
-| Plotting | `plot` | `plot` | ✅ expressions are callable, so Plots.jl and others plot them directly |
+| Plotting | `plot` | `plot` | ✅ Plots recipes (`plot(ex, a, b)`, several expressions, parametric; a RecipesBase extension, #311); `lambdify` for packages that take only a `Function` |
 
 ## Roadmap
 
@@ -181,6 +185,11 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 | Inference barriers against the re-inference after ForwardDiff loads (first `sin(x)` 7 s, first `diff` 15–25 s) | not in (2026-11-27) | barriers in `_sign_of_difference` and `_add_equality!` made precompile run past 25 minutes |
 | A ForwardDiff extension rerunning the precompile workload (no re-inference with SymJ loaded first) | not in (2026-11-27) | about 1.5 minutes of compiling in every environment with ForwardDiff, for a rare combination: a docs notice instead |
 | Julia LTS support | Julia ≥ 1.12 (2026-11-21) | RischIntegrate needs Julia 1.12 |
+| Integration inside SymJ | moved out (2026-12-03, #262) | `integrate` is SymJIntegrate's (RischIntegrate and RUBI through SymJOSR); SymJ keeps the hooks `dsolve` uses |
+| Further factoring speedups: quadratic Hensel lifting, L² LLL, multivariate recombination, a number-field knapsack | on request (2026-12-12) | the univariate work (#314–#317) covers the benchmarks; worth doing when a user needs it |
+| A default extension in `factor` (ℚ(i) when `i` is a coefficient) | removed (2026-12-09, #299) | explicit over implicit: the extension is always asked for |
+| Rays of integer solutions in `solve` | in `SymJ.solveset` only (2026-12-12, #321) | `solve` returns points or whole families; a family cut by facts to a ray is an error pointing to `solveset` |
+| REPL pauses (TAB after a call, `exit()` waiting on hint inference) | waiting on Julia (2026-12-12) | the cause is in Base's REPL and profile listener (JuliaLang/julia#65667); a README note for now |
 
 ### Open from the SymPy issue audit
 
@@ -188,39 +197,33 @@ The review's [fixes table](sympy_review/README.md#fixes-by-cause) had 126 SymJ f
 no status, or in progress. Rechecked against main on 2026-11-21 (with RischIntegrate 1.5.0
 and GruntzLimit 1.9.0): 53 were fixed by later PRs, 29 are feature gaps (now in
 [Open, by area](#open-by-area)), 5 are settled by decisions (generic parameter values,
-structural `==`), and 39 are still open. Each row's note in the table says what main
-does now. All of the RischIntegrate and GruntzLimit fixes are closed.
+structural `==`), and 39 were still open. Rechecked again on 2026-12-12 (main after #321,
+SymJIntegrate from its main branch): of the 30 of those with a runnable example, 8 are now
+fixed (#13609 `iπ/2`; #14154 `Γ(2/3)Γ(5/4)/Γ(11/12)`; #18796 `π cos(1)/2`; #18562 and
+#17990 solved and checked; #18391 `gcd(x² + 1, x + i) = x + i`; #15940 `0`; #14364 gives
+`1`), and these remain (SymPy issue numbers):
 
-Still open, by area (SymPy issue numbers):
-
-- **Wrong answers.** `∫₀¹ 2πi e^(6πit)/(e^(2πit) - 1/2) dt` gives iπ/4, not iπ/2 (the
-  integrand's jumps are not located; #13609). (`x, y ∈ ℤ` for a linear system, #14170, is
-  now a parametrization through the Smith form.)
-- **A regression.** `∫∫ sin(x² + y²)` over the disc raises a `MethodError` in
-  `_fresnel_num` (`src/fresnel.jl`); it was a clean `RischNotImplemented` (#12645).
-- **Definite integrals.** Parametric case trees whose branches are errors
-  (`∫₀^π 1/(a²cos²x + b²sin²x)` with a, b > 0, #14394; #19046 without assumptions);
-  conditions left as `(-w⁴/π⁴)^(1/4) ≶ 0` (r18-extra-4); an inner integral's cases that
-  split the outer interval (#7164); no fallback for `∫₀¹ (1 - x⁴)^(-1/3)`, `∫₀^∞ x/cosh x`
-  (#14154, #14043), #20171, #20043, `∫₀^∞ cos(πx/2)cos x/(1 - x²)` (and `N` fails at its
-  removable pole x = 1; #18796); `∫₀^b 1/(7 + y - y⁵)` known only numerically (#5147);
-  transcendental constants in RischIntegrate (#21066; a float base `N(ℯ)^(-2πix)`,
-  r18-extra-6).
+- **Definite integrals.** `∫∫ sin(x² + y²)` over the disc runs past a minute (it was a
+  `MethodError`, then; #12645); `∫₀^π 1/(a²cos²x + b²sin²x)` past a minute with
+  a, b > 0 and without (#14394, #19046); `∫₀^∞ x/cosh x`: the limit of the antiderivative
+  in `impolylog` at ∞ is not found (#14043); `∫₀^b 1/(7 + y - y⁵)` known only numerically
+  (#5147); conditions left as `(-w⁴/π⁴)^(1/4) ≶ 0` (r18-extra-4); an inner integral's cases
+  that split the outer interval (#7164); #20171, #20043; transcendental constants in
+  RischIntegrate (#21066; a float base `N(ℯ)^(-2πix)`, r18-extra-6).
 - **Solving.** `(7^x)^x = 2` (#17452); `angle(x + i) = 0` (#19506); `r³ = V` over ℝ with
   V < 0 left in subcases (#11379); a symmetric five-equation system whose hidden zero is
   not recognized (#19038); solutions not tidied (±√(5 ± 2√6) for ±√2 ± √3, #14244; the
   circle–line intersection, #23889).
-- **Differential equations and recurrences.** `f′² = f³` and `f′ = f + b g, g′ = b f - g`
-  fail their own check (#15889, #18562); `(f g)″ = 0` left as nested integrals of `g′/g`
-  (#21791); `rsolve` of a cubic characteristic polynomial fails its check (#17990), and
-  with symbolic coefficients (`cos θ`) needs a symbolic gcd (#18751).
-- **Polynomials and linear algebra.** gcd with algebraic coefficients (`gcd(x² + 1, x + i)`,
-  `gcd(4√5/7, 2√5/3)`; #18391, #14364); `cancel` with float coefficients (#13805); a
-  Gröbner basis of two general cubics with 14 parameters (> 400 s; #12071);
-  `jordan_form(k*[0 -c b; c 0 -a; -b a 0])` raises `DivisionByZero` (#9204).
-- **Simplification and functions.** `acos(D) + 2atan((D - 1)/√(1 - D²))` for 0 < D < 1
-  (#15940); `√(xy)/(xy)` (#21571); `lambertw(-π/2) = iπ/2` (#5080); `Inf + i` and
-  complex-direction limits (#17701); `factorial(n) ≥ n` undecided (#13616).
+- **Differential equations and recurrences.** `f′² = f³` fails its own check (#15889);
+  `(f g)″ = 0` left as nested integrals of `g′/g` (#21791); `rsolve` with symbolic
+  coefficients (`cos θ`) needs a symbolic gcd (#18751).
+- **Polynomials and linear algebra.** `cancel` with float coefficients
+  (`(0.5x² - 0.5)/(x - 1.0)` unchanged, #13805); a Gröbner basis of two general cubics with
+  14 parameters (> 400 s; #12071); `jordan_form(k*[0 -c b; c 0 -a; -b a 0])` raises
+  `DivisionByZero` (#9204).
+- **Simplification and functions.** `√(xy)/(xy)` (#21571); `lambertw(-π/2) = iπ/2`
+  (#5080); `Inf + i` and complex-direction limits (#17701); `factorial(n) ≥ n` undecided
+  (#13616).
 - **Sums.** `Σ binomial(n, m) sin(mx) cos((n - m)x)` (#14412); `Σ 1/(√m + √(m - 1))`
   needs its denominator rationalized to telescope (#14195).
 - **Other.** `piecewise` conditions with `x ∈ ℤ` (#17112); the pattern
@@ -240,16 +243,18 @@ tables below or in the [gaps by round](sympy_review/README.md#feature-gaps-by-ro
    disc (#12645), Bessel-K results (#9461). Large parametric case trees take seconds
    (#14394). Limits of special functions the limit code does not know beyond `erf`,
    `erfc`, `erfi`, `sinint`, `cosint` at ±∞.
-2. **Solving.** All solutions of trigonometric equations as image sets (#29675, #29435);
-   trigonometric functions of different multiples of the angle (#30401, #19488);
-   transcendental systems (`2^x + 2^y ~ 10`, #30849); inequalities with parameters
-   (#30688, #30598) and transcendental or `abs` inequalities (#27589, #27573, #25983);
-   mixed polynomial–trigonometric equations (`x = sin x`, #15989); `x^(yz) = x` (#10864); congruences and
-   Diophantine equations beyond binary quadratics (#27562, #29269); the solvable quintics (Galois group in F₂₀,
-   `x^5 - 5x + 12`), which have roots in radicals (a resolvent-sextic test and the
-   Dummit/Spearman–Williams formulas). Integer facts that narrow conditions (for an
-   integer `x < 1000`, `x ≥ 999` is `x = 999`; #27627) and congruences as facts
-   (`mod(n, 3) == 1`).
+2. **Solving.** Trigonometric functions of different multiples of the angle (#30401,
+   #19488); transcendental systems beyond generators of one unknown; trigonometric,
+   logarithmic and `abs` inequalities (#27573, #25983); mixed polynomial–trigonometric
+   equations (`x = sin x` is a `ConditionSet` in `solveset`, #15989); `x^(yz) = x`
+   (#10864); congruences (#27562) and Diophantine equations beyond binary quadratics:
+   ternary quadratics, Thue equations (#29269); in `solveset`, intersections of image
+   sets and Pell families with a third, free unknown. Integer facts that narrow
+   conditions (for an integer `x < 1000`, `x ≥ 999` is `x = 999`; #27627) and
+   congruences as facts (`mod(n, 3) == 1`). Done since 2026-11-21: all solutions as sets
+   (#213), the solvable quintics (#212), transcendental systems through generators
+   (#214), inequalities with parameters and in exponentials (#211), integer solutions
+   (#319–#321).
 3. **Differential equations.** Bessel-type and other special-function equations
    (`x^2*u + u'' ~ 0`, #28438; #17397; `x y'' = 2y`, #7224); `f′² = g(f)` split into
    `f′ = ±√g` where the split's check fails (`f′² = f³`, #15889); Abel equations (#16387; constant invariants done);
@@ -273,10 +278,11 @@ tables below or in the [gaps by round](sympy_review/README.md#feature-gaps-by-ro
    (`Σ m^k`, Faulhaber; #14197); closed forms in incomplete gamma (#11643); telescoping
    detection (#14195); finite trigonometric sums (#14412); bilateral sums (#27786); numeric values of an
    unevaluated `Sum` (#27765); symbolic products ∏ (#3410).
-7. **Polynomials and algebraic numbers.** Factoring over extensions, ℤ[i] and ℤ/p
-   (#30845, #29715, #3298); gcd and cancel over ℚ(i) and algebraic extensions (#18391,
-   #15358); `RootOf`/`CRootOf` objects (#26740); interpolation; orthogonal and cyclotomic
-   polynomials; counting complex roots in a region (#26202).
+7. **Polynomials and algebraic numbers.** Polynomials over ℤ/p (#29715); interpolation;
+   orthogonal and cyclotomic polynomials; counting complex roots in a region (#26202).
+   Done since 2026-11-21: factoring, gcd, lcm, cancel and apart over algebraic extensions
+   (#282–#299, #312; #30845, #18391, #15358), `SymJ.RootOf` (#295, #297; #26740),
+   `SymJ.roots` (#304), faster univariate factoring (#314–#317).
 8. **Linear algebra.** SVD, Schur and matrix functions when the eigenvalues are roots
    of an irreducible cubic (#10355, #15362). Done 2026-11-24: Cholesky fixes and LDLᵀ
    (#28477), permanents (#28539), rotation matrices (#24936, #24528); 2026-11-25: Schur
@@ -291,8 +297,8 @@ tables below or in the [gaps by round](sympy_review/README.md#feature-gaps-by-ro
     harmonics; Lerch Φ; Jacobi elliptic functions; combinatorial numbers (`fibonacci`,
     `bell`, Euler numbers).
 11. **Objects SymJ does not have**, the largest gaps by issue count (some may belong in
-    separate packages): symbolic sets (`ImageSet`, `Range`, `ProductSet`, symbolic
-    intervals); matrix expressions (`MatrixSymbol`, block matrices, matrix calculus;
+    separate packages): symbolic sets beyond `solveset`'s (`Range`, `ProductSet`,
+    symbolic intervals, arithmetic between image sets); matrix expressions (`MatrixSymbol`, block matrices, matrix calculus;
     about 70 SymPy issues); noncommutative symbols; `IndexedBase` and `KroneckerDelta`;
     Boolean logic; `AccumBounds` (`oo` and `zoo` are now there); an unevaluated
     `Derivative` for users; number theory (Primes.jl has much of it).
@@ -321,6 +327,29 @@ tables below or in the [gaps by round](sympy_review/README.md#feature-gaps-by-ro
   definite integrals with conditions in the parameters' own terms (#198, #199, #201).
 - Expressions: `SymJ.evalf` and `float` as Julia's (#183), `SymJ.together` (#194),
   `SymJ.isconstant` (#206), `==` on floats as IEEE with exact ≠ float kept (#209).
+- Since 2026-11-21 (#209–#321):
+  - Solving: inequalities with parameters and in exponentials (#211), solvable quintics
+    (#212), `SymJ.solveset` (#213), transcendental systems (#214), retry on the simplified
+    equation (#226), `RootOf` roots of degree 5–16 (#297), `SymJ.roots` (#304), solutions
+    of systems as `OrderedDict`s in the unknowns' order (#275), integer solutions and
+    rays (#319–#321), clear errors for `solve` without unknowns (#321).
+  - Differential equations: Bessel and Airy reductions (#215), equations nonlinear in y′
+    (#216), Lie point symmetries of first and second order (#218–#220, #225, #229, #254),
+    hypergeometric equations (#221), differential-algebraic systems (#222), Abel
+    equations (#223), scaling symmetries and Riccati in x(y) (#224).
+  - Polynomials: algebraic extensions everywhere (#282–#299, #312), `Poly` in generators
+    `x^k`, `1/x`, `√x` and `SymJ.ispolynomial` (#291, #293), van Hoeij with CLDs and
+    Novocin's gradual feeding (#314–#317).
+  - Simplification and linear algebra: `SymJ.radsimp`/`simplify_denominator` and
+    multiquadratic denesting (#232, #253), Cholesky, `ldlt`, `permanent`,
+    `rotation_matrix` (#233), `schur` (#235), fraction-free Gauss–Jordan (#236), vector
+    calculus (#239).
+  - Core: `SymJ.oo`, `SymJ.zoo` (#242), time limits (#264, #265), Appell F1 (#267),
+    `ifelse` (#271), `occursin` (#272), Primes.jl functions (#274), Plots recipes (#311),
+    sets in broadcasts (#321); exports regrouped into `SymJ.Commands` and `SymJ.All`
+    (#273).
+  - Integration moved to SymJIntegrate (#262, #263); load time and inference leaks
+    (#247–#252, #268, #307–#310).
 - Earlier: trigonometric and logarithmic expansion, gamma and combinatorial
   simplification, LaTeX output (a Latexify extension), resultants and Gröbner bases
   (polynomial systems are solved), real and imaginary parts and `conj`, simplification
