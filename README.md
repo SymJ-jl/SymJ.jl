@@ -1,10 +1,10 @@
 # SymJ
 
-[![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://jverzani.github.io/SymJ.jl/stable/)
-[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://jverzani.github.io/SymJ.jl/dev/)
-[![Build Status](https://github.com/jverzani/SymJ.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/jverzani/SymJ.jl/actions/workflows/CI.yml?query=branch%3Amain)
-[![Coverage](https://codecov.io/gh/jverzani/SymJ.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/jverzani/SymJ.jl)
-[![CAS comparison, verified of 311: SymJ 310, Giac 305, Symbolics 297, SymPy 296, RSSN 241](https://img.shields.io/badge/CAS%20comparison%2C%20verified%20of%20311-SymJ%20310%20%C2%B7%20Giac%20305%20%C2%B7%20Symbolics%20297%20%C2%B7%20SymPy%20296%20%C2%B7%20RSSN%20241-2f8a4c)](https://rawcdn.githack.com/jverzani/SymJ.jl/eb6012287ba102d2e5c6bb85f1a1acae74efde6a/bench/cas/results/cas_comparison.html)
+[![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://symj-jl.github.io/SymJ.jl/stable/)
+[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://symj-jl.github.io/SymJ.jl/dev/)
+[![Build Status](https://github.com/SymJ-jl/SymJ.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/SymJ-jl/SymJ.jl/actions/workflows/CI.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/SymJ-jl/SymJ.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/SymJ-jl/SymJ.jl)
+[![CAS comparison, verified of 311: SymJ 310, Giac 305, Symbolics 297, SymPy 296, RSSN 241](https://img.shields.io/badge/CAS%20comparison%2C%20verified%20of%20311-SymJ%20310%20%C2%B7%20Giac%20305%20%C2%B7%20Symbolics%20297%20%C2%B7%20SymPy%20296%20%C2%B7%20RSSN%20241-2f8a4c)](https://rawcdn.githack.com/SymJ-jl/SymJ.jl/eb6012287ba102d2e5c6bb85f1a1acae74efde6a/bench/cas/results/cas_comparison.html)
 
 SymJ is a Claude-programmed computer algebra system for Julia, along the lines of [SymPy](https://www.sympy.org/en/index.html) and [Giac](https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac.html), both of which have Julia interfaces. Unlike SymPy and Giac, which Julia reaches through wrappers, SymJ is written entirely in Julia.
 
@@ -46,7 +46,7 @@ SymJIntegrate for integrals), Symbolics (with GruntzLimit and
 RischIntegrate), SymPy, Giac and RSSN on 311 problems: expansion, factoring, gcds, rational
 functions, partial fractions, derivatives, equations, limits and
 integrals. It counts the answers that check out numerically. The
-[comparison](https://rawcdn.githack.com/jverzani/SymJ.jl/eb6012287ba102d2e5c6bb85f1a1acae74efde6a/bench/cas/results/cas_comparison.html)
+[comparison](https://rawcdn.githack.com/SymJ-jl/SymJ.jl/eb6012287ba102d2e5c6bb85f1a1acae74efde6a/bench/cas/results/cas_comparison.html)
 has the numbers by area, the times, and each system's answer to each
 problem; see `bench/cas`.
 

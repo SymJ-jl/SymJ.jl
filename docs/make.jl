@@ -111,6 +111,6 @@ makedocs(;
 )
 
 deploydocs(;
-    repo="github.com/jverzani/SymJ.jl",
+    repo="github.com/SymJ-jl/SymJ.jl",
     devbranch="main",
 )

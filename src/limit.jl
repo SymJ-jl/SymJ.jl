@@ -99,7 +99,7 @@ end
 
 The limit of `f` as `x` tends to `x0`: a number, an expression, or `±Inf`. The limit is
 two-sided unless `dir` is `:+` (from above) or `:-` (from below). Computed by Gruntz's
-algorithm ([GruntzLimit](https://github.com/jverzani/GruntzLimit.jl)), which handles
+algorithm ([GruntzLimit](https://github.com/SymJ-jl/GruntzLimit.jl)), which handles
 exponentials and logarithms that cancel in ways numerical evaluation cannot follow.
 
 The other symbols are real numbers, and the answer is the generic one: a constant that

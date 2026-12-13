@@ -131,7 +131,14 @@ free (`c = ±1`) or in the residue classes mod `c` where `c` divides `G`; `x² +
 gives the Pythagorean triples; a sum of even powers with positive coefficients
 (`x² + y² + z² = 50`, `x⁴ + y⁴ = 97`) has finitely many solutions, found by a search.
 Other nonlinear equations in integer unknowns are an error (their real solutions would not
-be integer ones).
+be integer ones). Facts that bound the unknowns (`x ≫ 0`, `y ≦ 9`) narrow a family whose
+values are polynomials in its parameters to its points, when there are finitely many:
+`solve([x + y ~ 10], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ, x ≫ 0, y ≫ 0))` gives the nine pairs
+`(1, 9), …, (9, 1)`. Facts filter the points of every kind (`x^2 + y^2 ~ 25` with
+`x ≫ 0, y ≫ 0` is `(3, 4)` and `(4, 3)`). Facts that cut a family to a ray (`x ≫ 0`
+alone above: `y ≤ 9`; a Pell-type family with signs) are an error pointing to
+[`SymJ.solveset`](@ref) with `domain = ℤ`, which gives the rays as conditions on the
+family's integer variable.
 
 ```julia
 solve([x*y ~ 6], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))           # the 8 divisor pairs
@@ -560,8 +567,20 @@ const _SOLVE_BOOL = "== compares and gives true or false; build an equation with
 solve(b::Bool, x; kws...) = throw(ArgumentError("solve: got $b, not an equation: $_SOLVE_BOOL"))
 solve(bs::AbstractVector{Bool}, x; kws...) = throw(ArgumentError("solve: got $bs, not equations: $_SOLVE_BOOL"))
 solve(bs::AbstractVector{Bool}, x::Union{AbstractVector,Tuple}; kws...) = throw(ArgumentError("solve: got $bs, not equations: $_SOLVE_BOOL"))
-solve(ex::Sym, x::Sym) = throw(ArgumentError(
+solve(ex::Sym, x::Sym; kws...) = throw(ArgumentError(
     "solve needs an equation, e.g. solve($ex ~ 0, $x); an expression is not taken to mean \"= 0\""))
+# no unknowns: an error listing the symbols, to copy into the call (they are not guessed:
+# x ~ a*y has a different answer for each choice); without a method these reached
+# CommonSolve's solve(args...) and failed in init
+_symbols_here(es) = "[" * join(sort!(unique!(string.(Sym[s for e in es for s in free_symbols(e)]))), ", ") * "]"
+solve(eq::Relation; kws...) = throw(ArgumentError("solve needs the unknowns: solve(eq, x) for one equation, " *
+    "solve(eqs, [x, y]) for a system. The symbols here are $(_symbols_here((eq.lhs - eq.rhs,)))"))
+solve(eqs::Union{AbstractVector{<:Relation},Tuple{Vararg{Relation}}}; kws...) = throw(ArgumentError(
+    "solve needs the unknowns: solve(eqs, [x, y]) for a system. The symbols here are " *
+    _symbols_here([e.lhs - e.rhs for e in eqs])))
+solve(ex::Sym; kws...) = throw(ArgumentError("solve needs an equation and its unknowns, e.g. solve($ex ~ 0, x); " *
+    "an expression is not taken to mean \"= 0\". The symbols here are $(_symbols_here((ex,)))"))
+solve(b::Union{Bool,AbstractVector{Bool}}; kws...) = throw(ArgumentError("solve: got $b, not an equation: $_SOLVE_BOOL"))
 
 # a product is zero where one of its factors is: solved factor by factor, a power b^p
 # through its base (exp(x) has none). The candidates are checked in the whole equation

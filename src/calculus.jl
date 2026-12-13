@@ -1,6 +1,7 @@
 """
     diff(ex::Sym, x::Sym, n=1)
     diff(ex::Sym, x::Sym, y::Sym, zs::Sym...)
+    diff(eq::Relation, args...)
 
 Derivative of `ex` with respect to the symbol `x`, `n` times. With several symbols, the
 mixed derivative: `ex` differentiated with respect to `x`, then `y`, then each of `zs`,
@@ -10,6 +11,12 @@ Functions without a registered derivative rule give an unevaluated
 `Derivative(f(...), x)`. An unknown function of an expression follows the chain rule,
 its derivative at a point written as `H'(g)` writes it: `diff(H(x^2), x)` is
 `2*H'(x^2)*x`.
+
+A special case: an equation `a ~ b` is differentiated side by side, giving
+`diff(a, args...) ~ diff(b, args...)`, as Mathematica's `D` does. It is for implicit
+differentiation: `diff(x^2 + u(x)^2 ~ 1, x)` is `2*x + 2*u(x)*Derivative(u(x), x) ~ 0`, and
+`diff.(eq, x)` is the same, as a relation is one value in a broadcast. An inequality is an
+error, as the derivatives of its sides need not keep its order.
 
 ```julia
 diff(x^3 * y^2, x, 2)        # 6*x*y^2

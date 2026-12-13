@@ -137,22 +137,36 @@ function solve(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple
         end
         # integer unknowns in a polynomial equation that is not linear: its integer
         # solutions (Diophantine; diophantine.jl)
-        if all(v -> _isnamed(v) && get(A.dom, v, _CR) <= _ZR, vs) && !_islinear(eqs, vs)
-            rz = _diophantine(eqs, vs, A)
-            rz === nothing || return rz
-        end
-        r = with(() -> solve(eqs, vars), _SYSTEM_ASSUME => A)
         # (a family in free unknowns narrowed by their facts first: a1 + b1 = 0 with a1, b1 > 0
-        # has none; SymPy #12932, #12546)
+        # has none; SymPy #12932, #12546; an integer family bounded by them is its points:
+        # x + y = 10 with x, y > 0)
         function keep(sols)
             sols isa AbstractVector || return sols
             out = similar(sols, 0)
             for s in sols
                 t = s isa AbstractDict ? _family_narrow(s, vs, A) : s
-                t === nothing || (t isa AbstractDict && !_system_sol_ok(t, vs, A)) || push!(out, t)
+                ts = t isa AbstractDict ? _int_narrow(t, vs, A) : Any[t]
+                for u in ts
+                    if u isa _IntFam
+                        # a ray: solveset's (collected), not solve's
+                        coll = _INT_RAYS[]
+                        coll === nothing && throw(ArgumentError(_INT_RAY_MSG))
+                        push!(coll, u)
+                    else
+                        u === nothing || (u isa AbstractDict && !_system_sol_ok(u, vs, A)) || push!(out, u)
+                    end
+                end
             end
             out
         end
+        if all(v -> _isnamed(v) && get(A.dom, v, _CR) <= _ZR, vs) && !_islinear(eqs, vs)
+            # (Pell families recorded for keep to narrow)
+            rz, reg = with(_PELL_REG => _PellFam[]) do
+                _diophantine(eqs, vs, A), _PELL_REG[]
+            end
+            rz === nothing || return with(() -> keep(rz), _PELL_REG => reg)
+        end
+        r = with(() -> solve(eqs, vars), _SYSTEM_ASSUME => A)
         keepz(sols) = _dio_check_families(keep(sols), vs, A)
         try
             return r isa Cases ? _map_cases(keepz, r) : keepz(r)

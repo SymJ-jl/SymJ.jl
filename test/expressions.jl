@@ -81,6 +81,15 @@ end
     # TermInterface
     @test iscall(r) && operation(r) === (~) && arguments(r) == [x^2 + 1, Sym(3)]
     @test operation(x ≦ 1) === Le && maketerm(Relation, Le, [x, 1], nothing) == (x ≦ 1)
+    # diff of an equation: side by side (implicit differentiation); not an inequality
+    let u = SymFunction(:u), F = x^2 + u(x)^2 ~ 1, du = diff(u(x), x)
+        @test diff(F, x) == (2x + 2u(x) * du ~ 0)
+        @test diff.(F, x) == diff(F, x)
+        @test only(solve(diff.(F, x), du)) == -x / u(x)
+        @test diff(x^3 ~ y^2, x, y) == (Sym(0) ~ 0)
+        @test diff(x^3 ~ x, x, 2) == (6x ~ 0)
+        @test_throws "an inequality is not" diff(x^2 ≪ 1, x)
+    end
 end
 
 @testset "== on numbers: IEEE for floats, exact ≠ float" begin
@@ -437,6 +446,10 @@ end
         @test String(latexify(diff(u(t), t))) == raw"$\frac{d}{d t} u\left( t \right)$"
         @test String(latexify(diff(φ(t, x), t))) == raw"$\frac{\partial}{\partial t} \phi\left( t, x \right)$"
         @test String(latexify(Sym(:beta_13_2))) == raw"$\beta_{13,2}$"
+        # a leading underscore, as in RootOf's _Z, is typeset (it was an empty base with
+        # subscript Z, so _Z^5 showed the exponent first)
+        @test String(latexify(SymJ.RootOf(x^5 - x + 1, x, 1))) == raw"$\mathrm{RootOf}\left( \_Z^{5} - \_Z + 1, 1 \right)$"
+        @test String(latexify(Sym(:_a_1))) == raw"$\_a_{1}$"
         @test String(latexify(Sym(1.0e20) * x)) == raw"$1.0 \cdot 10^{20} \cdot x$"
         @test String(latexify(SymJ._mkfn_node(:Integral, Sym[u(x), x, Sym(0), Sym(1)]))) == raw"$\int_{0}^{1} u\left( x \right) \, dx$"
     end
@@ -486,7 +499,7 @@ end
     internal = Set([:AbstractSymbolic, :Assumptions, :ConditionSet, :CylindricalSet, :DivisionByZero,
                     :HugeArgumentError, :ImageSet, :Membership, :NumberSet, :ParametricSolution,
                     :Pattern, :Rule, :SolutionSet, :SymFunction, :SymInterval, :SymLDLt, :SymNumber,
-                    :SymQR, :SymSeries, :SymSet, :ONE, :ZERO, :HALF, :MINUS_ONE, :add, :kind,
+                    :SymQR, :SymSeries, :SymSet, :TupleImageSet, :TupleSolutionSet, :ONE, :ZERO, :HALF, :MINUS_ONE, :add, :kind,
                     :apply_function, :evaluate, :ifelse, :Commands, :All, :SymJ, :eval, :include])
     documented = [n for n in names(SymJ; all = true)
                   if !startswith(string(n), '_') && !occursin('#', string(n)) && isdefined(SymJ, n) &&

@@ -66,6 +66,19 @@ symbolic periods (`sin(a x)` with `a` a parameter needs `a ≠ 0`, generic, but 
 is symbolic), and simplifying unions whose members overlap (`{πn} ∪ {π/2 + πn}` as
 `{πn/2}`).
 
+## Integer solutions (2026-12-12)
+
+`domain = ℤ` takes equations in several unknowns (and one equation in one), through
+`solve`'s integer machinery with every unknown in ℤ: `TupleSolutionSet` of tuple points
+and `TupleImageSet` families over n, m, … with conditions. Facts in `assume` cut families:
+bounded pieces to points, one-sided ones to rays (`n ≤ 9`), several affine parameters to
+the facts as inequalities on them, Pell-type families (powers of a unit) to finitely
+many points and up to two rays (decided exactly from n's threshold where the dominant
+power settles each fact's sign). `solve` raises an error pointing here for a ray (user
+decision). Not yet: Pell-type families with a third, free unknown; membership in a
+family not linear in its variable; facts relating two unknowns (`x ≫ y`) beyond
+filtering points.
+
 ## Decisions (2026-11-21)
 
 1. The name is `solveset`.

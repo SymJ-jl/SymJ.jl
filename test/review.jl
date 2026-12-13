@@ -1700,6 +1700,14 @@ end
     @test_throws ArgumentError solve(x - 1 == 0, x)
     @test_throws ArgumentError solve([x - 1 == 0], x)
     @test_throws ArgumentError solve([x - 1 == 0], [x])
+    # no unknowns: a message listing the symbols, not CommonSolve's init MethodError
+    @test_throws "The symbols here are [x, y]" solve(x + y ~ 10)
+    @test_throws "The symbols here are [x, y]" solve(x + y ~ 10; assume = (x ∈ ℤ,))
+    @test_throws "The symbols here are [x, y]" solve([x + y ~ 10, x - y ~ 2])
+    @test_throws "The symbols here are [x, y]" solve((x + y ~ 10, x - y ~ 2))
+    @test_throws "an expression is not taken" solve(x^2 - 4)
+    @test_throws "an expression is not taken" solve(x^2 - 4, x; assume = (x ≫ 0,))
+    @test_throws "not an equation" solve(x - 1 == 0)
     # an integer power in a series truncated as it is built (#6753)
     @test Sym(series((1 + x^2)^10000, x, 0, 2)) == 1
     @test Sym(series((1 + x + x^2)^200, x, 0, 3)) == 1 + 200x + 20100x^2

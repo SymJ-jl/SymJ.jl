@@ -13,5 +13,5 @@ TermInterface = "8ea1fca8-c5ef-4a55-8b96-4e9afe9c9a3c"
 GruntzLimit = {path = "../../../../GruntzLimit"}
 RischIntegrate = {path = "../../../../RischIntegrate"}
 SymJ = {path = "../../.."}
-SymJIntegrate = {url = "https://github.com/jverzani/SymJIntegrate.jl", rev = "main"}
-SymJOSR = {url = "https://github.com/jverzani/SymJOSR.jl", rev = "main"}
+SymJIntegrate = {url = "https://github.com/SymJ-jl/SymJIntegrate.jl", rev = "main"}
+SymJOSR = {url = "https://github.com/SymJ-jl/SymJOSR.jl", rev = "main"}

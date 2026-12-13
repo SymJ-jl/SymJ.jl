@@ -81,9 +81,15 @@ SymJ.solveset(sin(x) ~ a, x)                 # a < -1 => ∅, -1 ≤ a ≤ 1 => 
 SymJ.solveset(x*exp(x) ~ 1, x; domain = ℂ)   # {lambertw(1, n) | n ∈ ℤ}
 ```
 """
-function solveset(eq::Relation, x::Sym; domain = ℝ)
+function solveset(eq::Relation, x::Sym; domain = ℝ, assume = nothing)
     _isnamed(x) || throw(ArgumentError("solveset: $x is not a symbol"))
-    (domain == ℝ || domain == ℂ) || throw(ArgumentError("solveset: the domain is ℝ or ℂ, not $domain"))
+    if domain == ℤ                                  # (through the integer systems' method)
+        S = solveset(Relation[eq], Sym[x]; domain, assume)
+        return SolutionSet(x, Sym[only(p) for p in S.points],
+                           ImageSet[ImageSet(only(f.exprs), f.vars, f.conds) for f in S.families], ConditionSet[])
+    end
+    assume === nothing || throw(ArgumentError("solveset: `assume` is for domain = ℤ"))
+    (domain == ℝ || domain == ℂ) || throw(ArgumentError("solveset: the domain is ℝ, ℂ or ℤ, not $domain"))
     if eq.op !== :eq
         domain == ℝ || throw(ArgumentError("solveset: an inequality is solved over ℝ only"))
         return solve(eq, x)
@@ -890,3 +896,131 @@ function Base.show(io::IO, S::SolutionSet)
     print(io, isempty(parts) ? "∅" : join(parts, " ∪ "))
 end
 Base.show(io::IO, ::MIME"text/plain", S::SolutionSet) = show(io, S)
+
+## integer solutions of equations in several unknowns
+
+"""
+    SymJ.TupleImageSet
+
+A family of integer solutions `{(e₁, …, eₖ) | n, … ∈ ℤ, conditions}` from
+[`SymJ.solveset`](@ref) with `domain = ℤ`: `exprs`, one per unknown, in the bound integer
+variables `vars`, which satisfy the relations `conds` (none: all of ℤ). Not exported.
+"""
+struct TupleImageSet
+    exprs::Vector{Sym}
+    vars::Vector{Sym}
+    conds::Vector{Relation}
+end
+
+"""
+    SymJ.TupleSolutionSet
+
+The integer solutions [`SymJ.solveset`](@ref) gives for equations in the unknowns `xs`:
+the union of the tuples `points` and the families `families`
+([`SymJ.TupleImageSet`](@ref)). Supports `in` (a tuple, against families with one
+variable in which some value is linear), `isempty`, and `collect` when it is finite.
+Not exported.
+"""
+struct TupleSolutionSet
+    xs::Vector{Sym}
+    points::Vector{Vector{Sym}}
+    families::Vector{TupleImageSet}
+end
+
+# sets are one value in a broadcast, as Sym is: xs .∈ ℤ is [x ∈ ℤ for x in xs]
+Base.broadcastable(S::Union{NumberSet,SymSet,CylindricalSet,ImageSet,ConditionSet,SolutionSet,
+                            TupleImageSet,TupleSolutionSet}) = Ref(S)
+
+"""
+    SymJ.solveset(eqs, vars; domain = ℤ, assume = nothing)
+
+The integer solutions of the equations `eqs` (or one equation) in the unknowns `vars`, as a
+[`SymJ.TupleSolutionSet`](@ref): points and families over integers `n, m, …`, cut by the
+facts in `assume` (`x ≫ 0`, `y ≦ 9`) to rays when they bound a family on one side, which
+[`solve`](@ref) does not write. The equations are those `solve` takes with every unknown
+in ℤ: linear ones, and polynomial ones of the kinds it lists (Diophantine equations).
+
+```julia
+SymJ.solveset([x + y ~ 10], [x, y]; assume = (x ≫ 0,))            # {(10 - n, n) | n ∈ ℤ, n ≤ 9}
+SymJ.solveset([x + y ~ 10], [x, y]; assume = (x ≫ 0, y ≫ 0))      # {(1, 9), …, (9, 1)}
+SymJ.solveset([x^2 - 2y^2 ~ 1], [x, y]; assume = (x ≫ 0, y ≫ 0))  # the + family, n ≥ 1
+```
+"""
+function solveset(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple}; domain = ℤ, assume = nothing)
+    domain == ℤ || throw(ArgumentError("solveset: equations in several unknowns are solved over ℤ only (domain = ℤ)"))
+    vs = Sym[Sym(v) for v in vars]
+    all(_isnamed, vs) || throw(ArgumentError("solveset: the unknowns are symbols"))
+    facts = assume === nothing ? () : assume isa Union{Tuple,AbstractVector} ? Tuple(assume) : (assume,)
+    A = (map(v -> v ∈ ℤ, vs)..., facts...)
+    coll = _IntFam[]
+    sols = with(() -> solve(eqs, vs; assume = A), _INT_RAYS => coll)
+    sols isa Cases && throw(ArgumentError("solveset: integer solutions by cases on parameters are not supported"))
+    used = Set(Symbol(string(s)) for e in eqs for s in union(free_symbols(e.lhs - e.rhs), free_parameters(e.lhs - e.rhs)))
+    names = [s for s in _SS_NAMES if !(s in used)]
+    # a family's parameters (free unknowns, C1, …) renamed n, m, …
+    function fam(vals, params, conds)
+        ren = [params[i] => Sym(i <= length(names) ? names[i] : Symbol("n", i)) for i in eachindex(params)]
+        TupleImageSet(Sym[expand(subs(Sym(get(vals, v, v)), ren...)) for v in vs], Sym[q for (_, q) in ren],
+                      Relation[_ssrel(c, ren) for c in conds])
+    end
+    pts, fams = Vector{Sym}[], TupleImageSet[]
+    for d in sols
+        vals = Dict{Sym,Sym}(v => Sym(get(d, v, v)) for v in vs)
+        params = Sym[]
+        for v in vs, q in _named(vals[v])
+            (any(u -> _eq(q, u) && _eq(vals[u], u), vs) || occursin(r"^C\d+$", string(q))) || continue
+            any(p -> _eq(p, q), params) || push!(params, q)
+        end
+        _int_param_order!(params, vs)
+        isempty(params) ? push!(pts, Sym[vals[v] for v in vs]) : push!(fams, fam(vals, params, Relation[]))
+    end
+    for u in coll
+        push!(fams, fam(u.vals, u.params, u.conds))
+    end
+    unique!(pts)
+    sort!(pts; by = p -> [Float64(real(N(w))) for w in p])
+    TupleSolutionSet(vs, pts, fams)
+end
+solveset(eq::Relation, vars::Union{AbstractVector,Tuple}; domain = ℤ, assume = nothing) =
+    solveset(Relation[eq], vars; domain, assume)
+
+Base.isempty(S::TupleSolutionSet) = isempty(S.points) && isempty(S.families)
+
+function Base.collect(S::TupleSolutionSet)
+    isempty(S.families) || throw(ArgumentError("the set is not finite (or not known to be)"))
+    [Tuple(p) for p in S.points]
+end
+
+function Base.in(t::Union{Tuple,AbstractVector}, S::TupleSolutionSet)
+    length(t) == length(S.xs) || return false
+    w = Sym[Sym(u) for u in t]
+    any(p -> all(i -> iszero(expand(p[i] - w[i])), eachindex(w)), S.points) && return true
+    for f in S.families
+        length(f.vars) == 1 || throw(ArgumentError("membership in a family of more than one variable is not supported"))
+        n = only(f.vars)
+        # n from a value linear in it, then every value and condition checked
+        i = findfirst(e -> has(e, n) && _ispoly_in(e, n) && iszero(expand(e - subs(e, n => 0) - n * (subs(e, n => 1) - subs(e, n => 0)))), f.exprs)
+        i === nothing && throw(ArgumentError("membership in a family not linear in its variable is not supported"))
+        e = f.exprs[i]
+        a, b = subs(e, n => 0), subs(e, n => 1) - subs(e, n => 0)
+        k = cancel((w[i] - a) / b)
+        (k.kind == NUMBER && _isinteger(k, Assumptions()) === true) || continue
+        all(j -> iszero(expand(subs(f.exprs[j], n => k) - w[j])), eachindex(w)) || continue
+        all(c -> c(n => k) === true, f.conds) && return true
+    end
+    false
+end
+
+function Base.show(io::IO, f::TupleImageSet)
+    print(io, "{(", join(string.(f.exprs), ", "), ") | ", join(string.(f.vars), ", "), " ∈ ℤ")
+    for c in f.conds
+        print(io, ", ", _condstring(c))
+    end
+    print(io, "}")
+end
+function Base.show(io::IO, S::TupleSolutionSet)
+    parts = String[]
+    isempty(S.points) || push!(parts, "{" * join(("(" * join(string.(p), ", ") * ")" for p in S.points), ", ") * "}")
+    append!(parts, string.(S.families))
+    print(io, isempty(parts) ? "∅" : join(parts, " ∪ "))
+end

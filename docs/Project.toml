@@ -11,8 +11,8 @@ SymJOSR = "e79e1aeb-f1e6-4c79-b7b9-f0872eb2a392"
 
 [sources]
 SymJ = {path = ".."}
-SymJIntegrate = {url = "https://github.com/jverzani/SymJIntegrate.jl", rev = "main"}
-SymJOSR = {url = "https://github.com/jverzani/SymJOSR.jl", rev = "main"}
+SymJIntegrate = {url = "https://github.com/SymJ-jl/SymJIntegrate.jl", rev = "main"}
+SymJOSR = {url = "https://github.com/SymJ-jl/SymJOSR.jl", rev = "main"}
 
 [compat]
 Documenter = "1.19.0"

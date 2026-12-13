@@ -474,5 +474,5 @@ operations and keeps constants exact (`cos(1)`, not `0.5403…`). It recognized 
 The `bench/cas` directory compares SymJ (with GruntzLimit and RischIntegrate), Symbolics
 (with the same two), SymPy and Giac on 311 problems in nine areas, checking every answer
 numerically. SymJ verifies 309, Giac 305, and Symbolics and SymPy 296 each. The
-[comparison page](https://rawcdn.githack.com/jverzani/SymJ.jl/d9f9703f64bef58d1aa11a55ba041a7611429fa2/bench/cas/results/cas_comparison.html)
+[comparison page](https://rawcdn.githack.com/SymJ-jl/SymJ.jl/d9f9703f64bef58d1aa11a55ba041a7611429fa2/bench/cas/results/cas_comparison.html)
 has the details, the times, and each system's answer to each problem.

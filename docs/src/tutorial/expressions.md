@@ -22,9 +22,9 @@ SymJ is one of several ways to do symbolic mathematics in Julia. Other packages 
 
 SymJ is written in Julia, aims to be fast, and keeps numbers
 exact. Limits are computed by
-[GruntzLimit](https://github.com/jverzani/GruntzLimit.jl) (a
+[GruntzLimit](https://github.com/SymJ-jl/GruntzLimit.jl) (a
 dependency) and integrals by
-[SymJIntegrate](https://github.com/jverzani/SymJIntegrate.jl).
+[SymJIntegrate](https://github.com/SymJ-jl/SymJIntegrate.jl).
 
 
 !!! note "Typeset output in notebooks"
