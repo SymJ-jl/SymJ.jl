@@ -73,7 +73,8 @@ To try a worker on some problems only: `julia --project=env_symj worker_symj.jl 
 
 RSSN gets each request as text, `op(args...)`, reduced by its `compute`, and its answers
 come back as text; the worker reads them as Julia expressions for the counts the checks
-need and evaluates them in Julia (RSSN's `eval_term` supports real and complex values in v0.3.1; Julia evaluation is kept here for `erfi`/`ei`/`li`).
+need and evaluates them with RSSN's `eval_term` (real and complex values since v0.3.1), falling back
+to Julia, which covers `erfi`, `ei` and `li`.
 
 Each problem is built from its expression with the worker's own variables. Numeric
 constants in the problems (`sqrt(2)`, `log(6)`) are made exact numbers of the system

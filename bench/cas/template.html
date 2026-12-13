@@ -141,7 +141,7 @@ table.grid { border-collapse: separate; border-spacing: 2px; font-variant-numeri
 
   <section class="notes">
     <h2>What stands out</h2>
-    <p><b>SymJ verifies 310 of the 311</b>, Giac 305, Symbolics 297, SymPy 296 and RSSN 241. Every limit and every integral is verified with SymJ (GruntzLimit, SymJIntegrate). The one it misses:</p>
+    <p><b>SymJ verifies 310 of the 311</b>, RSSN 308, Giac 305, Symbolics 297 and SymPy 296. Every limit and every integral is verified with SymJ (GruntzLimit, SymJIntegrate). The one it misses:</p>
     <ul>
       <li>The quintic <code>x⁵ − x + 1 = 0</code>: SymJ's <code>solve</code> is exact only, and this quintic has no roots in radicals, so it raises an error and points to <code>fsolve</code> for numeric roots.</li>
     </ul>
@@ -169,24 +169,24 @@ table.grid { border-collapse: separate; border-spacing: 2px; font-variant-numeri
       <li>One answer marked wrong: its <code>Piecewise</code> answer to ∫ log t/(1 + t). On the branch used for t > 0 it is <code>−iπ log(1/(t+1)) − polylog(2, t+1)</code>. With the principal value of <code>polylog</code> on its cut, which is how SymPy evaluates it, the two imaginary parts add instead of cancelling, so the derivative is not the integrand.</li>
       <li>It leaves the √2 fraction uncancelled.</li>
     </ul>
-    <p><b>RSSN misses seventy</b>, nearly all of them limits and integrals it returns unevaluated.</p>
+    <p><b>RSSN misses three</b> (v0.3.1, which answers every problem; v0.3.0 verified 241).</p>
     <ul>
-      <li>Limits, 39 of 66: it returns 24 unevaluated, mostly the nested exponentials of Gruntz's examples, and gives ∞ for three finite limits, among them (3ˣ + 5ˣ)<sup>1/x</sup> (which is 5) and log(1 + eˣ)/x (which is 1).</li>
-      <li>Integrals, 137 of 175: it returns 34 unevaluated, among them ∫ acot x, ∫ asin² x, ∫ 1/√(a² − x²), ∫ (a² − x²)<sup>5/2</sup> and integrals of rational functions of sin and cos with parameters. Its four answers with <code>ei</code> and <code>li</code> are not checked: the benchmark's evaluator for RSSN's text does not evaluate them, so they may be right.</li>
-      <li>Its <code>factor((x + y)⁵(x − y)³)</code> returns −1 times an unfactored polynomial, and one gcd of four-variable polynomials timed out at 60 s.</li>
-      <li>Its answer to x eˣ = 1, <code>lambertw(1)</code>, is right but not checked, for the same reason as <code>ei</code> and <code>li</code>. Its answer to the quintic, <code>root_of(…)</code>, is not checked either, and it leaves the √2 fraction uncancelled.</li>
+      <li>Its <code>expand((x + 1/x)⁶)</code> is the single fraction (x¹² + 6x¹⁰ + … + 1)/x⁶, not the sum of powers, so it is counted as partial.</li>
+      <li>Its <code>factor((x + y)⁵(x − y)³)</code> is <code>−(x + y)⁵ (y − x)³</code>: right, with the sign moved into the factor, so it is counted as partial.</li>
+      <li>Its answer to ∫ 1/log(t)<sup>1+n</sup> (Apostol 172), with <code>gamma_inc</code> of a negative first argument, cannot be evaluated by the benchmark, so it is not checked (as Giac's <code>igamma</code> answer to the same integral).</li>
     </ul>
-    <p><b>Load times</b>, measured after every environment was precompiled, so they are loading only: RSSN 0.4 s, SymPy 3.0 s, Giac 3.1 s, Symbolics 6.8 s (with Nemo and Groebner) and SymJ 7.7 s (with GruntzLimit, and SymJIntegrate with RischIntegrate and SymJOSR).</p>
-    <p><b>Times, first calls.</b> Giac takes 1.2 s in all, SymJ 10.7 s, RSSN 66 s, Symbolics 100 s and SymPy 175 s.</p>
+    <p>Its answers are evaluated by RSSN's <code>eval_term</code>, in real or complex values, and otherwise in Julia, which covers <code>erfi</code>, <code>ei</code> and <code>li</code>.</p>
+    <p><b>Load times</b>, measured after every environment was precompiled, so they are loading only: RSSN 1.9 s, SymPy 3.0 s, Giac 3.1 s, Symbolics 6.8 s (with Nemo and Groebner) and SymJ 7.7 s (with GruntzLimit, and SymJIntegrate with RischIntegrate and SymJOSR).</p>
+    <p><b>Times, first calls.</b> Giac takes 1.2 s in all, SymJ 10.7 s, RSSN 17 s, Symbolics 100 s and SymPy 175 s.</p>
     <ul>
       <li><b>SymJ</b>: 9.3 s of it is the integrals, mostly compiling on first use. A third of that is one integral, ∫ (a² − x²)<sup>5/2</sup> at 3.2 s, which takes 0.02 s when repeated. Everything else takes 1.4 s, of which 1.0 s is equations and 0.3 s limits.</li>
-      <li><b>RSSN</b>: 61 s of its 66 s is the gcd that timed out. Its other first calls take 5.6 s, against 0.03 s repeated, so they are mostly compiling the benchmark's own Julia code for RSSN (requests sent as text, answers parsed back), not RSSN itself.</li>
+      <li><b>RSSN</b>: 12.8 s of its 17 s is one limit, (sin tan x − tan sin x)/x⁷ at 0, and 1.7 s one derivative, the fifth of (x² + 1)²⁰; both take under 0.1 ms repeated. Its other first calls take 2.4 s.</li>
       <li><b>Symbolics</b> takes 55 s for the integrals, 22 s for partial fractions, 11 s for equations and 8 s for limits. GruntzLimit and RischIntegrate have no workload for SymbolicUtils terms, so their first calls there include compiling them.</li>
     </ul>
-    <p><b>Times, repeated calls.</b> SymJ takes 1.2 s in all, Giac 0.85 s, Symbolics 1.7 s, SymPy 55 s and RSSN 0.03 s (most of RSSN's misses return at once, unevaluated).</p>
+    <p><b>Times, repeated calls.</b> SymJ takes 1.2 s in all, Giac 0.85 s, Symbolics 1.7 s, SymPy 55 s and RSSN 0.05 s.</p>
     <ul>
-      <li>Expansion: SymJ 1 ms for the twelve, RSSN 14 ms, Giac 25 ms, Symbolics 184 ms and SymPy 2.1 s.</li>
-      <li>Factorization: RSSN 1 ms, SymJ and Giac 3 ms, Symbolics 6 ms. Gcds: SymJ and Giac 9 ms, RSSN 13 ms (without its timeout).</li>
+      <li>Expansion: SymJ 1 ms for the twelve, RSSN 21 ms, Giac 25 ms, Symbolics 184 ms and SymPy 2.1 s.</li>
+      <li>Factorization: RSSN 1 ms, SymJ and Giac 3 ms, Symbolics 6 ms. Gcds: SymJ and Giac 9 ms, RSSN 21 ms.</li>
       <li>Limits, with the same GruntzLimit: SymJ 232 ms, Symbolics 681 ms; Giac 686 ms and SymPy 4.8 s.</li>
       <li>Integrals: SymJ 0.90 s (SymJIntegrate), Symbolics 0.78 s (RischIntegrate alone); Giac 0.12 s, about 7× faster than SymJ, and SymPy 48 s.</li>
     </ul>
