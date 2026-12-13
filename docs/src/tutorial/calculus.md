@@ -125,6 +125,7 @@ As a convenience, `diff` differentiates both sides of an equation.
 The tangent line at `c` is `h(c) + h'(c)(x - c)`:
 
 ```@example tut
+h = x^3 - 6x^2 + 9x + 1
 c₀ = 2
 expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))
 ```
@@ -132,10 +133,9 @@ expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))
 
 ### Example: critical points
 
-The critical points of a function are the zeros of its derivative, and the second derivative classifies them:
+The critical points of a function are the zeros of its derivative (here for the same `h`), and the second derivative classifies them:
 
 ```@example tut
-h = x^3 - 6x^2 + 9x + 1
 cps = solve(diff(h, x) ~ 0, x)
 ```
 
