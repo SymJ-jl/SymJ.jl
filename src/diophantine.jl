@@ -17,20 +17,34 @@
 #     "Solving the generalized Pell equation"), times the powers of the fundamental unit
 #     t + u√D of t² - Du² = 1: families in an integer parameter. Which powers give
 #     integer x and y is periodic: the sequence modulo 2aD is purely periodic.
+#     a x² + c y² + f (b = d = e = 0, f ≠ 0) is taken as (a x)² - (-ac) y² = -a f instead
+#     (or with x and y exchanged when |c| < |a|): the unit of -ac, not of D = -4ac, which
+#     may be its square and split each family in two (x² - 3y² = 1: (2 + √3)ⁿ, two
+#     families, not four in (7 + 4√3)ⁿ).
 # A family's parameter is C1 (as for linear systems). Other forms are an error, not the
 # real solutions (a family x = √(25 - y²) is not integer solutions).
 
 const _DIO_MAX_SEARCH = 10^7     # beyond this many candidates a search is an error
 
+# The way back from a Pell-type (Y, X) to the unknowns: x = (αx Y + βx X + γx)/δx and
+# y = (αy Y + βy X + γy)/δy, integers or not
+struct _PellBack
+    cx::NTuple{4,BigInt}        # (αx, βx, γx, δx)
+    cy::NTuple{4,BigInt}
+end
+_pb_num(c, Y, X) = c[1] * Y + c[2] * X + c[3]
+_pb_ok(B::_PellBack, Y, X) = iszero(mod(_pb_num(B.cx, Y, X), B.cx[4])) && iszero(mod(_pb_num(B.cy, Y, X), B.cy[4]))
+_pb_xy(B::_PellBack, Y, X) = (_pb_num(B.cx, Y, X) ÷ B.cx[4], _pb_num(B.cy, Y, X) ÷ B.cy[4])
+_pb_sym(c, Y::Sym, X::Sym) = (Sym(c[1]) * Y + Sym(c[2]) * X + Sym(c[3])) / Sym(c[4])
+# the general change of unknowns: y = (Y - β)/D, x = (X - b y - d)/(2a) = (D X - b Y + bβ - dD)/(2aD)
+_pb_general(D, a, b, d, β) = _PellBack((-b, D, b * β - d * D, 2a * D), (big(1), big(0), -β, D))
+
 # A Pell-type family's data, for narrowing it by facts: the members are (Y, X) = pr·Eⁿ in
-# Y + X√D (n ∈ ℤ; E of norm 1), and y = (Y - β)/D, x = (X - b y - d)/(2a); xe, ye are the
-# family's expressions in C1 (n = C1)
+# Y + X√D (n ∈ ℤ; E of norm 1), and x, y from them by back; xe, ye are the family's
+# expressions in C1 (n = C1)
 struct _PellFam
     D::BigInt
-    β::BigInt
-    a::BigInt
-    b::BigInt
-    d::BigInt
+    back::_PellBack
     pr::Tuple{BigInt,BigInt}
     E::Tuple{BigInt,BigInt}
     xe::Sym
@@ -333,6 +347,12 @@ function _dio_quadratic2(a::BigInt, b::BigInt, c::BigInt, d::BigInt, e::BigInt, 
     end
     D = b^2 - 4a * c
     iszero(D) && return _dio_parabolic(a, b, c, d, e, f)
+    if iszero(b) && iszero(d) && iszero(e) && !iszero(f) && D > 0 && (s = isqrt(D); s^2 != D)
+        # a x² + c y² = -f as (a x)² - (-ac) y² = -a f, Y = a x, X = y (or x and y exchanged)
+        B = abs(a) <= abs(c) ? _PellBack((big(1), big(0), big(0), a), (big(0), big(1), big(0), big(1))) :
+                               _PellBack((big(0), big(1), big(0), big(1)), (big(1), big(0), big(0), c))
+        return _dio_pell_families(-a * c, abs(a) <= abs(c) ? -a * f : -c * f, B)
+    end
     β = b * d - 2a * e
     K = β^2 - D * (d^2 - 4a * f)
     # (Y, X) back to (x, y): y = (Y - β)/D, x = (X - b y - d)/(2a), when integers
@@ -362,7 +382,7 @@ function _dio_quadratic2(a::BigInt, b::BigInt, c::BigInt, d::BigInt, e::BigInt, 
             addYX((p + q) ÷ 2, (q - p) ÷ (2s))
         end
     else
-        return _dio_pell_families(D, K, a, b, d, β)
+        return _dio_pell_families(D, K, _pb_general(D, a, b, d, β))
     end
     _dio_sorted([(Sym(x), Sym(y)) for (x, y) in unique!(pts)])
 end
@@ -480,20 +500,29 @@ function _pell_fundamental(D::BigInt, N::BigInt, unit1, unitm1)
     out
 end
 
-# the families: ±(Y0 + X0√D)(t + u√D)^n over n ∈ ℤ for each fundamental (Y0, X0), the n
-# with integer x and y periodic (period T modulo 2aD): for each good residue r, the
-# family (Y_r + X_r√D) ((t + u√D)^T)^C1
-function _dio_pell_families(D, K, a, b, d, β)
+# the families of Y² - D X² = K: ±(Y0 + X0√D)(t + u√D)^n over n ∈ ℤ for each fundamental
+# (Y0, X0), the n with integer x and y (by back) periodic (period T modulo back's
+# denominators): for each good residue r, the family (Y_r + X_r√D) ((t + u√D)^T)^C1
+function _dio_pell_families(D, K, back::_PellBack)
     unit1, unitm1 = _pell_units(D)
     t, u = unit1
-    M = abs(2a * D)
+    M = abs(lcm(back.cx[4], back.cy[4]))
     mul(p, q) = (p[1] * q[1] + D * p[2] * q[2], p[1] * q[2] + p[2] * q[1])   # (Y + X√D)(Y' + X'√D)
-    ok(p) = iszero(mod(p[1] - β, D)) && iszero(mod(p[2] - b * ((p[1] - β) ÷ D) - d, 2a))
+    ok(p) = _pb_ok(back, p[1], p[2])
     C1 = Sym(:C1)
     sD = sqrt(Sym(D))
     out = Tuple{Sym,Sym}[]
+    inv1 = (t, -u)
+    pmag(p) = abs(p[1]) + abs(p[2])
     for (Y0, X0) in _pell_fundamental(D, K, unit1, unitm1), σ in (1, -1)
         α = (σ * Y0, σ * X0)
+        # the class's least member as the start: (1, 0) for K = 1, not the unit itself
+        # (the same family, written without an extra factor)
+        for w in (inv1, unit1)
+            while pmag(mul(α, w)) < pmag(α)
+                α = mul(α, w)
+            end
+        end
         # the period of α εⁿ modulo M
         start = (mod(α[1], M), mod(α[2], M))
         p = α
@@ -523,12 +552,10 @@ function _dio_pell_families(D, K, a, b, d, β)
             P2 = (Sym(Yr) - Sym(Xr) * sD) * (Sym(U) - Sym(V) * sD)^C1
             Y = (P1 + P2) / 2
             X = (P1 - P2) / (2sD)
-            y = (Y - Sym(β)) / Sym(D)
-            x = (X - Sym(b) * y - Sym(d)) / Sym(2a)
-            xe, ye = expand(x), expand(y)
+            xe, ye = expand(_pb_sym(back.cx, Y, X)), expand(_pb_sym(back.cy, Y, X))
             push!(out, (xe, ye))
             reg = _PELL_REG[]
-            reg === nothing || push!(reg, _PellFam(D, β, a, b, d, (Yr, Xr), E, xe, ye))
+            reg === nothing || push!(reg, _PellFam(D, back, (Yr, Xr), E, xe, ye))
         end
     end
     out
@@ -667,7 +694,7 @@ function _int_pell(vals, vars, p::Sym, A)
         S = get(A.sets, v, nothing)
         S === nothing || Sym(vals[v]) in S || return (BigInt[], Vector{Relation}[])
     end
-    D, β, a, b, d = e.D, e.β, e.a, e.b, e.d
+    D, back = e.D, e.back
     U, V = e.E
     mul(q, r) = (q[1] * r[1] + D * q[2] * r[2], q[1] * r[2] + q[2] * r[1])
     Einv = (U, -V)                                     # (norm 1)
@@ -678,11 +705,12 @@ function _int_pell(vals, vars, p::Sym, A)
         cache[n] = q
         q
     end
-    xy(n) = (Y = member(n)[1]; X = member(n)[2]; y = (Y - β) ÷ D; ((X - b * y - d) ÷ (2a), y))
+    xy(n) = (q = member(n); _pb_xy(back, q[1], q[2]))
     Sx, Sy = get(A.sets, ux, nothing), get(A.sets, uy, nothing)
     inS(S, v) = S === nothing || Sym(v) in S
     holds(n) = (q = xy(n); inS(Sx, q[1]) && inS(Sy, q[2]))
-    # value = c0 + cY Y + cX X; y: (1/D, 0, -β/D); x: (-b/(2aD), 1/(2a), (bβ/D - d)/(2a))
+    # value = c0 + cY Y + cX X, from back
+    coef(c) = (BigFloat(c[1]) / c[4], BigFloat(c[2]) / c[4], BigFloat(c[3]) / c[4])
     setprecision(BigFloat, 256) do
         sD = sqrt(BigFloat(D))
         Pp = BigFloat(e.pr[1]) + BigFloat(e.pr[2]) * sD
@@ -690,8 +718,7 @@ function _int_pell(vals, vars, p::Sym, A)
         Ef = BigFloat(U) + BigFloat(V) * sD
         K = 0
         tailP = tailM = true
-        for (S, cY, cX, c0) in ((Sy, 1 / BigFloat(D), BigFloat(0), -BigFloat(β) / D),
-                                 (Sx, -BigFloat(b) / (2a * D), 1 / BigFloat(2a), (BigFloat(b) * β / D - d) / (2a)))
+        for (S, (cY, cX, c0)) in ((Sy, coef(back.cy)), (Sx, coef(back.cx)))
             S === nothing && continue
             B = maximum((abs(Float64(N(z))) for I in S.intervals for z in (I.lo, I.hi) if z !== nothing); init = 0.0)
             for (dom, sub, plus) in (((cY + cX / sD) * Pp, (cY - cX / sD) * Pm, true), ((cY - cX / sD) * Pm, (cY + cX / sD) * Pp, false))
