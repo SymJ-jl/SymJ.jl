@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Implementation — SymJ.jl</title>
-  <link rel="stylesheet" href="../assets/materialdocs.css?v=b3cbe7ee">
+  <link rel="stylesheet" href="../assets/materialdocs.css?v=71de71cf">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Implementation — SymJ.jl">
   <meta property="og:title" content="Implementation — SymJ.jl">
@@ -320,7 +320,7 @@ end</code></pre>
 <p>With Latexify loaded, an extension gives <code class="md-code-inline">latexify</code> recipes for expressions and relations, and a <code class="md-code-inline">text/latex</code> display for them, for arrays of expressions and for tuples of expressions. Notebooks and these pages then show results typeset. As in SymPyCore, the printed form, which is valid Julia, is handed to Latexify to typeset.</p>
 <p>With RischIntegrate loaded, an extension declares SymJ&#39;s expressions symbolic terms for it (<code class="md-code-inline">RischIntegrate.symbolic_term_type</code>), so that it builds its answers with SymJ&#39;s own operations and keeps constants exact (<code class="md-code-inline">cos(1)</code>, not <code class="md-code-inline">0.5403…</code>). It recognized them as <code class="md-code-inline">Function</code>s before they stopped being one.</p>
 <h2 id="How-it-compares" class="md-heading">How it compares<a href="#How-it-compares" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>The <code class="md-code-inline">bench/cas</code> directory compares SymJ (with GruntzLimit and RischIntegrate), Symbolics (with the same two), SymPy and Giac on 311 problems in nine areas, checking every answer numerically. SymJ verifies 309, Giac 305, and Symbolics and SymPy 296 each. The <a href="https://rawcdn.githack.com/SymJ-jl/SymJ.jl/d9f9703f64bef58d1aa11a55ba041a7611429fa2/bench/cas/results/cas_comparison.html">comparison page</a> has the details, the times, and each system&#39;s answer to each problem.</p>
+<p>The <code class="md-code-inline">bench/cas</code> directory compares SymJ (with GruntzLimit and SymJIntegrate), Symbolics (with GruntzLimit and RischIntegrate), SymPy, Giac and RSSN on 311 problems in nine areas, checking every answer numerically. SymJ verifies 310, RSSN 308, Giac 305, Symbolics 297 and SymPy 296. The <a href="https://rawcdn.githack.com/SymJ-jl/SymJ.jl/b2bda73adb2124578b5409b49e3a9393cc5d24fc/bench/cas/results/cas_comparison.html">comparison page</a> has the details, the times, and each system&#39;s answer to each problem.</p>
       </article>
       <footer class="md-footer">
 <p>Built with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and <a href="https://github.com/mthelm85/MaterialDocs.jl">MaterialDocs.jl</a>.</p>
@@ -358,6 +358,6 @@ end</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../siteinfo.js"></script>
   <script src="../../versions.js"></script>
-  <script src="../assets/materialdocs.js?v=b3cbe7ee"></script>
+  <script src="../assets/materialdocs.js?v=71de71cf"></script>
 </body>
 </html>

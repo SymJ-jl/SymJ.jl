@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Symbolic expressions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=c93d2e9d">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=edc88239">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Symbolic expressions — SymJ.jl">
   <meta property="og:title" content="Symbolic expressions — SymJ.jl">
@@ -78,10 +78,10 @@
       <article class="md-article">
       <div class="md-article-actions"><a class="md-icon-btn md-edit-link" href="https://github.com/SymJ-jl/SymJ.jl/blob/main/docs/src/tutorial/expressions.md" title="Edit source on GitHub" aria-label="Edit source on GitHub"><svg class="md-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 000-1.41l-2.34-2.34a.996.996 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></a></div>
 <h1 id="Symbolic-expressions" class="md-heading">Symbolic expressions<a href="#Symbolic-expressions" class="md-heading-anchor" aria-label="Link to this section">#</a></h1>
-<p>This tutorial works through the use of SymJ to explore concepts from calculus symbolically. It covers making variables and expressions, evaluating and substituting, polynomials and rational functions, solving equations, and the core concepts of limits, derivatives and integrals. It originally mirrored the outline of the <a href="https://github.com/jverzani/CalculusWithJuliaNotes.jl/blob/main/quarto/alternatives/giac.qmd">Giac page of Calculus with Julia</a>.</p>
+<p>This tutorial works through the use of SymJ to explore concepts from calculus symbolically. It covers making variables and expressions, evaluating and substituting, polynomials and rational functions, solving equations, and the core concepts of limits, derivatives and integrals. It originally mirrored the outline of some notes on Giac for <a href="https://calculuswithjulia.github.io">Calculus with Julia</a>.</p>
 <p>SymJ is one of several ways to do symbolic mathematics in Julia. Other packages include:</p>
 <ul>
-<li><p><a href="https://github.com/JuliaPy/SymPy.jl">SymPy</a> connects to the Python library SymPy, a full-featured computer algebra system, which needs a Python installation.</p>
+<li><p><a href="https://github.com/JuliaPy/SymPy.jl">SymPy</a> connects to the Python library SymPy, a full-featured computer algebra system, which needs a Python installation. By design, SymJ shares many similarities to SymPy, an inspiration for the package.</p>
 </li>
 <li><p><a href="https://github.com/s-celles/Giac.jl">Giac</a> wraps Giac, a mature computer algebra system written in C++.</p>
 </li>
@@ -116,6 +116,11 @@ using SymJIntegrate</code></pre>
 <li><p>Expressions are callable: depending on how they are called, a Julia number or a symbolic expression will be returned.</p>
 </li>
 </ul>
+<h3 id="Functions-and-how-they-are-called" class="md-heading">Functions and how they are called<a href="#Functions-and-how-they-are-called" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
+<p>SymJ exports very few names: <code class="md-code-inline">@syms</code> and <code class="md-code-inline">Sym</code>; <code class="md-code-inline">subs</code>, <code class="md-code-inline">has</code>, <code class="md-code-inline">free_symbols</code> and <code class="md-code-inline">lambdify</code>; <code class="md-code-inline">expand</code>, <code class="md-code-inline">factor</code>, <code class="md-code-inline">simplify</code>, <code class="md-code-inline">cancel</code> and <code class="md-code-inline">apart</code>; <code class="md-code-inline">solve</code>, <code class="md-code-inline">limit</code> and <code class="md-code-inline">series</code>; and the names used for relations and assumptions. Julia&#39;s own generic functions, such as <code class="md-code-inline">sin</code>, <code class="md-code-inline">sqrt</code>, <code class="md-code-inline">diff</code>, <code class="md-code-inline">gcd</code> and <code class="md-code-inline">float</code>, have methods for symbolic expressions and are called as usual.</p>
+<p>Every other function noted in this tutorial is public but not exported, and is qualified when called, as in <code class="md-code-inline">SymJ.dsolve</code> or <code class="md-code-inline">SymJ.simplify_trig</code>. This keeps SymJ from clashing with other packages. <code class="md-code-inline">using SymJ.Commands</code> brings the common CAS methods into scope, and <code class="md-code-inline">using SymJ.All</code> brings all public methods into scope.</p>
+<p>A function takes the expression (possibly a container of expressions) first and then, where one is needed, the variable: <code class="md-code-inline">factor(ex)</code>, <code class="md-code-inline">solve(eq, x)</code>, <code class="md-code-inline">apart(ex, x)</code>. Options are keyword arguments.</p>
+<p>Assumptions are not attached to a variable, as they are in SymPy. A variable carries only its name; facts about it are passed to the function that needs them through the <code class="md-code-inline">assume</code> keyword, as in <code class="md-code-inline">simplify(ex; assume = (x ≫ 0,))</code>, or set for a block of code with <code class="md-code-inline">assuming</code>.</p>
 <h2 id="Symbolic-variables" class="md-heading">Symbolic variables<a href="#Symbolic-variables" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
 <p>The <code class="md-code-inline">@syms</code> macro makes variables and binds them to the same names:</p>
 <div class="md-multi-output">
@@ -127,29 +132,19 @@ using SymJIntegrate</code></pre>
 \[\left( x, \; y \right)\]
 </div>
 </div>
-<p><code class="md-code-inline">Sym(:z)</code> or <code class="md-code-inline">Sym(&quot;z&quot;)</code> makes one without binding a name when called with a symbol or string.</p>
-<div class="md-multi-output">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">z = Sym(:z)</code></pre>
-</div>
-<div class="md-math md-math-display">
-\[z\]
-</div>
-</div>
-<p>(<code class="md-code-inline">Sym</code> is also used to create symbolic numbers.)</p>
+<p><code class="md-code-inline">Sym(:z)</code> or <code class="md-code-inline">Sym(&quot;z&quot;)</code> makes one without binding a name when called with a symbol or string. <code class="md-code-inline">Sym</code> is also used to create symbolic numbers.</p>
 <p>A symbolic function is made with <code class="md-code-inline">@syms f()</code>:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">@syms f()
-f(x^2)</code></pre>
+f(x^2), f(x, y)</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[f\left( x^{2} \right)\]
+\[\left( f\left( x^{2} \right), \; f\left( x, y \right) \right)\]
 </div>
 </div>
-<p>(<code class="md-code-inline">SymFunction</code> is also used for this task.)</p>
+<p>(<code class="md-code-inline">SymJ.SymFunction</code> is also used for this task.)</p>
 <p>An indexed family of variables is an array of symbols named by their indices (the array itself is indexed from 1):</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -170,7 +165,7 @@ xs[1], A[2,1]</code></pre>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(x, y, z, a, b, c, t, f)</code></pre>
 </div>
 <h2 id="Symbolic-numbers" class="md-heading">Symbolic numbers<a href="#Symbolic-numbers" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>Symbolic numbers can be created by promotion or construction.</p>
+<p>Symbolic numbers can be created through promotion or direct construction.</p>
 <p>When a symbolic value meets a Julia integer or rational, the number becomes an exact symbolic number:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -192,7 +187,7 @@ xs[1], A[2,1]</code></pre>
 </div>
 </div>
 <h3 id="Watch-out-for-early-conversion" class="md-heading">Watch out for early conversion<a href="#Watch-out-for-early-conversion" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>Julia evaluates <code class="md-code-inline">1/2</code> before SymJ sees it, giving the float <code class="md-code-inline">0.5</code>. A float in an expression makes the result a float, so <code class="md-code-inline">x * (1/2)</code> is not <code class="md-code-inline">x/2</code>:</p>
+<p>A float in an expression makes the result a float, so <code class="md-code-inline">x * (1/2)</code> is not <code class="md-code-inline">x/2</code> as the <code class="md-code-inline">(1/2)</code> creates a float before it can be promoted to an exact value:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -212,18 +207,7 @@ xs[1], A[2,1]</code></pre>
 </div>
 <p>A common idiom is to use <code class="md-code-inline">one(x)</code> or <code class="md-code-inline">zero(x)</code> instead of <code class="md-code-inline">1</code> or <code class="md-code-inline">0</code>.</p>
 <h2 id="Expressions" class="md-heading">Expressions<a href="#Expressions" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>Expressions are formed with combinations of symbolic numbers, variables, and deferred function calls.</p>
-<p>An expression is a tree: an operation applied to arguments. SymJ implements TermInterface, so <code class="md-code-inline">operation</code> and <code class="md-code-inline">arguments</code> take it apart; <code class="md-code-inline">isexpr</code> checks if there is an expression tree (or a leaf):</p>
-<div class="md-multi-output">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">using SymJ: operation, arguments, isexpr
-F = 9 // 5 * (y - 32)
-operation(F), arguments(F), isexpr(F), isexpr(Sym(9//5))</code></pre>
-</div>
-<pre class="md-output md-output-text"><code class="nohighlight ansi">(+, Sym[9*y/5, -288/5], true, false)</code></pre>
-</div>
-<p>Expressions are built by applying functions to variables. Expressions are kept in a canonical form: like terms are collected, numbers are combined, and products of powers merge.</p>
+<p>Expressions are formed with combinations of symbolic numbers, variables, and deferred function calls. Expressions are kept in a canonical form: like terms are collected, numbers are combined, and products of powers merge.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -246,8 +230,29 @@ sin(-x)
 \[\left( e^{3 \cdot x}, \; x^{3} \cdot y^{3}, \;  - \sin\left( x \right) \right)\]
 </div>
 </div>
+<h3 id="Introspection" class="md-heading">Introspection<a href="#Introspection" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
+<p>An expression is a tree comprised of nodes (an operation) and branches (its arguments). SymJ implements TermInterface, so <code class="md-code-inline">operation</code> and <code class="md-code-inline">arguments</code> take it apart; <code class="md-code-inline">isexpr</code> checks if there is an expression tree (otherwise it is a leaf, either a symbolic number or variable):</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">using SymJ: operation, arguments, isexpr
+F = 9 // 5 * (y - 32)
+operation(F), arguments(F), isexpr(F), isexpr(Sym(9//5))</code></pre>
+</div>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">(+, Sym[9*y/5, -288/5], true, false)</code></pre>
+</div>
+<p>For leaves in an expression, the non-allocating <code class="md-code-inline">SymJ.isconstant</code> is false for symbolic variables, and true for symbolic numbers (and symbolic expressions without variables).</p>
+<p>The <code class="md-code-inline">free_symbols</code> method returns a vector of all the different symbolic variables in an expression.</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">ex = x^2 - 2y^2
+free_symbols(ex), SymJ.isconstant(ex)</code></pre>
+</div>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">(Sym[x, y], false)</code></pre>
+</div>
 <h2 id="Substitution" class="md-heading">Substitution<a href="#Substitution" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p><code class="md-code-inline">subs</code> replaces symbols, or whole subexpressions, by other values:</p>
+<p><code class="md-code-inline">subs</code> replaces symbols, or whole subexpressions, by other values using pairs notation to indicate the pattern and its replacement:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -315,7 +320,8 @@ eq(x =&gt; z + 1)</code></pre>
 </div>
 </div>
 <p>To work with these symbolic values in the rest of the Julia ecosystem, there are numerous ways to produce related values.</p>
-<p>In SymJ, symbolic expressions are callable, though they are not subtypes of <code class="md-code-inline">Function</code>. What is returned differs by what is called and how. For a symbolic number or numeric constant, the expression is evaluated to a Julia object:</p>
+<p>In SymJ, symbolic expressions are callable. What is returned differs by what is called and how.</p>
+<p>For a symbolic number or numeric constant, the expression is evaluated to a Julia object:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -352,19 +358,19 @@ SymJ.unwrap_const(ex)</code></pre>
 <td style="text-align:left"><code class="md-code-inline">Int</code>, <code class="md-code-inline">Rational</code>, <code class="md-code-inline">π</code>, …; a float where Julia&#39;s arithmetic gives one (<code class="md-code-inline">sqrt(2)</code>)</td>
 </tr>
 <tr>
-<td style="text-align:left"><code class="md-code-inline">SymJ.N(ex)</code></td>
-<td style="text-align:left">a <code class="md-code-inline">Float64</code> (<code class="md-code-inline">ComplexF64</code> when not real)</td>
-<td style="text-align:left">checked in higher precision</td>
-</tr>
-<tr>
 <td style="text-align:left"><code class="md-code-inline">float(ex)</code></td>
 <td style="text-align:left">a <code class="md-code-inline">Float64</code> or a <code class="md-code-inline">BigFloat</code> (or their complex)</td>
 <td style="text-align:left">as Julia&#39;s <code class="md-code-inline">float</code>: <code class="md-code-inline">BigFloat</code> when <code class="md-code-inline">ex</code> holds a big integer or rational, or is past <code class="md-code-inline">Float64</code>&#39;s range</td>
 </tr>
 <tr>
+<td style="text-align:left"><code class="md-code-inline">SymJ.N(ex)</code></td>
+<td style="text-align:left">a <code class="md-code-inline">Float64</code> (<code class="md-code-inline">ComplexF64</code> when not real)</td>
+<td style="text-align:left">checked in higher precision</td>
+</tr>
+<tr>
 <td style="text-align:left"><code class="md-code-inline">SymJ.evalf(ex, T, prec)</code></td>
 <td style="text-align:left">a <code class="md-code-inline">T</code> (<code class="md-code-inline">Complex{T}</code> when not real)</td>
-<td style="text-align:left">for <code class="md-code-inline">BigFloat</code> type, use <code class="md-code-inline">prec</code> bits</td>
+<td style="text-align:left">for <code class="md-code-inline">BigFloat</code> type, use <code class="md-code-inline">prec</code> bits to modify precision</td>
 </tr>
 <tr>
 <td style="text-align:left"><code class="md-code-inline">T(ex)</code> (<code class="md-code-inline">Int</code>, <code class="md-code-inline">Rational</code>, <code class="md-code-inline">Float64</code>, <code class="md-code-inline">BigFloat</code>, …)</td>
@@ -374,7 +380,7 @@ SymJ.unwrap_const(ex)</code></pre>
 </tbody>
 </table>
 </div>
-<p><code class="md-code-inline">SymJ.N</code> (not exported) is a function which returns a <code class="md-code-inline">Float64</code> value for a numeric expression; <code class="md-code-inline">float</code> returns an <code class="md-code-inline">AbstractFloat</code> value, possibly a <code class="md-code-inline">BigFloat</code>. All but <code class="md-code-inline">T(ex)</code> return an expression with a free variable unchanged, so <code class="md-code-inline">SymJ.unwrap_const</code> and <code class="md-code-inline">float</code> can be mapped over a mix of constants and expressions:</p>
+<p>The generic <code class="md-code-inline">float</code> returns an <code class="md-code-inline">AbstractFloat</code> value, a <code class="md-code-inline">BigFloat</code> if needed, and broadcasts over arrays. <code class="md-code-inline">SymJ.N</code> is a function which always returns a <code class="md-code-inline">Float64</code> or a <code class="md-code-inline">Complex{Float64}</code> value for a numeric expression. All but <code class="md-code-inline">T(ex)</code> return an expression with a free variable unchanged, so <code class="md-code-inline">SymJ.unwrap_const</code> and <code class="md-code-inline">float</code> can be mapped over a mix of constants and expressions:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -389,7 +395,7 @@ SymJ.unwrap_const(ex)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(Inf, 1.000000000000000000000000000000000000000000000000000000000000000000000000000003e400, 1.4142135623730950488016887242092)</code></pre>
 </div>
-<p>The value from <code class="md-code-inline">N</code>, <code class="md-code-inline">float</code> and <code class="md-code-inline">SymJ.evalf</code> is computed with more precision where <code class="md-code-inline">Float64</code> (or the requested precision) loses it, so digits lost to cancellation are recovered:</p>
+<p>The value from <code class="md-code-inline">SymJ.N</code>, <code class="md-code-inline">float</code> and <code class="md-code-inline">SymJ.evalf</code> is computed with more precision where <code class="md-code-inline">Float64</code> (or the requested precision) loses it, so digits lost to cancellation are recovered:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -465,7 +471,7 @@ u(3), u(3.0), u(1 // 3), u(big(2.5))</code></pre>
  4
  9</code></pre>
 </div>
-<p>Calling interprets the expression each time. For many evaluations, <code class="md-code-inline">lambdify</code> compiles it into a Julia function, as fast as one written by hand:</p>
+<p>Calling interprets the expression each time. For many evaluations, <code class="md-code-inline">lambdify</code> (utilizing RuntimeGeneratedFunctions as Symbolics does) compiles it into a Julia function, as fast as one written by hand and avoiding world-age issues:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -518,31 +524,22 @@ ex(; x = 2)</code></pre>
 </div>
 <p>The use of pairs is a shortcut notation for <code class="md-code-inline">subs</code>.</p>
 <h2 id="Plotting" class="md-heading">Plotting<a href="#Plotting" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>Since an expression in zero or one variable is callable, it can be passed where a function is expected, as to <code class="md-code-inline">find_zero</code> or <code class="md-code-inline">quadgk</code>, or as <code class="md-code-inline">ex.(xs)</code> with broadcasting. An expression is not a subtype of <code class="md-code-inline">Function</code>, but Plots takes one as it takes a function (SymJ adds recipes when Plots is loaded), in the forms <code class="md-code-inline">plot(ex, a, b)</code>, <code class="md-code-inline">plot(ex)</code>, <code class="md-code-inline">plot(ex, xs)</code>, <code class="md-code-inline">plot([ex1, ex2], a, b)</code>, and <code class="md-code-inline">plot(ex1, ex2, a, b)</code> for a parametric curve:</p>
+<p>Since an expression in zero or one variable is callable, it can be passed where a univariate function is expected, as to <code class="md-code-inline">find_zero</code> or <code class="md-code-inline">quadgk</code>, or as <code class="md-code-inline">ex.(xs)</code> with broadcasting. An expression is not a subtype of <code class="md-code-inline">Function</code>, but Plots takes one as it takes a function (SymJ adds recipes when Plots is loaded), in the forms <code class="md-code-inline">plot(ex, a, b)</code>, <code class="md-code-inline">plot(ex)</code>, <code class="md-code-inline">plot(ex, xs)</code>, <code class="md-code-inline">plot([ex1, ex2], a, b)</code>, and <code class="md-code-inline">plot(ex1, ex2, a, b)</code> for a parametric curve:</p>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">using Plots
-plot(sin(x)^2 * exp(-x / 4), 0, 4pi)</code></pre>
+plot(sin(x)^2 * exp(-x / 4), 0, 4pi) # not run</code></pre>
 </div>
-<p>A package that takes only a <code class="md-code-inline">Function</code> is given one by <a href="../../reference/expressions/#SymJ.lambdify-Tuple{Any, Vararg{Sym}}"><code class="md-code-inline">lambdify</code></a> (or <code class="md-code-inline">t -&gt; ex(t)</code>): <code class="md-code-inline">plot(lambdify(ex), a, b)</code>.</p>
+<p>A package that takes only a <code class="md-code-inline">Function</code> can be given one through <a href="../../reference/expressions/#SymJ.lambdify-Tuple{Any, Vararg{Sym}}"><code class="md-code-inline">lambdify</code></a> (or <code class="md-code-inline">t -&gt; ex(t)</code>): <code class="md-code-inline">plot(lambdify(ex), a, b)</code>.</p>
 <p>For plot recipes requiring a multivariate function, a specification of variables might be needed:</p>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">ex = x^2 - 2y^2
 xs = ys = range(-3, 3, 100)
-contour(xs, ys, (x,y) -&gt; ex(; x, y))</code></pre>
+contour(xs, ys, (x,y) -&gt; ex(; x, y)) # not run</code></pre>
 </div>
 <h2 id="Manipulating-symbolic-expressions" class="md-heading">Manipulating symbolic expressions<a href="#Manipulating-symbolic-expressions" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
 <p>There are several functions to extract and manipulate parts of expressions.</p>
-<p>The <code class="md-code-inline">free_symbols</code> method returns a vector of all free symbols, empty if the expression is constant. (<code class="md-code-inline">SymJ.isconstant</code> tests for this without allocating.)</p>
-<div class="md-multi-output">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">ex = x^2 - 2y^2
-free_symbols(ex), SymJ.isconstant(ex)</code></pre>
-</div>
-<pre class="md-output md-output-text"><code class="nohighlight ansi">(Sym[x, y], false)</code></pre>
-</div>
 <p><code class="md-code-inline">SymJ.gather</code> groups the terms of an expression by powers of a variable (SymPy&#39;s <code class="md-code-inline">collect</code>); <code class="md-code-inline">SymJ.coeff</code> picks out one coefficient:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -575,14 +572,55 @@ SymJ.cse((x + y)^2 + sin(x + y))
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(((3*x - 2)*x^2 + 1)*x - 7, (Pair{Sym, Sym}[t1 =&gt; x + y], t1^2 + sin(t1)))</code></pre>
 </div>
 <p>However, the most commonly used manipulations involve expansion and simplification.</p>
+<h2 id="Expand" class="md-heading">Expand<a href="#Expand" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
+<p><code class="md-code-inline">expand</code> distributes products and positive integer powers over sums:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">expand((x + y + 1)^3)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[3 \cdot x \cdot y^{2} + 3 \cdot x^{2} \cdot y + x^{3} + y^{3} + 6 \cdot x \cdot y + 3 \cdot x^{2} + 3 \cdot y^{2} + 3 \cdot x + 3 \cdot y + 1\]
+</div>
+</div>
+<p>For <code class="md-code-inline">expand</code> (and with <code class="md-code-inline">simplify</code>) there are specialized methods. <code class="md-code-inline">SymJ.expand_trig</code> writes trigonometric and hyperbolic functions of sums and integer multiples through functions of the terms:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">(
+SymJ.expand_trig(sin(x + y)),
+SymJ.expand_trig(cos(3x)),
+SymJ.expand_trig(tan(2x))
+)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left( \cos\left( x \right) \cdot \sin\left( y \right) + \cos\left( y \right) \cdot \sin\left( x \right), \; -3 \cdot \cos\left( x \right) + 4 \cdot \cos^{3}\left( x \right), \;  - \frac{2 \cdot \tan\left( x \right)}{\tan^{2}\left( x \right) - 1} \right)\]
+</div>
+</div>
+<p><code class="md-code-inline">SymJ.expand_log</code> splits logarithms of products and powers where the assumptions allow it; <code class="md-code-inline">force = true</code> takes every base as positive:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">(
+SymJ.expand_log(log(x^2 * y); assume = @assume(x &gt; 0, y &gt; 0)),
+SymJ.expand_log(log(x * y)),
+SymJ.expand_log(log(x / y); force = true)
+)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left( 2 \cdot \log\left( x \right) + \log\left( y \right), \; \log\left( x \cdot y \right), \; \log\left( x \right) - \log\left( y \right) \right)\]
+</div>
+</div>
 <h2 id="Simplification" class="md-heading">Simplification<a href="#Simplification" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
 <p>Expressions are kept in a canonical form as they are built, but that form does not cancel fractions, combine radicals or apply identities that need facts. <code class="md-code-inline">simplify</code> tries several transformations and keeps the smallest result:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">(simplify((x^2 - 1) / (x - 1)),
+<pre><code class="language-julia">(
+simplify((x^2 - 1) / (x - 1)),
 simplify((x + 1)^2 - x^2),
-simplify(sqrt(Sym(2)) * sqrt(Sym(3))))</code></pre>
+simplify(sqrt(Sym(2)) * sqrt(Sym(3)))
+)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left( x + 1, \; 2 \cdot x + 1, \; \sqrt{6} \right)\]
@@ -597,13 +635,15 @@ simplify(sqrt(Sym(2)) * sqrt(Sym(3))))</code></pre>
 \[\left( 1, \; \left( x + 1 \right)^{2} \right)\]
 </div>
 </div>
-<p>Trigonometric identities are recognised, including multiple angles and sums of angles:</p>
+<p>Trigonometric identities are recognized, including multiple angles and sums of angles:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">(simplify(1 - cos(x)^2),
+<pre><code class="language-julia">(
+simplify(1 - cos(x)^2),
 simplify(2sin(x) * cos(x)),
-simplify(sin(x) * cos(y) + cos(x) * sin(y)))</code></pre>
+simplify(sin(x) * cos(y) + cos(x) * sin(y))
+)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left( \sin^{2}\left( x \right), \; \sin\left( 2 \cdot x \right), \; \sin\left( x + y \right) \right)\]
@@ -622,9 +662,11 @@ simplify(sin(x) * cos(y) + cos(x) * sin(y)))</code></pre>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">(simplify(cosh(x)^2 - sinh(x)^2),
+<pre><code class="language-julia">(
+simplify(cosh(x)^2 - sinh(x)^2),
 simplify(exp(x) + exp(-x)),
-simplify(cos(x) + im * sin(x)))</code></pre>
+simplify(cos(x) + im * sin(x))
+)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left( 1, \; 2 \cdot \cosh\left( x \right), \; e^{i \cdot x} \right)\]
@@ -656,7 +698,8 @@ simplify(1 / (1 + sqrt(Sym(2))))
 </div>
 </div>
 <h3 id="Assumptions" class="md-heading">Assumptions<a href="#Assumptions" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>Identities such as <code class="md-code-inline">sqrt(x^2) = x</code> hold only for some values. In most uses, symbolic variables are complex unless the assumptions say otherwise, so without them only the identities that hold for complex numbers apply. Assumptions can be given to a function call to change this behavior. Facts are specified through assumptions, which are passed to the <code class="md-code-inline">assume</code> keyword argument. In the following, we use the <code class="md-code-inline">@assume</code> macro which affords a more familiar syntax (<code class="md-code-inline">x &gt; 0</code> evaluates to a <code class="md-code-inline">Bool</code>, but in the macro is the same as the symbolic statement <code class="md-code-inline">x ≫ 0</code>).</p>
+<p>Identities such as <code class="md-code-inline">sqrt(x^2) = x</code> hold only for some values. In most uses, symbolic variables are complex unless the assumptions say otherwise, so without them only the identities that hold for complex numbers apply. Assumptions can be given to a function call to change this behavior.</p>
+<p>Facts are specified through assumptions, which are passed to the <code class="md-code-inline">assume</code> keyword argument. In the following, we use the <code class="md-code-inline">@assume</code> macro which affords a more familiar syntax (<code class="md-code-inline">x &gt; 0</code> evaluates to a <code class="md-code-inline">Bool</code>, but in the macro is the same as the symbolic statement <code class="md-code-inline">x ≫ 0</code>).</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -708,7 +751,7 @@ refine(sin(x + 2n*Sym(π)); assume = @assume(n in Integers))
 </div>
 </div>
 <h3 id="More-fine-grained-simplification" class="md-heading">More fine-grained simplification<a href="#More-fine-grained-simplification" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>The transformations <code class="md-code-inline">simplify</code> tries are also available on their own, unexported: <code class="md-code-inline">SymJ.simplify_rational</code>, <code class="md-code-inline">SymJ.simplify_powers</code>, <code class="md-code-inline">SymJ.simplify_trig</code>, <code class="md-code-inline">SymJ.simplify_hyperbolic</code>, <code class="md-code-inline">SymJ.simplify_log</code>, <code class="md-code-inline">SymJ.simplify_radicals</code> and <code class="md-code-inline">SymJ.simplify_gamma</code>. <code class="md-code-inline">SymJ.simplify_denominator</code> (SymPy&#39;s <code class="md-code-inline">radsimp</code>, also available under that name) writes an expression with a denominator free of radicals, whatever the size:</p>
+<p>The GIAC documentation has this line &quot;As with all automatic simplifications, do not expect miracles; you will have to use specific rewriting rules if it does not work&quot;.  The transformations <code class="md-code-inline">simplify</code> tries are also available on their own, unexported: <a href="../../reference/simplification/#SymJ.simplify_rational-Tuple{Any}"><code class="md-code-inline">SymJ.simplify_rational</code></a>, <a href="../../reference/simplification/#SymJ.simplify_powers-Tuple{Any}"><code class="md-code-inline">SymJ.simplify_powers</code></a>, <a href="../../reference/simplification/#SymJ.simplify_trig-Tuple{Any}"><code class="md-code-inline">SymJ.simplify_trig</code></a>, <a href="../../reference/simplification/#SymJ.simplify_hyperbolic-Tuple{Any}"><code class="md-code-inline">SymJ.simplify_hyperbolic</code></a>, <a href="../../reference/simplification/#SymJ.simplify_log-Tuple{Any}"><code class="md-code-inline">SymJ.simplify_log</code></a>, <a href="../../reference/simplification/#SymJ.simplify_radicals-Tuple{Any}"><code class="md-code-inline">SymJ.simplify_radicals</code></a>, <a href="../../reference/simplification/#SymJ.simplify_gamma-Tuple{Any}"><code class="md-code-inline">SymJ.simplify_gamma</code></a>, and <a href="../../reference/simplification/#SymJ.simplify_denominator-Tuple{Any}"><code class="md-code-inline">SymJ.simplify_denominator</code></a> (SymPy&#39;s <code class="md-code-inline">radsimp</code>), which writes an expression with a denominator free of radicals:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -738,34 +781,7 @@ SymJ.simplify_gamma(factorial(n) / (factorial(k) * factorial(n - k)))
 </div>
 </div>
 <p>With SpecialFunctions&#39; <code class="md-code-inline">gamma</code> it also applies the reflection formula (<code class="md-code-inline">gamma(x)gamma(1 - x) = π/sin(πx)</code>) and the duplication formula.</p>
-<p>Expansion goes the other way. <code class="md-code-inline">SymJ.expand_trig</code> writes trigonometric and hyperbolic functions of sums and integer multiples through functions of the terms:</p>
-<div class="md-multi-output">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">(
-SymJ.expand_trig(sin(x + y)),
-SymJ.expand_trig(cos(3x)),
-SymJ.expand_trig(tan(2x))
-)</code></pre>
-</div>
-<div class="md-math md-math-display">
-\[\left( \cos\left( x \right) \cdot \sin\left( y \right) + \cos\left( y \right) \cdot \sin\left( x \right), \; -3 \cdot \cos\left( x \right) + 4 \cdot \cos^{3}\left( x \right), \;  - \frac{2 \cdot \tan\left( x \right)}{\tan^{2}\left( x \right) - 1} \right)\]
-</div>
-</div>
-<p><code class="md-code-inline">SymJ.expand_log</code> splits logarithms of products and powers where the assumptions allow it; <code class="md-code-inline">force = true</code> takes every base as positive:</p>
-<div class="md-multi-output">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">(
-SymJ.expand_log(log(x^2 * y); assume = @assume(x &gt; 0, y &gt; 0)),
-SymJ.expand_log(log(x * y)),
-SymJ.expand_log(log(x / y); force = true)
-)</code></pre>
-</div>
-<div class="md-math md-math-display">
-\[\left( 2 \cdot \log\left( x \right) + \log\left( y \right), \; \log\left( x \cdot y \right), \; \log\left( x \right) - \log\left( y \right) \right)\]
-</div>
-</div>
+<p>There is also more general pattern matching available in SymJ, as is used with the SymbolicUtils package.</p>
 <h2 id="Rewriting-parts-of-an-expression" class="md-heading">Rewriting parts of an expression<a href="#Rewriting-parts-of-an-expression" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
 <p><code class="md-code-inline">SymJ.rewrite(ex, target)</code> writes the functions of an expression through another one: trigonometric and hyperbolic functions through <code class="md-code-inline">exp</code>, inverse ones through <code class="md-code-inline">log</code>, <code class="md-code-inline">tan</code> and <code class="md-code-inline">sec</code> through <code class="md-code-inline">sin</code> and <code class="md-code-inline">cos</code>, exponentials with imaginary parts through <code class="md-code-inline">cos</code> and <code class="md-code-inline">sin</code>, factorials through <code class="md-code-inline">gamma</code> and back. <code class="md-code-inline">fs =&gt; target</code> rewrites only the functions <code class="md-code-inline">fs</code>:</p>
 <div class="md-multi-output">
@@ -909,6 +925,20 @@ factor(ex; assume = (x ∈ ℝ,))
 </div>
 </div>
 <p>(Without facts, symbols are complex, and <span class="md-math md-math-inline">\(\sqrt{ab} = \sqrt{a}\sqrt{b}\)</span> can fail.)</p>
+<p>Factoring over extensions of the rational numbers is possible; see the <code class="md-code-inline">extension</code> keyword.</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">(
+factor(x^2 + 1),
+factor(x^2 + 1; extension = (im,)),          # factor over complex numbers, cfactor
+factor(x^2 - 2; extension = sqrt(Sym(2)))    # allow √2 terms in coefficients
+)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left( x^{2} + 1, \; \left( x + i \right) \cdot \left( x - i \right), \; \left( x + \sqrt{2} \right) \cdot \left( x - \sqrt{2} \right) \right)\]
+</div>
+</div>
 <p><code class="md-code-inline">SymJ.factor_squarefree</code> only separates repeated factors, which is cheaper:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -919,6 +949,7 @@ factor(ex; assume = (x ∈ ℝ,))
 \[\left( x + 2 \right)^{2} \cdot \left( x - 1 \right)^{3}\]
 </div>
 </div>
+<p>Related to factoring a polynomial are the roots of a polynomial, discussed in the section on solving.</p>
 <p>Other polynomial operations include the least common multiple (<code class="md-code-inline">lcm</code>) and the greatest common divisor (<code class="md-code-inline">gcd</code>) of polynomials:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -955,7 +986,7 @@ SymJ.minimal_polynomial(cos(Sym(pi) / 7), x)
 </div>
 </div>
 <h3 id="Construction-of-Poly-objects" class="md-heading">Construction of Poly objects<a href="#Construction-of-Poly-objects" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p><code class="md-code-inline">SymJ.Poly</code> converts an expression into a sparse, multivariate polynomial in given generators. (<code class="md-code-inline">Poly</code>, <code class="md-code-inline">degree</code> and <code class="md-code-inline">coefficients</code> are public but not exported, so SymJ can be loaded alongside Polynomials.jl; <code class="md-code-inline">using SymJ.Commands</code> brings them into scope.) Its coefficients and exponents are available; <code class="md-code-inline">Sym</code> converts it back to an expression.</p>
+<p><code class="md-code-inline">SymJ.Poly</code> converts an expression into a sparse, multivariate polynomial in given generators.  Its coefficients and exponents are available; <code class="md-code-inline">Sym</code> converts it back to an expression.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -975,7 +1006,17 @@ SymJ.coefficients(Q)</code></pre>
 \[\left[ a, \; b, \; c \right]\]
 </div>
 </div>
+<p>With several generators, <code class="md-code-inline">SymJ.degree</code> gives the total degree, or the degree in one of them, and <code class="md-code-inline">SymJ.nterms</code> the number of terms:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">R = SymJ.Poly(x^2 * y + 3x - 1, x, y)
+SymJ.degree(R), SymJ.degree(R, y), SymJ.nterms(R)</code></pre>
+</div>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">(3, 1, 3)</code></pre>
+</div>
 <p>Some evaluations are more performant using the <code class="md-code-inline">Poly</code> type, such as those involving the expansion of high powers of a polynomial.</p>
+<p>(<code class="md-code-inline">Poly</code>, <code class="md-code-inline">degree</code> and <code class="md-code-inline">coefficients</code>, and related commands are public but not exported, to  avoid conflicts with other polynomial-related packages; <code class="md-code-inline">using SymJ.Commands</code> brings them into scope.)</p>
 <h3 id="Evaluation-and-shifts" class="md-heading">Evaluation and shifts<a href="#Evaluation-and-shifts" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
 <p>A polynomial is evaluated by calling it; a shift is a substitution:</p>
 <div class="md-multi-output">
@@ -986,7 +1027,7 @@ SymJ.coefficients(Q)</code></pre>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(0, x^3 + 3*x^2 - 4*x)</code></pre>
 </div>
 <h2 id="Rational-functions" class="md-heading">Rational functions<a href="#Rational-functions" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p><code class="md-code-inline">cancel</code> reduces a rational expression to lowest terms:</p>
+<p><code class="md-code-inline">cancel</code> reduces a rational function, a ration of polynomials, to lowest terms:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -1069,7 +1110,7 @@ SymJ.discriminant(a*x^2 + b*x + c, x), SymJ.discriminant(x^3 + a*x + b, x)</code
 </div>
 </div>
 <h3 id="Gröbner-bases" class="md-heading">Gröbner bases<a href="#Gröbner-bases" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>A Gröbner basis of a set of polynomials generates the same ideal and has the same common zeros. In the lex order, the default, it is triangular: the last polynomials involve only the last variables.</p>
+<p>A Gröbner basis of a set of polynomials generates the same ideal and has the same common zeros. (The generated ideal is the set of all linear combinations generated by the polynomials.) In the lex order, the default, it is triangular: the last polynomials involve only the last variables.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -1099,7 +1140,7 @@ SymJ.reduced(x^2 - y^2, G, x, y), SymJ.reduced(x^3, G, x, y)</code></pre>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">((Sym[x + y, 0], 0), (Sym[x*y + x^2 + y^2, y], y/2))</code></pre>
 </div>
 <h2 id="Piecewise-functions" class="md-heading">Piecewise functions<a href="#Piecewise-functions" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p><code class="md-code-inline">SymJ.piecewise(c₁ =&gt; v₁, c₂ =&gt; v₂, …)</code> (not exported) is the value of the first piece whose condition holds; a condition is a relation, a tuple of relations that all hold, or <code class="md-code-inline">true</code>. It is an expression like any other: substitution picks a piece, and <code class="md-code-inline">diff</code>, <code class="md-code-inline">limit</code>, <code class="md-code-inline">refine</code> and <code class="md-code-inline">lambdify</code> take it piece by piece:</p>
+<p><code class="md-code-inline">SymJ.piecewise(c₁ =&gt; v₁, c₂ =&gt; v₂, …)</code> is the value of the first piece whose condition holds; a condition is a relation, a tuple of relations that all hold, or <code class="md-code-inline">true</code>. It is an expression like any other: substitution picks a piece, and <code class="md-code-inline">diff</code>, <code class="md-code-inline">limit</code>, <code class="md-code-inline">refine</code> and <code class="md-code-inline">lambdify</code> take it piece by piece:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -1141,7 +1182,12 @@ x &amp; \text{if } x &gt; 0\\
 \end{cases}, \; 3 \right)\]
 </div>
 </div>
-<p>Why not Base&#39;s <code class="md-code-inline">ifelse</code>? Base itself calls <code class="md-code-inline">ifelse</code> on values whose type it does not know, so a SymJ method for <code class="md-code-inline">Base.ifelse</code> would make Julia discard and recompile that code once SymJ is loaded, as well as the precompiled code of packages loaded after it, such as Pkg, slowing their first use. <code class="md-code-inline">Base.ifelse</code> keeps taking only a <code class="md-code-inline">Bool</code> condition, and SymJ&#39;s version lives under its own name.</p>
+<div class="md-admonition md-admonition-note">
+<p class="md-admonition-title">Why not extend Base&#39;s method?</p>
+<div class="md-admonition-body">
+<p>Why not Base&#39;s <code class="md-code-inline">ifelse</code>? Base itself calls <code class="md-code-inline">ifelse</code> on values whose type it does not know, so a SymJ method for <code class="md-code-inline">Base.ifelse</code> would make Julia discard and recompile that code once SymJ is loaded, as well as the precompiled code of packages loaded after it, such as Pkg, slowing their first use considerably in practice.  <code class="md-code-inline">Base.ifelse</code> keeps taking only a <code class="md-code-inline">Bool</code> condition, and SymJ&#39;s version lives under its own name.</p>
+</div>
+</div>
 <p>The unit step <code class="md-code-inline">SymJ.heaviside</code> (½ at 0) and the delta <code class="md-code-inline">SymJ.dirac</code> are its derivative pair; <code class="md-code-inline">SymJ.piecewise(ex)</code> writes <code class="md-code-inline">heaviside</code>, <code class="md-code-inline">sign</code>, <code class="md-code-inline">abs</code>, <code class="md-code-inline">max</code> and <code class="md-code-inline">min</code> as pieces:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -1200,16 +1246,19 @@ a + b - 2 \cdot x &amp; \text{if } x \leq a\\
     <aside class="md-toc">
       <div class="md-toc-inner">
         <p class="md-toc-title">On this page</p>
+            <a class="md-toc-link md-toc-h3" href="#Functions-and-how-they-are-called">Functions and how they are called</a>
           <a class="md-toc-link md-toc-h2" href="#Symbolic-variables">Symbolic variables</a>
           <a class="md-toc-link md-toc-h2" href="#Symbolic-numbers">Symbolic numbers</a>
             <a class="md-toc-link md-toc-h3" href="#Watch-out-for-early-conversion">Watch out for early conversion</a>
           <a class="md-toc-link md-toc-h2" href="#Expressions">Expressions</a>
+            <a class="md-toc-link md-toc-h3" href="#Introspection">Introspection</a>
           <a class="md-toc-link md-toc-h2" href="#Substitution">Substitution</a>
           <a class="md-toc-link md-toc-h2" href="#Numerical-evaluation-of-symbolic-constants">Numerical evaluation of symbolic constants</a>
             <a class="md-toc-link md-toc-h3" href="#Rationalizing-numbers">Rationalizing numbers</a>
           <a class="md-toc-link md-toc-h2" href="#Evaluation-of-expressions-with-variables">Evaluation of expressions with variables</a>
           <a class="md-toc-link md-toc-h2" href="#Plotting">Plotting</a>
           <a class="md-toc-link md-toc-h2" href="#Manipulating-symbolic-expressions">Manipulating symbolic expressions</a>
+          <a class="md-toc-link md-toc-h2" href="#Expand">Expand</a>
           <a class="md-toc-link md-toc-h2" href="#Simplification">Simplification</a>
             <a class="md-toc-link md-toc-h3" href="#Assumptions">Assumptions</a>
             <a class="md-toc-link md-toc-h3" href="#More-fine-grained-simplification">More fine-grained simplification</a>
@@ -1240,6 +1289,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=c93d2e9d"></script>
+  <script src="../../assets/materialdocs.js?v=edc88239"></script>
 </body>
 </html>

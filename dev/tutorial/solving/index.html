@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solving — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=edb5f531">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=4cd049e3">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Solving — SymJ.jl">
   <meta property="og:title" content="Solving — SymJ.jl">
@@ -79,10 +79,10 @@
       <div class="md-article-actions"><a class="md-icon-btn md-edit-link" href="https://github.com/SymJ-jl/SymJ.jl/blob/main/docs/src/tutorial/solving.md" title="Edit source on GitHub" aria-label="Edit source on GitHub"><svg class="md-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 000-1.41l-2.34-2.34a.996.996 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></a></div>
 <h1 id="Solving" class="md-heading">Solving<a href="#Solving" class="md-heading-anchor" aria-label="Link to this section">#</a></h1>
 <p>Solving equations: roots of polynomials, equations and inequalities in one unknown, and systems.</p>
-<p>SymJ provides solvers for different types of equations, the most general being <code class="md-code-inline">solve</code>, described here along with a few other methods. In the Calculus section we also introduce <code class="md-code-inline">rsolve</code> and <code class="md-code-inline">dsolve</code>.</p>
-<p>Equations are specified with <code class="md-code-inline">~</code> (as is common in Julia) or <code class="md-code-inline">Eq</code>. This infix operator binds more loosely than everything else, so no parentheses are typically needed. Equations are held internally as a <code class="md-code-inline">Relation</code>. The left- and right-hand sides of a relation are returned by <code class="md-code-inline">lhs</code> and <code class="md-code-inline">rhs</code> respectively.</p>
+<p>SymJ provides solvers for different types of equations, the most general being <code class="md-code-inline">solve</code> (the generic function of CommonSolve.jl), described here along with a few other methods. In the Calculus section we also introduce <code class="md-code-inline">rsolve</code> and <code class="md-code-inline">dsolve</code>.</p>
+<p>Equations are specified with <code class="md-code-inline">~</code> (as is common in Julia) or <code class="md-code-inline">Eq</code>. This infix operator binds more loosely than everything else, so no parentheses are typically needed. There is no implicit &quot;solve for 0&quot;; equations must be explicitly stated. Equations are held internally as a <code class="md-code-inline">Relation</code>. The left- and right-hand sides of a relation are returned by <code class="md-code-inline">lhs</code> and <code class="md-code-inline">rhs</code> respectively.</p>
 <h2 id="Roots-of-polynomials" class="md-heading">Roots of polynomials<a href="#Roots-of-polynomials" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>We will see more uses later, but <code class="md-code-inline">solve</code> finds the roots of a polynomial. Degrees up to four are solved exactly, with real roots of cubics given in trigonometric form (no complex numbers needed):</p>
+<p>We will see more uses later, but <code class="md-code-inline">solve</code> finds the roots of a polynomial when specified through a relation. Degrees up to four are solved exactly, with real roots of cubics given in trigonometric form (no complex numbers needed):</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -111,7 +111,7 @@ solve(p ~ 0, x)</code></pre>
 \[\left[  - \sqrt{2 \cdot \sqrt{6} + 5}, \;  - \sqrt{-2 \cdot \sqrt{6} + 5}, \; \sqrt{-2 \cdot \sqrt{6} + 5}, \; \sqrt{2 \cdot \sqrt{6} + 5} \right]\]
 </div>
 </div>
-<p>(Neither of the last two examples can be factored with <code class="md-code-inline">factor</code>, which provides factorization into irreducibles over the rationals.)</p>
+<p>(Neither of the last two examples can be factored with <code class="md-code-inline">factor</code>, which provides factorization into irreducibles over the rationals unless an extension is specified.)</p>
 <p>From degree five, it is possible there are no roots in radicals. Those of special forms, such as <code class="md-code-inline">x^5 ~ 2</code>, are still solved exactly by <code class="md-code-inline">solve</code>.</p>
 <p>Otherwise, up to degree 16, <code class="md-code-inline">solve</code> describes each root of an irreducible factor with rational coefficients by a <code class="md-code-inline">SymJ.RootOf</code> object: the polynomial (in the placeholder <code class="md-code-inline">_Z</code>) and an index. The real roots are numbered first, in increasing order:</p>
 <div class="md-multi-output">
@@ -123,7 +123,7 @@ solve(p ~ 0, x)</code></pre>
 \[\left[ \mathrm{RootOf}\left( \_Z^{5} - \_Z + 1, 1 \right), \; \mathrm{RootOf}\left( \_Z^{5} - \_Z + 1, 2 \right), \; \mathrm{RootOf}\left( \_Z^{5} - \_Z + 1, 3 \right), \; \mathrm{RootOf}\left( \_Z^{5} - \_Z + 1, 4 \right), \; \mathrm{RootOf}\left( \_Z^{5} - \_Z + 1, 5 \right) \right]\]
 </div>
 </div>
-<p>Such a root is exact, a description rather than an approximation. A numeric value comes from <code class="md-code-inline">SymJ.N</code> (or <code class="md-code-inline">SymJ.evalf</code>, for more digits):</p>
+<p>Such a root is exact, a description rather than an approximation. A numeric value comes from <code class="md-code-inline">float</code>, <code class="md-code-inline">SymJ.N</code>, or <code class="md-code-inline">SymJ.evalf</code> (for more digits):</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -164,6 +164,19 @@ SymJ.real_roots((x - 1)^2 * (x^2 - 2), x)
 <pre class="md-output md-output-text"><code class="nohighlight ansi">2-element Vector{Tuple{Rational{BigInt}, Rational{BigInt}, Int64}}:
  (-91//64, -181//128, 1)
  (181//128, 91//64, 1)</code></pre>
+</div>
+<p>The roots of a polynomial along with their multiplicities are returned by <code class="md-code-inline">SymJ.roots</code> as a vector of root / multiplicity pairs with exact roots, complex ones included:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">ex = prod((x - i)^i for i in 1:4)
+SymJ.roots(ex, x)</code></pre>
+</div>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">4-element Vector{Pair{Sym, Int64}}:
+ 1 =&gt; 1
+ 2 =&gt; 2
+ 3 =&gt; 3
+ 4 =&gt; 4</code></pre>
 </div>
 <h2 id="Solving-equations" class="md-heading">Solving equations<a href="#Solving-equations" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
 <p>Non-polynomial equations can also be solved.</p>
@@ -270,7 +283,7 @@ solve(x^n ~ 1, x; assume = (n in Integers, n ≫ 0))</code></pre>
 </div>
 </div>
 <h3 id="Inequalities" class="md-heading">Inequalities<a href="#Inequalities" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p><code class="md-code-inline">&lt;</code> and its relatives compare numbers and return <code class="md-code-inline">true</code> or <code class="md-code-inline">false</code>, so inequalities use other operators: <code class="md-code-inline">≪</code> (typed <code class="md-code-inline">\ll</code>), <code class="md-code-inline">≦</code> (<code class="md-code-inline">\leqq</code>), <code class="md-code-inline">≫</code> (<code class="md-code-inline">\gg</code>), <code class="md-code-inline">≧</code> (<code class="md-code-inline">\geqq</code>) and <code class="md-code-inline">≶</code> (<code class="md-code-inline">\lessgtr</code>).</p>
+<p><code class="md-code-inline">&lt;</code> and its relatives compare numbers and return <code class="md-code-inline">true</code> or <code class="md-code-inline">false</code>, so inequalities use other operators (from CommonEq.jl): <code class="md-code-inline">≪</code> (typed <code class="md-code-inline">\ll&lt;tab&gt;</code>), <code class="md-code-inline">≦</code> (<code class="md-code-inline">\leqq&lt;tab&gt;</code>), <code class="md-code-inline">≫</code> (<code class="md-code-inline">\gg&lt;tab&gt;</code>), <code class="md-code-inline">≧</code> (<code class="md-code-inline">\geqq&lt;tab&gt;</code>) and <code class="md-code-inline">≶</code> (<code class="md-code-inline">\lessgtr&lt;tab&gt;</code>). Alternatively, the functions <code class="md-code-inline">Lt</code>, <code class="md-code-inline">Le</code>, <code class="md-code-inline">Gt</code>, <code class="md-code-inline">Ge</code> and <code class="md-code-inline">Ne</code> are available, in addition to <code class="md-code-inline">Eq</code>.</p>
 <p>The solution to an inequality is a union of intervals:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -359,6 +372,7 @@ solve(x^n ~ 1, x; assume = (n in Integers, n ≫ 0))</code></pre>
 \[\left\{ \mathrm{lambertw}\left( 1, n \right) \;\middle|\; n \in \mathbb{Z} \right\}\]
 </div>
 </div>
+<p>For equations, solutions are returned as a <code class="md-code-inline">SolutionSet</code> object. These can be tested for emptiness with <code class="md-code-inline">isempty</code>, for inclusion through <code class="md-code-inline">in</code>, and overlap with <code class="md-code-inline">intersect</code>. For finite solution sets, <code class="md-code-inline">collect</code> will return a vector of solutions.</p>
 <p>With <code class="md-code-inline">domain = ℤ</code>, <code class="md-code-inline">SymJ.solveset</code> takes equations in several unknowns and gives their integer solutions as tuples, with facts in <code class="md-code-inline">assume</code>. A fact that bounds a family on one side cuts it to a ray, a condition on its integer variable:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -375,7 +389,7 @@ solve(x^n ~ 1, x; assume = (n in Integers, n ≫ 0))</code></pre>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">{((-2*sqrt(2) + 3)^n/2 + (2*sqrt(2) + 3)^n/2, -sqrt(2)*(-2*sqrt(2) + 3)^n/4 + sqrt(2)*(2*sqrt(2) + 3)^n/4) | n ∈ ℤ, n &gt;= 1}</code></pre>
 </div>
 <h3 id="More-on-assumptions" class="md-heading">More on assumptions<a href="#More-on-assumptions" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>Symbols are complex numbers unless a fact says otherwise. Facts are relations, such as <code class="md-code-inline">x &gt; 0</code>, or membership in one of <code class="md-code-inline">Integers ⊂ Rationals ⊂ Reals ⊂ Complexes</code> (also written <code class="md-code-inline">ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ</code>), such as <code class="md-code-inline">n in Integers</code>. Facts are passed to the <code class="md-code-inline">assume</code> keyword, and only the solutions they allow are kept.</p>
+<p>For most methods, symbols are complex numbers unless a fact says otherwise. Facts are relations, such as <code class="md-code-inline">x &gt; 0</code>, or membership in one of <code class="md-code-inline">Integers ⊂ Rationals ⊂ Reals ⊂ Complexes</code> (also written <code class="md-code-inline">ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ</code>), such as <code class="md-code-inline">n in Integers</code>. Facts are passed to the <code class="md-code-inline">assume</code> keyword, and only the solutions they allow are kept.</p>
 <p>The <code class="md-code-inline">@assume</code> macro lets facts be written with Julia&#39;s familiar Boolean operators, including <code class="md-code-inline">&amp;&amp;</code>, <code class="md-code-inline">||</code>, <code class="md-code-inline">!</code> and chained comparisons.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -441,6 +455,7 @@ end</code></pre>
 \[\frac{16 \cdot a}{9}\]
 </div>
 </div>
+<p>In addition to assumptions, some methods have a <code class="md-code-inline">domain</code> keyword argument to specify if the main argument is real or complex, others have an <code class="md-code-inline">extension</code> keyword argument to specify extensions to the rational numbers.</p>
 <h4 id="Cases" class="md-heading">Cases<a href="#Cases" class="md-heading-anchor" aria-label="Link to this section">#</a></h4>
 <p>When the answer depends on something the facts leave open, the result lists the cases:</p>
 <div class="md-multi-output">
@@ -524,7 +539,7 @@ end</code></pre>
 </table>
 </div>
 <h3 id="Numerically-finding-solutions" class="md-heading">Numerically finding solutions<a href="#Numerically-finding-solutions" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>As with polynomials, for an equation <code class="md-code-inline">solve</code> cannot solve exactly, <code class="md-code-inline">SymJ.fsolve</code> (with name and functionality mirroring Maple&#39;s function) finds its roots numerically: the real ones, on the whole line or an interval, and with <code class="md-code-inline">domain = ℂ</code> complex ones too.</p>
+<p>As with polynomials, for an equation <code class="md-code-inline">solve</code> cannot solve exactly, <code class="md-code-inline">SymJ.fsolve</code> (with name and functionality mirroring Maple&#39;s function) finds its roots numerically: the real ones, on the whole line or an interval:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -535,6 +550,16 @@ SymJ.fsolve(log(x) + sin(x) ~ 1, x, (0, 4))
 </div>
 <div class="md-math md-math-display">
 \[\left( \left[ 0.7390851332151607 \right], \; \left[ 1.1099563755802675, \; 3.3530284715132392 \right] \right)\]
+</div>
+</div>
+<p>With <code class="md-code-inline">domain = ℂ</code> complex solutions can be identified:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.fsolve(x*(x^2 + 1) ~ 0, x; domain=ℂ)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left[ 0.0, \; -1.0 \cdot i, \; 1.0 \cdot i \right]\]
 </div>
 </div>
 <h4 id="External-zero-finding" class="md-heading">External zero finding<a href="#External-zero-finding" class="md-heading-anchor" aria-label="Link to this section">#</a></h4>
@@ -619,6 +644,49 @@ solve(eqns, vars)</code></pre>
 \[y \in \left[ 0, 1 \right], \; x \in \left[ 0,  - y + 1 \right]\]
 </div>
 </div>
+<h4 id="Diophantine-equations" class="md-heading">Diophantine equations<a href="#Diophantine-equations" class="md-heading-anchor" aria-label="Link to this section">#</a></h4>
+<p>For polynomials with integer coefficients, the question of integer-only solutions is of interest. Some such equations can be solved through <code class="md-code-inline">solve</code> by specifying assumptions.</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">eqn = [x*y + x + y ~ 52]
+solve(eqn, [x,y]; assume=(x∈ℤ, y∈ℤ))</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left[ \begin{array}{l} \left\{ x = -54, \; y = -2 \right\} \\ \left\{ x = -2, \; y = -54 \right\} \\ \left\{ x = 0, \; y = 52 \right\} \\ \left\{ x = 52, \; y = 0 \right\} \end{array} \right]\]
+</div>
+</div>
+<p>Adding terms like <code class="md-code-inline">x ≫ 0</code> is also possible. In this example, we see how to do that with broadcasting:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">vars = free_symbols(eqn)
+solve(eqn, vars; assume=(vars .∈ ℤ, vars .≧ 0))</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left[ \begin{array}{l} \left\{ x = 0, \; y = 52 \right\} \\ \left\{ x = 52, \; y = 0 \right\} \end{array} \right]\]
+</div>
+</div>
+<p>Some answers yield a parameter</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">s = solve([x^2 − 3y^2 ~ 1], [x,y], assume=(x ∈ ℤ, y ∈ ℤ))[1]</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left\{ x = \frac{\left(  - \sqrt{3} + 2 \right)^{C1}}{2} + \frac{\left( \sqrt{3} + 2 \right)^{C1}}{2}, \; y = \frac{ - \sqrt{3} \cdot \left(  - \sqrt{3} + 2 \right)^{C1}}{6} + \frac{\sqrt{3} \cdot \left( \sqrt{3} + 2 \right)^{C1}}{6} \right\}\]
+</div>
+</div>
+<p>The variable <code class="md-code-inline">C1</code> when substituted yields an integer:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">@syms C1   # or free_symbols(s[x])
+subs(s[x], C1 =&gt; 3) |&gt; float</code></pre>
+</div>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">26.0</code></pre>
+</div>
+<p>(Though, due to how this expressions is evaluated, calling <code class="md-code-inline">Int</code> or <code class="md-code-inline">unwrap_const</code> yields an error or non-integer floating point.)</p>
       </article>
       <footer class="md-footer">
 <p>Built with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and <a href="https://github.com/mthelm85/MaterialDocs.jl">MaterialDocs.jl</a>.</p>
@@ -652,6 +720,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=edb5f531"></script>
+  <script src="../../assets/materialdocs.js?v=4cd049e3"></script>
 </body>
 </html>

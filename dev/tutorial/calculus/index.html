@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculus — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=8aab41ed">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=a8470bf9">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Calculus — SymJ.jl">
   <meta property="og:title" content="Calculus — SymJ.jl">
@@ -80,7 +80,7 @@
 <h1 id="Calculus" class="md-heading">Calculus<a href="#Calculus" class="md-heading-anchor" aria-label="Link to this section">#</a></h1>
 <p>Limits, derivatives, series, sums, integrals and differential equations.</p>
 <h2 id="Limits" class="md-heading">Limits<a href="#Limits" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p><code class="md-code-inline">limit(f, x =&gt; x0)</code> is the limit of <code class="md-code-inline">f</code> as <code class="md-code-inline">x</code> tends to <code class="md-code-inline">x0</code>, a number, an expression or <code class="md-code-inline">Inf</code>. It is computed by Gruntz&#39;s algorithm, through GruntzLimit. An infinite limit is returned as <code class="md-code-inline">Sym(Inf)</code> or <code class="md-code-inline">Sym(-Inf)</code>, which is also available as <a href="../../reference/expressions/#SymJ.oo"><code class="md-code-inline">SymJ.oo</code></a> (complex infinity is <a href="../../reference/expressions/#SymJ.zoo"><code class="md-code-inline">SymJ.zoo</code></a>). In arithmetic it behaves as an infinity: <code class="md-code-inline">oo + π</code> is <code class="md-code-inline">oo</code>, <code class="md-code-inline">1/oo</code> is <code class="md-code-inline">0</code>, and <code class="md-code-inline">oo - oo</code> is <code class="md-code-inline">NaN</code>:</p>
+<p><code class="md-code-inline">limit(f, x =&gt; x0)</code> is the limit of <code class="md-code-inline">f</code> as <code class="md-code-inline">x</code> tends to <code class="md-code-inline">x0</code>, a number, an expression or <code class="md-code-inline">Inf</code>. It is computed by Gruntz&#39;s algorithm, through the GruntzLimit package. An infinite limit is returned as <code class="md-code-inline">Sym(Inf)</code> or <code class="md-code-inline">Sym(-Inf)</code>, which is also available as <a href="../../reference/expressions/#SymJ.oo"><code class="md-code-inline">SymJ.oo</code></a> (complex infinity is <a href="../../reference/expressions/#SymJ.zoo"><code class="md-code-inline">SymJ.zoo</code></a>). In arithmetic it behaves as an infinity: <code class="md-code-inline">oo + π</code> is <code class="md-code-inline">oo</code>, <code class="md-code-inline">1/oo</code> is <code class="md-code-inline">0</code>, and <code class="md-code-inline">oo - oo</code> is <code class="md-code-inline">NaN</code>:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -197,7 +197,7 @@ diff(x^2 * y * z, x, x, y, z)
 \[\left( 6 \cdot x^{2} \cdot y, \;  - \sin\left( x \cdot y \right) \cdot x \cdot y + \cos\left( x \cdot y \right), \; 2 \right)\]
 </div>
 </div>
-<p>The gradient, Jacobian and Hessian (not exported):</p>
+<p>The gradient, Jacobian and Hessian are available:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -222,7 +222,7 @@ SymJ.hessian(x^3 + x * y^2, [x, y])
 \right] \right)\]
 </div>
 </div>
-<p>and the divergence, curl and Laplacian, in Cartesian coordinates:</p>
+<p>The divergence, curl and Laplacian, in Cartesian coordinates, as well:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -246,25 +246,26 @@ SymJ.laplacian(x^2 * y + y^3, [x, y])
 \[2 \cdot \mathrm{f&#39;}\left( x^{2} \right) \cdot x\]
 </div>
 </div>
-<p>For implicit differentiation, write <code class="md-code-inline">y</code> as a function <code class="md-code-inline">u(x)</code>, differentiate, and solve for the derivative:</p>
-<div class="md-multi-output">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">@syms u()
-F = x^2 + u(x)^2 - 1
-solve(diff(F, x) ~ 0, diff(u(x), x))</code></pre>
-</div>
-<div class="md-math md-math-display">
-\[\left[  - \frac{x}{u\left( x \right)} \right]\]
-</div>
-</div>
-<h3 id="Example:-critical-points" class="md-heading">Example: critical points<a href="#Example:-critical-points" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>The critical points of a function are the zeros of its derivative, and the second derivative classifies them:</p>
+<p>As a convenience, <code class="md-code-inline">diff</code> differentiates both sides of an equation.</p>
+<h3 id="Example:-tangent-lines" class="md-heading">Example: tangent lines<a href="#Example:-tangent-lines" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
+<p>The tangent line at <code class="md-code-inline">c</code> is <code class="md-code-inline">h(c) + h&#39;(c)(x - c)</code>:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">h = x^3 - 6x^2 + 9x + 1
-cps = solve(diff(h, x) ~ 0, x)</code></pre>
+c₀ = 2
+expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[-3 \cdot x + 9\]
+</div>
+</div>
+<h3 id="Example:-critical-points" class="md-heading">Example: critical points<a href="#Example:-critical-points" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
+<p>The critical points of a function are the zeros of its derivative (here for the same <code class="md-code-inline">h</code>), and the second derivative classifies them:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">cps = solve(diff(h, x) ~ 0, x)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left[ 1, \; 3 \right]\]
@@ -291,27 +292,41 @@ cps = solve(diff(h, x) ~ 0, x)</code></pre>
 \[\left( \left[ \frac{a}{e} \right], \; \left[ 0, \; 2 \right] \right)\]
 </div>
 </div>
-<h3 id="Example:-tangent-lines" class="md-heading">Example: tangent lines<a href="#Example:-tangent-lines" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>The tangent line at <code class="md-code-inline">c</code> is <code class="md-code-inline">h(c) + h&#39;(c)(x - c)</code>:</p>
+<h3 id="Example:-implicit-differentiation" class="md-heading">Example: implicit differentiation<a href="#Example:-implicit-differentiation" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
+<p>For implicit differentiation, write <code class="md-code-inline">y</code> as a function <code class="md-code-inline">u(x)</code>, differentiate, and solve for the derivative. For example to find <span class="md-math md-math-inline">\(dy/dx\)</span> from the equations <span class="md-math md-math-inline">\(x^2 + y^2 ~ 1\)</span> we have:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">c₀ = 2
-expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))</code></pre>
+<pre><code class="language-julia">@syms u()
+F = x^2 + u(x)^2 - 1
+solve(diff(F, x) ~ 0, diff(u(x), x))</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[-3 \cdot x + 9\]
+\[\left[  - \frac{x}{u\left( x \right)} \right]\]
+</div>
+</div>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">@syms x y u()
+eqn = x^2 + y^2 ~ 1
+F = eqn(y =&gt; u(x))
+out = solve(diff(F,x), diff(u(x),x))
+subs.(out, u(x) =&gt; y)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left[  - \frac{x}{y} \right]\]
 </div>
 </div>
 <h2 id="Integrals" class="md-heading">Integrals<a href="#Integrals" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>Antiderivatives come from <code class="md-code-inline">integrate</code>, from SymJIntegrate, a package that use both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi&#39;s rules).</p>
+<p>Antiderivatives come from <code class="md-code-inline">integrate</code>, from SymJIntegrate, a package that uses both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi&#39;s rules).</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">integrate(x^2 * exp(x), x)</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[\left( x^{2} - 2 \cdot x + 2 \right) \cdot e^{x}\]
+\[x^{2} \cdot e^{x} - 2 \cdot x \cdot e^{x} + 2 \cdot e^{x}\]
 </div>
 </div>
 <div class="md-multi-output">
@@ -393,8 +408,27 @@ integrate(x * H(x - 1), x), integrate(cos(x) * SymJ.dirac(x - 1), x)</code></pre
 \end{cases}, \; \cos\left( 1 \right) \cdot \theta\left( x - 1 \right) \right)\]
 </div>
 </div>
+<h4 id="Integration-over-a-complex-variable-of-integration" class="md-heading">Integration over a complex variable of integration<a href="#Integration-over-a-complex-variable-of-integration" class="md-heading-anchor" aria-label="Link to this section">#</a></h4>
+<p>By default <code class="md-code-inline">integrate</code> works over the reals: <code class="md-code-inline">1/x</code> integrates to <code class="md-code-inline">log(abs(x))</code>, and an answer that depends on the sign of a parameter comes back as cases. With <code class="md-code-inline">domain = :complex</code>, the variable of integration is complex, and the answer is an antiderivative that is holomorphic wherever the integrand is: <code class="md-code-inline">log(x)</code>, with no cases. Specifying <code class="md-code-inline">domain = :auto</code> chooses for you: an indefinite integral of a holomorphic integrand is done over ℂ, while an integrand with <code class="md-code-inline">abs</code>, <code class="md-code-inline">sign</code>, <code class="md-code-inline">real</code>, <code class="md-code-inline">imag</code>, <code class="md-code-inline">conj</code>, <code class="md-code-inline">max</code>, <code class="md-code-inline">min</code>, <code class="md-code-inline">floor</code>, <code class="md-code-inline">ceil</code> or a piecewise function, and every definite integral, is done over ℝ.</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">(
+integrate(1/x, x),                        # over ℝ: log(abs(x))
+integrate(1/x, x; domain = :auto),        # holomorphic integrand, over ℂ: log(x)
+integrate(x*abs(x), x; domain = :auto)    # abs, over ℝ: a piecewise answer
+)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left( \log\left( \left|x\right| \right), \; \log\left( x \right), \; \begin{cases}
+ - \frac{x^{3}}{3} &amp; \text{if } x &lt; 0\\
+\frac{x^{3}}{3} &amp; \text{otherwise}
+\end{cases} \right)\]
+</div>
+</div>
+<p>With <code class="md-code-inline">domain = :complex</code> the last integral raises an error, and so does any definite integral (following). <code class="md-code-inline">domain = :complex</code> accepts assumptions on parameters but currently does not use them.</p>
 <h3 id="Definite-integrals" class="md-heading">Definite integrals<a href="#Definite-integrals" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>A definite integral is the difference of an antiderivative&#39;s values at the end points. Calling the antiderivative with exact numbers keeps the answer exact:</p>
+<p>A definite integral is the difference of an antiderivative&#39;s values at the end points, when the assumptions of the Fundamental Theorem of Calculus hold. Calling the antiderivative with exact numbers keeps the answer exact:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -412,7 +446,7 @@ F(3) - F(0)</code></pre>
 \[\frac{5}{2}\]
 </div>
 </div>
-<p><code class="md-code-inline">integrate(f, (x, a, b))</code> splits the interval at the points where <code class="md-code-inline">f</code> is singular and takes one-sided limits there and at infinite limits, so improper integrals come out right; one that diverges is <code class="md-code-inline">±∞</code>, or an error when it has no value:</p>
+<p>To accommodate improper integrals, as well, <code class="md-code-inline">integrate(f, (x, a, b))</code> splits the interval at the points where <code class="md-code-inline">f</code> is singular and takes one-sided limits there and at infinite limits; one that diverges is <code class="md-code-inline">±∞</code>, or an error when it has no value:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -425,12 +459,12 @@ integrate(1 / x^2, (x, -1, 1)))</code></pre>
 </div>
 </div>
 <p>Some antiderivatives are known only numerically, such as those which involve sums over the non-algebraic roots of a polynomial, which it can evaluate but SymJ cannot hold. A definite integral through one, over numeric limits where <code class="md-code-inline">f</code> is not singular, is a float: <code class="md-code-inline">integrate(x / sqrt(1 - x^3), (x, 0, 1//2))</code> is <code class="md-code-inline">0.12832…</code>.</p>
-<p>An integrand proven to have no elementary antiderivative, over numeric limits where the integral converges, gives the integral unevaluated; <code class="md-code-inline">SymJ.N</code> (or <code class="md-code-inline">float</code>, or calling it) finds its value by numeric quadrature (QuadGK&#39;s), and <code class="md-code-inline">SymJ.evalf</code> to a <code class="md-code-inline">BigFloat</code> precision:</p>
+<p>An integrand proven to have no elementary antiderivative, over numeric limits where the integral converges, gives the integral unevaluated; <code class="md-code-inline">float</code> (or <code class="md-code-inline">SymJ.N</code>, or calling it) finds its value by numeric quadrature (QuadGK&#39;s), and <code class="md-code-inline">SymJ.evalf</code> to a <code class="md-code-inline">BigFloat</code> precision:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">ex = integrate(exp(x^3), (x, 0, 1))
-ex, SymJ.N(ex), SymJ.evalf(ex, BigFloat, 100)</code></pre>
+ex, float(ex), SymJ.evalf(ex, BigFloat, 100)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(Integral(exp(x^3), (x, 0, 1)), 1.3419044179774198, 1.3419044179774197412491049783146)</code></pre>
 </div>
@@ -439,7 +473,7 @@ ex, SymJ.N(ex), SymJ.evalf(ex, BigFloat, 100)</code></pre>
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">@syms y
 ex = integrate(exp(-x^2 * y^2), (x, 0, 1), (y, 0, 1))
-ex, SymJ.N(ex)</code></pre>
+ex, float(ex)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(Integral(erf(y)*sqrt(π)/(2*y), (y, 0, 1)), 0.9059404763223627)</code></pre>
 </div>
@@ -551,7 +585,7 @@ G(x =&gt; Sym(π)) - G(x =&gt; 0)</code></pre>
 </div>
 </div>
 <h2 id="Differential-equations" class="md-heading">Differential equations<a href="#Differential-equations" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p><code class="md-code-inline">SymJ.dsolve</code> solves an ordinary differential equation for an unknown function. The function is made with <code class="md-code-inline">@syms y()</code>, and its derivatives are written <code class="md-code-inline">y&#39;(x)</code>, <code class="md-code-inline">y&#39;&#39;(x)</code> (or <code class="md-code-inline">diff(y(x), x)</code>). The answer is an equation, with constants <code class="md-code-inline">C1, C2, …</code>:</p>
+<p><code class="md-code-inline">SymJ.dsolve</code> solves an ordinary differential equation for an unknown function. The function is made with <code class="md-code-inline">@syms y()</code>, and its derivatives can be familiarly written as <code class="md-code-inline">y&#39;(x)</code>, <code class="md-code-inline">y&#39;&#39;(x)</code> (or <code class="md-code-inline">diff(y(x), x)</code>). The answer is an equation, with constants <code class="md-code-inline">C1, C2, …</code>:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -591,16 +625,25 @@ SymJ.dsolve(y&#39;(x) ~ (x + y(x)) / x, y(x))
 \[y\left( x \right) = \frac{-2 \cdot x^{3} + C1}{x^{4} + C1 \cdot x}\]
 </div>
 </div>
-<p>An equation nonlinear in <code class="md-code-inline">y&#39;</code> gives its general solutions and its singular solutions; Clairaut&#39;s equation gives a family of lines and their envelope, and d&#39;Alembert&#39;s equation a solution in the parameter <code class="md-code-inline">p = y&#39;</code>:</p>
+<p>An equation nonlinear in <code class="md-code-inline">y&#39;</code> gives its general solutions and its singular solutions; Clairaut&#39;s equation (<code class="md-code-inline">y = xy&#39; + f(y&#39;)</code>) gives a family of lines and their envelope:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">(
-SymJ.dsolve(y(x) ~ x * y&#39;(x) + y&#39;(x)^2, y(x)),
-SymJ.dsolve(y(x) ~ 2x * y&#39;(x) + y&#39;(x)^2, y(x))
-)</code></pre>
+<pre><code class="language-julia">SymJ.dsolve(y(x) ~ x * y&#39;(x) + y&#39;(x)^2, y(x))</code></pre>
 </div>
-<pre class="md-output md-output-text"><code class="nohighlight ansi">(Any[y(x) ~ C1*x + C1^2, y(x) ~ -x^2/4], Any[{x = -2*p/3 + C1/p^2, y(x) = (-p^3 + 6*C1)/(3*p); p}, y(x) ~ 0])</code></pre>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">2-element Vector{Any}:
+ y(x) ~ C1*x + C1^2
+ y(x) ~ -x^2/4</code></pre>
+</div>
+<p>For d&#39;Alembert&#39;s equation (<code class="md-code-inline">y = xf(y&#39;) + g(y&#39;)</code>), a solution in the parameter <code class="md-code-inline">p = y&#39;</code> is given:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.dsolve(y(x) ~ 2x * y&#39;(x) + y&#39;(x)^2, y(x))</code></pre>
+</div>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">2-element Vector{Any}:
+ {x = -2*p/3 + C1/p^2, y(x) = (-p^3 + 6*C1)/(3*p); p}
+ y(x) ~ 0</code></pre>
 </div>
 <p>When <code class="md-code-inline">y</code> cannot be solved for, the solution is implicit:</p>
 <div class="md-multi-output">
@@ -616,13 +659,19 @@ SymJ.dsolve(y(x) ~ 2x * y&#39;(x) + y&#39;(x)^2, y(x))
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">(
-SymJ.dsolve(y&#39;&#39;(x) + 2y&#39;(x) + 5y(x) ~ 0, y(x)),
-SymJ.dsolve(y&#39;&#39;(x) + y(x) ~ sin(x), y(x))
-)</code></pre>
+<pre><code class="language-julia">SymJ.dsolve(y&#39;&#39;(x) + 2y&#39;(x) + 5y(x) ~ 0, y(x))</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[\left( y\left( x \right) = \frac{C1 \cdot \cos\left( 2 \cdot x \right) + C2 \cdot \sin\left( 2 \cdot x \right)}{e^{x}}, \; y\left( x \right) = C1 \cdot \cos\left( x \right) + C2 \cdot \sin\left( x \right) - \frac{\cos\left( x \right) \cdot x}{2} \right)\]
+\[y\left( x \right) = \frac{C1 \cdot \cos\left( 2 \cdot x \right) + C2 \cdot \sin\left( 2 \cdot x \right)}{e^{x}}\]
+</div>
+</div>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.dsolve(y&#39;&#39;(x) + y(x) ~ sin(x), y(x))</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[y\left( x \right) = C1 \cdot \cos\left( x \right) + C2 \cdot \sin\left( x \right) - \frac{\cos\left( x \right) \cdot x}{2}\]
 </div>
 </div>
 <div class="md-multi-output">
@@ -634,7 +683,7 @@ SymJ.dsolve(y&#39;&#39;(x) + y(x) ~ sin(x), y(x))
 \[y\left( x \right) = C1 \cdot \cos\left( x \right) + C2 \cdot \sin\left( x \right) + \frac{\cos\left( x \right) \cdot \log\left( -2 \cdot \sin\left( x \right) + 2 \right)}{2} - \frac{\cos\left( x \right) \cdot \log\left( 2 \cdot \sin\left( x \right) + 2 \right)}{2}\]
 </div>
 </div>
-<p>Cauchy–Euler equations, with coefficients <code class="md-code-inline">x^k</code> on <code class="md-code-inline">y⁽ᵏ⁾</code>, are solved too:</p>
+<p>Cauchy–Euler equations (with coefficients <code class="md-code-inline">x^k</code> on <code class="md-code-inline">y⁽ᵏ⁾</code>, such as <code class="md-code-inline">ax²y&#39;&#39; + bxy&#39; + cy = g(x)</code>) are solved too:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -644,7 +693,7 @@ SymJ.dsolve(y&#39;&#39;(x) + y(x) ~ sin(x), y(x))
 \[y\left( x \right) = C2 \cdot x^{2} + \frac{C1}{x}\]
 </div>
 </div>
-<p>Equations that reduce to Bessel&#39;s or Airy&#39;s equation have solutions in those functions, or in elementary ones for Bessel functions of half-integer order:</p>
+<p>Equations that reduce to Bessel&#39;s equation (<code class="md-code-inline">x²y&#39;&#39; + xy&#39; + (x² - ν²)y = 0</code>) or Airy&#39;s equation (<code class="md-code-inline">y&#39;&#39; ± kxy = 0</code>) have solutions in those functions, or in elementary ones for Bessel functions of half-integer order:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -782,6 +831,27 @@ SymJ.dsolve([u&#39;(t) ~ u(t) - v(t), v&#39;(t) ~ 5u(t) - 3v(t)], [u(t), v(t)])<
 \[e + e \cdot \left( x - 1 \right) + \frac{e}{2} \cdot \left( x - 1 \right)^{2} + O\left( \left( x - 1 \right)^{3} \right)\]
 </div>
 </div>
+<p>A series is an object that keeps its error term. Series about the same point can be added, multiplied and divided, with the order tracked:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">s, c = series(sin(x), x), series(cos(x), x)
+s / c</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[x + \frac{x^{3}}{3} + \frac{2 \cdot x^{5}}{15} + O\left( x^{6} \right)\]
+</div>
+</div>
+<p>Calling <code class="md-code-inline">Sym</code> on a series drops the <code class="md-code-inline">O</code> term:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">Sym(s)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\frac{x^{5}}{120} - \frac{x^{3}}{6} + x\]
+</div>
+</div>
 <p>Laurent series (negative powers), Puiseux series (fractional powers), logarithmic terms and expansions at infinity (in powers of <code class="md-code-inline">1/x</code>) are included:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -835,27 +905,6 @@ series(erf(x), x, Inf, 4)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\frac{1}{x \cdot \sqrt{\pi}} - \frac{1}{2 \cdot x^{3} \cdot \sqrt{\pi}} + O\left( \frac{1}{x^{4}} \right)\]
-</div>
-</div>
-<p>A series is an object that keeps its error term. Series about the same point can be added, multiplied and divided, with the order tracked:</p>
-<div class="md-multi-output">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">s, c = series(sin(x), x), series(cos(x), x)
-s / c</code></pre>
-</div>
-<div class="md-math md-math-display">
-\[x + \frac{x^{3}}{3} + \frac{2 \cdot x^{5}}{15} + O\left( x^{6} \right)\]
-</div>
-</div>
-<p>Calling <code class="md-code-inline">Sym</code> on a series drops the <code class="md-code-inline">O</code> term:</p>
-<div class="md-multi-output">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">Sym(s)</code></pre>
-</div>
-<div class="md-math md-math-display">
-\[\frac{x^{5}}{120} - \frac{x^{3}}{6} + x\]
 </div>
 </div>
 <h2 id="Sums" class="md-heading">Sums<a href="#Sums" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
@@ -1043,8 +1092,9 @@ SymJ.summation(SymJ.harmonic(k) / k, (k, 1, n))
         <p class="md-toc-title">On this page</p>
           <a class="md-toc-link md-toc-h2" href="#Limits">Limits</a>
           <a class="md-toc-link md-toc-h2" href="#Derivatives">Derivatives</a>
-            <a class="md-toc-link md-toc-h3" href="#Example:-critical-points">Example: critical points</a>
             <a class="md-toc-link md-toc-h3" href="#Example:-tangent-lines">Example: tangent lines</a>
+            <a class="md-toc-link md-toc-h3" href="#Example:-critical-points">Example: critical points</a>
+            <a class="md-toc-link md-toc-h3" href="#Example:-implicit-differentiation">Example: implicit differentiation</a>
           <a class="md-toc-link md-toc-h2" href="#Integrals">Integrals</a>
             <a class="md-toc-link md-toc-h3" href="#Definite-integrals">Definite integrals</a>
             <a class="md-toc-link md-toc-h3" href="#Implicit-assumptions-for-integration">Implicit assumptions for integration</a>
@@ -1068,6 +1118,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=8aab41ed"></script>
+  <script src="../../assets/materialdocs.js?v=a8470bf9"></script>
 </body>
 </html>
