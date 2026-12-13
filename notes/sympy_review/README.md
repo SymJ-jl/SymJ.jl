@@ -21,6 +21,8 @@ A record of the review of SymPy's GitHub issues against SymJ, GruntzLimit and Ri
 | owner GruntzLimit | 40 |
 | owner other: CommonEq | 1 |
 
+Rechecked 2026-12-12 (main after #321): 8 of the open fixes are now fixed (#13609, #14154, #18796, #18562, #17990, #18391, #15940, #14364); the rest are listed in the [roadmap](../feature_audit.md#open-from-the-sympy-issue-audit).
+
 Rows per round: round 1: 514, round 2: 324, round 3: 387, round 4: 602, round 5: 646, round 6: 657, round 7: 668, round 8: 696, round 9: 717, round 10: 746, round 11: 658, round 12: 737, round 13: 679, round 14: 750, round 15: 661, round 16: 733, round 17: 1406, round 18: 1511, round 19: 1351, round 20: 208.
 
 ## Rounds at a glance

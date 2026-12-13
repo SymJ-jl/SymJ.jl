@@ -12,7 +12,7 @@ using SymJIntegrate
 
 `limit(f, x => x0)` is the limit of `f` as `x` tends to `x0`, a
 number, an expression or `Inf`. It is computed by Gruntz's algorithm,
-through GruntzLimit. An infinite limit is returned as `Sym(Inf)` or `Sym(-Inf)`,
+through the GruntzLimit package. An infinite limit is returned as `Sym(Inf)` or `Sym(-Inf)`,
 which is also available as [`SymJ.oo`](@ref) (complex infinity is
 [`SymJ.zoo`](@ref)). In arithmetic it behaves as an infinity: `oo + π` is `oo`,
 `1/oo` is `0`, and `oo - oo` is `NaN`:
@@ -90,7 +90,7 @@ diff(x^2 * y * z, x, x, y, z)
 )
 ```
 
-The gradient, Jacobian and Hessian (not exported):
+The gradient, Jacobian and Hessian are available:
 
 ```@example tut
 @syms r θ
@@ -101,7 +101,7 @@ SymJ.hessian(x^3 + x * y^2, [x, y])
 )
 ```
 
-and the divergence, curl and Laplacian, in Cartesian coordinates:
+The divergence, curl and Laplacian, in Cartesian coordinates, as well:
 
 ```@example tut
 (
@@ -117,20 +117,25 @@ A symbolic function gives an unevaluated derivative:
 diff(f(x^2), x)
 ```
 
-For implicit differentiation, write `y` as a function `u(x)`, differentiate, and solve for the derivative:
+As a convenience, `diff` differentiates both sides of an equation.
 
-```@example tut
-@syms u()
-F = x^2 + u(x)^2 - 1
-solve(diff(F, x) ~ 0, diff(u(x), x))
-```
 
-### Example: critical points
+### Example: tangent lines
 
-The critical points of a function are the zeros of its derivative, and the second derivative classifies them:
+The tangent line at `c` is `h(c) + h'(c)(x - c)`:
 
 ```@example tut
 h = x^3 - 6x^2 + 9x + 1
+c₀ = 2
+expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))
+```
+
+
+### Example: critical points
+
+The critical points of a function are the zeros of its derivative (here for the same `h`), and the second derivative classifies them:
+
+```@example tut
 cps = solve(diff(h, x) ~ 0, x)
 ```
 
@@ -147,20 +152,30 @@ More complicated equations for finding the critical points are also possible.
 solve(diff((a / x)^x, x) ~ 0, x), solve(diff(x^2 * exp(-x), x) ~ 0, x)
 ```
 
+### Example: implicit differentiation
 
-### Example: tangent lines
+For implicit differentiation, write `y` as a function `u(x)`, differentiate, and solve for the derivative. For example to find $dy/dx$ from the equations $x^2 + y^2 ~ 1$ we have:
 
-The tangent line at `c` is `h(c) + h'(c)(x - c)`:
 
 ```@example tut
-c₀ = 2
-expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))
+@syms u()
+F = x^2 + u(x)^2 - 1
+solve(diff(F, x) ~ 0, diff(u(x), x))
 ```
+
+```@example tut
+@syms x y u()
+eqn = x^2 + y^2 ~ 1
+F = eqn(y => u(x))
+out = solve(diff(F,x), diff(u(x),x))
+subs.(out, u(x) => y)
+```
+
 
 ## Integrals
 
 Antiderivatives come from `integrate`, from SymJIntegrate, a package
-that use both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi's rules).
+that uses both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi's rules).
 
 ```@example tut
 integrate(x^2 * exp(x), x)
@@ -211,9 +226,25 @@ H = SymJ.heaviside
 integrate(x * H(x - 1), x), integrate(cos(x) * SymJ.dirac(x - 1), x)
 ```
 
+#### Integration over a complex variable of integration
+
+By default `integrate` works over the reals: `1/x` integrates to `log(abs(x))`, and an answer that depends on the sign of a parameter comes back as cases. With `domain = :complex`, the variable of integration is complex, and the answer is an antiderivative that is holomorphic wherever the integrand is: `log(x)`, with no cases. Specifying `domain = :auto` chooses for you: an indefinite integral of a holomorphic integrand is done over ℂ, while an integrand with `abs`, `sign`, `real`, `imag`, `conj`, `max`, `min`, `floor`, `ceil` or a piecewise function, and every definite integral, is done over ℝ.
+
+```@example tut
+(
+integrate(1/x, x),                        # over ℝ: log(abs(x))
+integrate(1/x, x; domain = :auto),        # holomorphic integrand, over ℂ: log(x)
+integrate(x*abs(x), x; domain = :auto)    # abs, over ℝ: a piecewise answer
+)
+```
+
+With `domain = :complex` the last integral raises an error, and so does any definite integral (following). `domain = :complex` accepts assumptions on parameters but currently does not use them.
+
+
+
 ### Definite integrals
 
-A definite integral is the difference of an antiderivative's values at the end points. Calling the antiderivative with exact numbers keeps the answer exact:
+A definite integral is the difference of an antiderivative's values at the end points, when the assumptions of the Fundamental Theorem of Calculus hold. Calling the antiderivative with exact numbers keeps the answer exact:
 
 ```@example tut
 F = integrate(x^2, x)
@@ -224,7 +255,7 @@ F(3) - F(0)
 integrate(abs(x - 1), (x, 0, 3))
 ```
 
-`integrate(f, (x, a, b))` splits the interval at the points where `f` is singular and takes one-sided limits there and at infinite limits, so improper integrals come out right; one that diverges is `±∞`, or an error when it has no value:
+To accommodate improper integrals, as well, `integrate(f, (x, a, b))` splits the interval at the points where `f` is singular and takes one-sided limits there and at infinite limits; one that diverges is `±∞`, or an error when it has no value:
 
 ```@example tut
 (integrate(1 / (1 + x^2), (x, 0, Inf)),
@@ -239,18 +270,17 @@ numeric limits where `f` is not singular, is a float:
 `integrate(x / sqrt(1 - x^3), (x, 0, 1//2))` is `0.12832…`.
 
 An integrand proven to have no elementary antiderivative, over numeric limits where the
-integral converges, gives the integral unevaluated; `SymJ.N` (or `float`, or calling it) finds its
-value by numeric quadrature (QuadGK's), and `SymJ.evalf` to a `BigFloat` precision:
+integral converges, gives the integral unevaluated; `float` (or `SymJ.N`, or calling it) finds its value by numeric quadrature (QuadGK's), and `SymJ.evalf` to a `BigFloat` precision:
 
 ```@example tut
 ex = integrate(exp(x^3), (x, 0, 1))
-ex, SymJ.N(ex), SymJ.evalf(ex, BigFloat, 100)
+ex, float(ex), SymJ.evalf(ex, BigFloat, 100)
 ```
 
 ```@example tut
 @syms y
 ex = integrate(exp(-x^2 * y^2), (x, 0, 1), (y, 0, 1))
-ex, SymJ.N(ex)
+ex, float(ex)
 ```
 
 Before keeping such an integral, SymJ tries differentiation under the integral sign
@@ -345,7 +375,7 @@ G(x => Sym(π)) - G(x => 0)
 
 `SymJ.dsolve` solves an ordinary differential equation for an unknown
 function. The function is made with `@syms y()`, and its derivatives
-are written `y'(x)`, `y''(x)` (or `diff(y(x), x)`). The answer is an
+can be familiarly written as `y'(x)`, `y''(x)` (or `diff(y(x), x)`). The answer is an
 equation, with constants `C1, C2, …`:
 
 ```@example tut
@@ -376,15 +406,18 @@ SymJ.dsolve(y'(x) ~ y(x)^2 - 2 / x^2, y(x))
 ```
 
 An equation nonlinear in `y'` gives its general solutions and its
-singular solutions; Clairaut's equation gives a family of lines and
-their envelope, and d'Alembert's equation a solution in the parameter
-`p = y'`:
+singular solutions; Clairaut's equation (`y = xy' + f(y')`) gives a family of lines and
+their envelope:
 
 ```@example tut
-(
-SymJ.dsolve(y(x) ~ x * y'(x) + y'(x)^2, y(x)),
+SymJ.dsolve(y(x) ~ x * y'(x) + y'(x)^2, y(x))
+```
+
+For d'Alembert's equation (`y = xf(y') + g(y')`), a solution in the parameter
+`p = y'` is given:
+
+```@example tut
 SymJ.dsolve(y(x) ~ 2x * y'(x) + y'(x)^2, y(x))
-)
 ```
 
 When `y` cannot be solved for, the solution is implicit:
@@ -398,23 +431,24 @@ through the roots of the characteristic polynomial; a right side is
 handled by undetermined coefficients, or by variation of parameters:
 
 ```@example tut
-(
-SymJ.dsolve(y''(x) + 2y'(x) + 5y(x) ~ 0, y(x)),
+SymJ.dsolve(y''(x) + 2y'(x) + 5y(x) ~ 0, y(x))
+```
+
+```@example tut
 SymJ.dsolve(y''(x) + y(x) ~ sin(x), y(x))
-)
 ```
 
 ```@example tut
 SymJ.dsolve(y''(x) + y(x) ~ tan(x), y(x))
 ```
 
-Cauchy–Euler equations, with coefficients `x^k` on `y⁽ᵏ⁾`, are solved too:
+Cauchy–Euler equations (with coefficients `x^k` on `y⁽ᵏ⁾`, such as `ax²y'' + bxy' + cy = g(x)`) are solved too:
 
 ```@example tut
 SymJ.dsolve(x^2 * y''(x) - 2y(x) ~ 0, y(x))
 ```
 
-Equations that reduce to Bessel's or Airy's equation have solutions in
+Equations that reduce to Bessel's equation (`x²y'' + xy' + (x² - ν²)y = 0`) or Airy's equation (`y'' ± kxy = 0`) have solutions in
 those functions, or in elementary ones for Bessel functions of
 half-integer order:
 
@@ -511,6 +545,20 @@ series(sin(x), x)
 series(exp(x), x, 1, 3)
 ```
 
+A series is an object that keeps its error term. Series about the same
+point can be added, multiplied and divided, with the order tracked:
+
+```@example tut
+s, c = series(sin(x), x), series(cos(x), x)
+s / c
+```
+
+Calling `Sym` on a series drops the `O` term:
+
+```@example tut
+Sym(s)
+```
+
 Laurent series (negative powers), Puiseux series (fractional powers), logarithmic terms and expansions at infinity (in powers of `1/x`) are included:
 
 ```@example tut
@@ -553,19 +601,6 @@ series(exp(x^2) * erfc(x), x, Inf, 4)
 ```
 
 
-A series is an object that keeps its error term. Series about the same
-point can be added, multiplied and divided, with the order tracked:
-
-```@example tut
-s, c = series(sin(x), x), series(cos(x), x)
-s / c
-```
-
-Calling `Sym` on a series drops the `O` term:
-
-```@example tut
-Sym(s)
-```
 
 ## Sums
 

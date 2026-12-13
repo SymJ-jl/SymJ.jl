@@ -1,6 +1,6 @@
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.13.4"
+julia_version = "1.13.5"
 manifest_format = "2.1"
 project_hash = "e21007a056b4c62ea78a8de591e5c0d680fff48f"
 
@@ -96,7 +96,7 @@ version = "1.11.0"
 deps = ["Artifacts", "Libdl"]
 path = "../../../../RSSN"
 uuid = "6f2a1c3e-8b47-4c1a-9f3d-2b7e5c9a4d10"
-version = "0.3.0"
+version = "0.3.1"
 
 [[deps.SpecialFunctions]]
 deps = ["IrrationalConstants", "LogExpFunctions", "OpenLibm_jll", "OpenSpecFun_jll"]

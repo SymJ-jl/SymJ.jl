@@ -2,15 +2,13 @@
 
 This tutorial works through the use of SymJ to explore concepts from calculus symbolically.
 It covers making variables and expressions, evaluating and substituting,
-polynomials and rational functions, solving equations, and the core concepts of limits, derivatives and integrals. It originally mirrored the outline of the [Giac page of
-Calculus with
-Julia](https://github.com/jverzani/CalculusWithJuliaNotes.jl/blob/main/quarto/alternatives/giac.qmd).
+polynomials and rational functions, solving equations, and the core concepts of limits, derivatives and integrals. It originally mirrored the outline of some notes on Giac for [Calculus with Julia](https://calculuswithjulia.github.io).
 
 SymJ is one of several ways to do symbolic mathematics in Julia. Other packages include:
 
 - [SymPy](https://github.com/JuliaPy/SymPy.jl) connects to the
   Python library SymPy, a full-featured computer algebra system, which
-  needs a Python installation.
+  needs a Python installation. By design, SymJ shares many similarities to SymPy, an inspiration for the package.
 
 - [Giac](https://github.com/s-celles/Giac.jl) wraps Giac, a mature
   computer algebra system written in C++.
@@ -54,6 +52,16 @@ A few ideas run through the package:
 
 - Expressions are callable: depending on how they are called, a Julia number or a symbolic expression will be returned.
 
+### Functions and how they are called
+
+SymJ exports very few names: `@syms` and `Sym`; `subs`, `has`, `free_symbols` and `lambdify`; `expand`, `factor`, `simplify`, `cancel` and `apart`; `solve`, `limit` and `series`; and the names used for relations and assumptions. Julia's own generic functions, such as `sin`, `sqrt`, `diff`, `gcd` and `float`, have methods for symbolic expressions and are called as usual.
+
+Every other function noted in this tutorial is public but not exported, and is qualified when called, as in `SymJ.dsolve` or `SymJ.simplify_trig`. This keeps SymJ from clashing with other packages. `using SymJ.Commands` brings the common CAS methods into scope, and `using SymJ.All` brings all public methods into scope.
+
+A function takes the expression (possibly a container of expressions) first and then, where one is needed, the variable: `factor(ex)`, `solve(eq, x)`, `apart(ex, x)`. Options are keyword arguments.
+
+Assumptions are not attached to a variable, as they are in SymPy. A variable carries only its name; facts about it are passed to the function that needs them through the `assume` keyword, as in `simplify(ex; assume = (x ≫ 0,))`, or set for a block of code with `assuming`.
+
 ## Symbolic variables
 
 The `@syms` macro makes variables and binds them to the same names:
@@ -63,21 +71,16 @@ The `@syms` macro makes variables and binds them to the same names:
 ```
 
 `Sym(:z)` or `Sym("z")` makes one without binding a name when called with a symbol or string.
-
-```@example tut
-z = Sym(:z)
-```
-
-(`Sym` is also used to create symbolic numbers.)
+`Sym` is also used to create symbolic numbers.
 
 A symbolic function is made with `@syms f()`:
 
 ```@example tut
 @syms f()
-f(x^2)
+f(x^2), f(x, y)
 ```
 
-(`SymFunction` is also used for this task.)
+(`SymJ.SymFunction` is also used for this task.)
 
 An indexed family of variables is an array of symbols named by their
 indices (the array itself is indexed from 1):
@@ -96,7 +99,7 @@ On each page of this tutorial, the following variables and symbolic functions ar
 
 ## Symbolic numbers
 
-Symbolic numbers can be created by promotion or construction.
+Symbolic numbers can be created through promotion or direct construction.
 
 When a symbolic value meets a Julia integer or rational, the number becomes an exact symbolic number:
 
@@ -112,8 +115,7 @@ Sym(1 // 3), sqrt(Sym(8)), cos(Sym(π) / 6), Sym(2)^100
 
 ### Watch out for early conversion
 
-Julia evaluates `1/2` before SymJ sees it, giving the float `0.5`. A float in an
-expression makes the result a float, so `x * (1/2)` is not `x/2`:
+A float in an expression makes the result a float, so `x * (1/2)` is not `x/2` as the `(1/2)` creates a float before it can be promoted to an exact value:
 
 ```@example tut
 x / 2 == x * (1 // 2), x / 2 == x * (1 / 2)
@@ -129,18 +131,7 @@ A common idiom is to use `one(x)` or `zero(x)` instead of `1` or `0`.
 
 ## Expressions
 
-Expressions are formed with combinations of symbolic numbers, variables, and deferred function calls.
-
-An expression is a tree: an operation applied to arguments. SymJ implements
-TermInterface, so `operation` and `arguments` take it apart; `isexpr` checks if there is an expression tree (or a leaf):
-
-```@example tut
-using SymJ: operation, arguments, isexpr
-F = 9 // 5 * (y - 32)
-operation(F), arguments(F), isexpr(F), isexpr(Sym(9//5))
-```
-
-Expressions are built by applying functions to variables. Expressions are kept in a canonical form: like terms are collected, numbers are combined, and products of powers merge.
+Expressions are formed with combinations of symbolic numbers, variables, and deferred function calls. Expressions are kept in a canonical form: like terms are collected, numbers are combined, and products of powers merge.
 
 ```@example tut
 ex = x + 2x - y + x * y * x
@@ -154,10 +145,28 @@ sin(-x)
 )
 ```
 
+### Introspection
+
+An expression is a tree comprised of nodes (an operation) and branches (its arguments). SymJ implements TermInterface, so `operation` and `arguments` take it apart; `isexpr` checks if there is an expression tree (otherwise it is a leaf, either a symbolic number or variable):
+
+```@example tut
+using SymJ: operation, arguments, isexpr
+F = 9 // 5 * (y - 32)
+operation(F), arguments(F), isexpr(F), isexpr(Sym(9//5))
+```
+
+For leaves in an expression, the non-allocating `SymJ.isconstant` is false for symbolic variables, and true for symbolic numbers (and symbolic expressions without variables).
+
+The `free_symbols` method returns a vector of all the different symbolic variables in an expression.
+
+```@example tut
+ex = x^2 - 2y^2
+free_symbols(ex), SymJ.isconstant(ex)
+```
 
 ## Substitution
 
-`subs` replaces symbols, or whole subexpressions, by other values:
+`subs` replaces symbols, or whole subexpressions, by other values using pairs notation to indicate the pattern and its replacement:
 
 ```@example tut
 ex = a * x^2 + b * x + c
@@ -205,7 +214,9 @@ sin(Sym(π) / 4), log(Sym(1)), sin(Sym(2))
 
 To work with these symbolic values in the rest of the Julia ecosystem, there are numerous ways to produce related values.
 
-In SymJ, symbolic expressions are callable, though they are not subtypes of `Function`. What is returned differs by what is called and how. For a symbolic number or numeric constant, the expression is evaluated to a Julia object:
+In SymJ, symbolic expressions are callable. What is returned differs by what is called and how.
+
+For a symbolic number or numeric constant, the expression is evaluated to a Julia object:
 
 ```@example tut
 ex, ex1 = Sym(2)^8, sqrt(Sym(2))
@@ -229,12 +240,12 @@ The conversion of a symbolic constant to a numeric Julia value can be controlled
 | call | gives | note |
 |:-----|:------|:-----|
 | `ex()`, `SymJ.unwrap_const(ex)` | the exact Julia value | `Int`, `Rational`, `π`, …; a float where Julia's arithmetic gives one (`sqrt(2)`) |
-| `SymJ.N(ex)` | a `Float64` (`ComplexF64` when not real) | checked in higher precision |
 | `float(ex)` | a `Float64` or a `BigFloat` (or their complex) | as Julia's `float`: `BigFloat` when `ex` holds a big integer or rational, or is past `Float64`'s range |
-| `SymJ.evalf(ex, T, prec)` | a `T` (`Complex{T}` when not real) | for `BigFloat` type, use `prec` bits |
+| `SymJ.N(ex)` | a `Float64` (`ComplexF64` when not real) | checked in higher precision |
+| `SymJ.evalf(ex, T, prec)` | a `T` (`Complex{T}` when not real) | for `BigFloat` type, use `prec` bits to modify precision |
 | `T(ex)` (`Int`, `Rational`, `Float64`, `BigFloat`, …) | a `T` | an `InexactError` when the value is not a `T` |
 
-`SymJ.N` (not exported) is a function which returns a `Float64` value for a numeric expression; `float` returns an `AbstractFloat` value, possibly a `BigFloat`. All but `T(ex)` return an expression with a free variable unchanged, so `SymJ.unwrap_const` and `float` can be mapped over a mix of constants and expressions:
+The generic `float` returns an `AbstractFloat` value, a `BigFloat` if needed, and broadcasts over arrays. `SymJ.N` is a function which always returns a `Float64` or a `Complex{Float64}` value for a numeric expression. All but `T(ex)` return an expression with a free variable unchanged, so `SymJ.unwrap_const` and `float` can be mapped over a mix of constants and expressions:
 
 ```@example tut
 map(SymJ.unwrap_const, [Sym(3) / 4, sqrt(Sym(2)), x^2 + x]), float(Sym(pi) / 4)
@@ -244,7 +255,7 @@ map(SymJ.unwrap_const, [Sym(3) / 4, sqrt(Sym(2)), x^2 + x]), float(Sym(pi) / 4)
 SymJ.N(Sym(10)^400), float(Sym(10)^400), SymJ.evalf(sqrt(Sym(2)), BigFloat, 100)
 ```
 
-The value from `N`, `float` and `SymJ.evalf` is computed with more precision where `Float64` (or the requested precision) loses it, so digits lost to cancellation are recovered:
+The value from `SymJ.N`, `float` and `SymJ.evalf` is computed with more precision where `Float64` (or the requested precision) loses it, so digits lost to cancellation are recovered:
 
 ```@example tut
 ex = sqrt(Sym(10)^20 + 1) - Sym(10)^10
@@ -309,7 +320,7 @@ An expression can also be broadcast over a collection:
 u.(0:4)
 ```
 
-Calling interprets the expression each time. For many evaluations, `lambdify` compiles it into a Julia function, as fast as one written by hand:
+Calling interprets the expression each time. For many evaluations, `lambdify` (utilizing RuntimeGeneratedFunctions as Symbolics does) compiles it into a Julia function, as fast as one written by hand and avoiding world-age issues:
 
 ```@example tut
 g = lambdify(sin(x)^2 + exp(-x / 2), x)
@@ -349,14 +360,14 @@ The use of pairs is a shortcut notation for `subs`.
 
 ## Plotting
 
-Since an expression in zero or one variable is callable, it can be passed where a function is expected, as to `find_zero` or `quadgk`, or as `ex.(xs)` with broadcasting. An expression is not a subtype of `Function`, but Plots takes one as it takes a function (SymJ adds recipes when Plots is loaded), in the forms `plot(ex, a, b)`, `plot(ex)`, `plot(ex, xs)`, `plot([ex1, ex2], a, b)`, and `plot(ex1, ex2, a, b)` for a parametric curve:
+Since an expression in zero or one variable is callable, it can be passed where a univariate function is expected, as to `find_zero` or `quadgk`, or as `ex.(xs)` with broadcasting. An expression is not a subtype of `Function`, but Plots takes one as it takes a function (SymJ adds recipes when Plots is loaded), in the forms `plot(ex, a, b)`, `plot(ex)`, `plot(ex, xs)`, `plot([ex1, ex2], a, b)`, and `plot(ex1, ex2, a, b)` for a parametric curve:
 
 ```julia
 using Plots
-plot(sin(x)^2 * exp(-x / 4), 0, 4pi)
+plot(sin(x)^2 * exp(-x / 4), 0, 4pi) # not run
 ```
 
-A package that takes only a `Function` is given one by [`lambdify`](@ref) (or `t -> ex(t)`): `plot(lambdify(ex), a, b)`.
+A package that takes only a `Function` can be given one through [`lambdify`](@ref) (or `t -> ex(t)`): `plot(lambdify(ex), a, b)`.
 
 For plot recipes requiring a multivariate function, a specification of variables might be needed:
 
@@ -364,19 +375,13 @@ For plot recipes requiring a multivariate function, a specification of variables
 ```julia
 ex = x^2 - 2y^2
 xs = ys = range(-3, 3, 100)
-contour(xs, ys, (x,y) -> ex(; x, y))
+contour(xs, ys, (x,y) -> ex(; x, y)) # not run
 ```
 
 ## Manipulating symbolic expressions
 
 There are several functions to extract and manipulate parts of expressions.
 
- The `free_symbols` method returns a vector of all free symbols, empty if the expression is constant. (`SymJ.isconstant` tests for this without allocating.)
-
-```@example tut
-ex = x^2 - 2y^2
-free_symbols(ex), SymJ.isconstant(ex)
-```
 
 `SymJ.gather` groups the terms of an expression by powers of a variable (SymPy's `collect`); `SymJ.coeff` picks out one coefficient:
 
@@ -400,26 +405,62 @@ SymJ.cse((x + y)^2 + sin(x + y))
 
 However, the most commonly used manipulations involve expansion and simplification.
 
+
+## Expand
+
+`expand` distributes products and positive integer powers over sums:
+
+```@example tut
+expand((x + y + 1)^3)
+```
+
+For `expand` (and with `simplify`) there are specialized
+methods. `SymJ.expand_trig` writes trigonometric and hyperbolic
+functions of sums and integer multiples through functions of the
+terms:
+
+```@example tut
+(
+SymJ.expand_trig(sin(x + y)),
+SymJ.expand_trig(cos(3x)),
+SymJ.expand_trig(tan(2x))
+)
+```
+
+`SymJ.expand_log` splits logarithms of products and powers where the assumptions allow it; `force = true` takes every base as positive:
+
+```@example tut
+(
+SymJ.expand_log(log(x^2 * y); assume = @assume(x > 0, y > 0)),
+SymJ.expand_log(log(x * y)),
+SymJ.expand_log(log(x / y); force = true)
+)
+```
+
 ## Simplification
 
 Expressions are kept in a canonical form as they are built, but that form does not cancel fractions, combine radicals or apply identities that need facts. `simplify` tries several transformations and keeps the smallest result:
 
 ```@example tut
-(simplify((x^2 - 1) / (x - 1)),
+(
+simplify((x^2 - 1) / (x - 1)),
 simplify((x + 1)^2 - x^2),
-simplify(sqrt(Sym(2)) * sqrt(Sym(3))))
+simplify(sqrt(Sym(2)) * sqrt(Sym(3)))
+)
 ```
 
 ```@example tut
 simplify(x / (x + 1) + 1 / (x + 1)), simplify(x^2 + 2x + 1)
 ```
 
-Trigonometric identities are recognised, including multiple angles and sums of angles:
+Trigonometric identities are recognized, including multiple angles and sums of angles:
 
 ```@example tut
-(simplify(1 - cos(x)^2),
+(
+simplify(1 - cos(x)^2),
 simplify(2sin(x) * cos(x)),
-simplify(sin(x) * cos(y) + cos(x) * sin(y)))
+simplify(sin(x) * cos(y) + cos(x) * sin(y))
+)
 ```
 
 ```@example tut
@@ -429,9 +470,11 @@ simplify(sin(3x) - 3sin(x) + 4sin(x)^3), simplify(1 / (1 + tan(x)^2))
 Hyperbolic functions are treated the same way, and exponentials combine with both:
 
 ```@example tut
-(simplify(cosh(x)^2 - sinh(x)^2),
+(
+simplify(cosh(x)^2 - sinh(x)^2),
 simplify(exp(x) + exp(-x)),
-simplify(cos(x) + im * sin(x)))
+simplify(cos(x) + im * sin(x))
+)
 ```
 
 ```@example tut
@@ -453,7 +496,9 @@ simplify(1 / (1 + sqrt(Sym(2))))
 ### Assumptions
 
 Identities such as `sqrt(x^2) = x` hold only for some values.
-In most uses, symbolic variables are complex unless the assumptions say otherwise, so without them only the identities that hold for complex numbers apply. Assumptions can be given to a function call to change this behavior. Facts are specified through assumptions, which are passed to the `assume` keyword argument. In the following, we use the `@assume` macro which affords a more familiar syntax (`x > 0` evaluates to a `Bool`, but in the macro is the same as the symbolic statement `x ≫ 0`).
+In most uses, symbolic variables are complex unless the assumptions say otherwise, so without them only the identities that hold for complex numbers apply. Assumptions can be given to a function call to change this behavior.
+
+Facts are specified through assumptions, which are passed to the `assume` keyword argument. In the following, we use the `@assume` macro which affords a more familiar syntax (`x > 0` evaluates to a `Bool`, but in the macro is the same as the symbolic statement `x ≫ 0`).
 
 ```@example tut
 (
@@ -494,12 +539,17 @@ refine(sin(x + 2n*Sym(π)); assume = @assume(n in Integers))
 
 ### More fine-grained simplification
 
-The transformations `simplify` tries are also available on their own,
-unexported: `SymJ.simplify_rational`, `SymJ.simplify_powers`,
-`SymJ.simplify_trig`, `SymJ.simplify_hyperbolic`, `SymJ.simplify_log`,
-`SymJ.simplify_radicals` and `SymJ.simplify_gamma`. `SymJ.simplify_denominator`
-(SymPy's `radsimp`, also available under that name) writes an expression with a
-denominator free of radicals, whatever the size:
+The GIAC documentation has this line "As with all automatic simplifications, do not expect miracles; you will have to use specific rewriting rules if it does not work".  The transformations `simplify` tries are also available on their own,
+unexported:
+[`SymJ.simplify_rational`](@ref),
+[`SymJ.simplify_powers`](@ref),
+[`SymJ.simplify_trig`](@ref),
+[`SymJ.simplify_hyperbolic`](@ref),
+[`SymJ.simplify_log`](@ref),
+[`SymJ.simplify_radicals`](@ref),
+[`SymJ.simplify_gamma`](@ref), and
+[`SymJ.simplify_denominator`](@ref)
+(SymPy's `radsimp`), which writes an expression with a denominator free of radicals:
 
 ```@example tut
 (
@@ -525,28 +575,8 @@ SymJ.simplify_gamma(factorial(n) / (factorial(k) * factorial(n - k)))
 With SpecialFunctions' `gamma` it also applies the reflection formula
 (`gamma(x)gamma(1 - x) = π/sin(πx)`) and the duplication formula.
 
+There is also more general pattern matching available in SymJ, as is used with the SymbolicUtils package.
 
-Expansion goes the other way. `SymJ.expand_trig` writes trigonometric
-and hyperbolic functions of sums and integer multiples through
-functions of the terms:
-
-```@example tut
-(
-SymJ.expand_trig(sin(x + y)),
-SymJ.expand_trig(cos(3x)),
-SymJ.expand_trig(tan(2x))
-)
-```
-
-`SymJ.expand_log` splits logarithms of products and powers where the assumptions allow it; `force = true` takes every base as positive:
-
-```@example tut
-(
-SymJ.expand_log(log(x^2 * y); assume = @assume(x > 0, y > 0)),
-SymJ.expand_log(log(x * y)),
-SymJ.expand_log(log(x / y); force = true)
-)
-```
 
 ## Rewriting parts of an expression
 
@@ -565,6 +595,7 @@ SymJ.rewrite(asinh(x), log),
 SymJ.rewrite(tan(x) + cos(x), tan => sin)
 )
 ```
+
 
 ### Pattern matching
 
@@ -649,7 +680,6 @@ factor(x^6 - y^6)
 )
 ```
 
-
 Assumptions may change how an expression factors:
 
 ```@example tut
@@ -663,11 +693,23 @@ factor(ex; assume = (x ∈ ℝ,))
 (Without facts, symbols are complex, and
 $\sqrt{ab} = \sqrt{a}\sqrt{b}$ can fail.)
 
+Factoring over extensions of the rational numbers is possible; see the `extension` keyword.
+
+```@example tut
+(
+factor(x^2 + 1),
+factor(x^2 + 1; extension = (im,)),          # factor over complex numbers, cfactor
+factor(x^2 - 2; extension = sqrt(Sym(2)))    # allow √2 terms in coefficients
+)
+```
+
 `SymJ.factor_squarefree` only separates repeated factors, which is cheaper:
 
 ```@example tut
 SymJ.factor_squarefree(expand((x - 1)^3 * (x + 2)^2))
 ```
+
+Related to factoring a polynomial are the roots of a polynomial, discussed in the section on solving.
 
 Other polynomial operations include the least common multiple (`lcm`) and the greatest common divisor (`gcd`) of polynomials:
 
@@ -700,7 +742,7 @@ SymJ.minimal_polynomial(cos(Sym(pi) / 7), x)
 
 ### Construction of Poly objects
 
-`SymJ.Poly` converts an expression into a sparse, multivariate polynomial in given generators. (`Poly`, `degree` and `coefficients` are public but not exported, so SymJ can be loaded alongside Polynomials.jl; `using SymJ.Commands` brings them into scope.) Its coefficients and exponents are available; `Sym` converts it back to an expression.
+`SymJ.Poly` converts an expression into a sparse, multivariate polynomial in given generators.  Its coefficients and exponents are available; `Sym` converts it back to an expression.
 
 ```@example tut
 P = SymJ.Poly(p, x)
@@ -714,7 +756,17 @@ Q = SymJ.Poly(a * x^2 + b * x + c, x)
 SymJ.coefficients(Q)
 ```
 
+With several generators, `SymJ.degree` gives the total degree, or the degree in one of them, and `SymJ.nterms` the number of terms:
+
+```@example tut
+R = SymJ.Poly(x^2 * y + 3x - 1, x, y)
+SymJ.degree(R), SymJ.degree(R, y), SymJ.nterms(R)
+```
+
 Some evaluations are more performant using the `Poly` type, such as those involving the expansion of high powers of a polynomial.
+
+(`Poly`, `degree` and `coefficients`, and related commands are public but not exported, to  avoid conflicts with other polynomial-related packages; `using SymJ.Commands` brings them into scope.)
+
 
 ### Evaluation and shifts
 
@@ -728,7 +780,7 @@ P(2), expand(P(x => x + 1))
 
 ## Rational functions
 
-`cancel` reduces a rational expression to lowest terms:
+`cancel` reduces a rational function, a ration of polynomials, to lowest terms:
 
 ```@example tut
 r = (x^3 - 1) / (x^2 - 1)
@@ -784,7 +836,7 @@ SymJ.discriminant(a*x^2 + b*x + c, x), SymJ.discriminant(x^3 + a*x + b, x)
 ### Gröbner bases
 
 A Gröbner basis of a set of polynomials generates the same ideal and
-has the same common zeros. In the lex order, the default, it is
+has the same common zeros. (The generated ideal is the set of all linear combinations generated by the polynomials.) In the lex order, the default, it is
 triangular: the last polynomials involve only the last variables.
 
 ```@example tut
@@ -807,7 +859,7 @@ SymJ.reduced(x^2 - y^2, G, x, y), SymJ.reduced(x^3, G, x, y)
 
 ## Piecewise functions
 
-`SymJ.piecewise(c₁ => v₁, c₂ => v₂, …)` (not exported) is the value of
+`SymJ.piecewise(c₁ => v₁, c₂ => v₂, …)` is the value of
 the first piece whose condition holds; a condition is a relation, a
 tuple of relations that all hold, or `true`. It is an expression like
 any other: substitution picks a piece, and `diff`, `limit`, `refine`
@@ -832,12 +884,13 @@ f = SymJ.piecewise(x ≫ 0 => x, true => -x)
 f, f(x => -3)
 ```
 
-Why not Base's `ifelse`? Base itself calls `ifelse` on values whose type it
-does not know, so a SymJ method for `Base.ifelse` would make Julia discard
-and recompile that code once SymJ is loaded, as well as the precompiled
-code of packages loaded after it, such as Pkg, slowing their first use.
-`Base.ifelse` keeps taking only a `Bool` condition, and SymJ's version
-lives under its own name.
+!!! note "Why not extend Base's method?"
+	Why not Base's `ifelse`? Base itself calls `ifelse` on values whose
+	type it does not know, so a SymJ method for `Base.ifelse` would make
+	Julia discard and recompile that code once SymJ is loaded, as well as
+	the precompiled code of packages loaded after it, such as Pkg, slowing
+	their first use considerably in practice.  `Base.ifelse` keeps taking
+	only a `Bool` condition, and SymJ's version lives under its own name.
 
 The unit step `SymJ.heaviside` (½ at 0) and the delta `SymJ.dirac` are
 its derivative pair; `SymJ.piecewise(ex)` writes `heaviside`, `sign`,
