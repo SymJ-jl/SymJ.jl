@@ -1,4 +1,4 @@
-# RSSN (a Rust CAS) through its Julia bindings, v0.3.0 from the GitHub release archive
+# RSSN (a Rust CAS) through its Julia bindings, v0.3.1 from the GitHub release archive
 # (not registered: `Pkg.develop(path = ".../RSSN")` into env_rssn, see README). Requests go
 # to RSSN as text, `op(args...)`, and are reduced by `compute`; answers come back as text,
 # read as Julia expressions for the counts the checks need and for their values.
@@ -87,10 +87,25 @@ Core.eval(EVMOD, :(using SpecialFunctions))
 Core.eval(EVMOD, :(erfi(z) = -im * erf(im * z); ei(z) = expinti(z); li(z) = expinti(log(z))))
 function EVAL(ex, vals)
     ex isa Number && return ex
+    if ex isa RSSN.Term
+        v = try
+            if all(x -> x isa Real, values(vals))
+                eval_term(ex, Dict(string(k) => Float64(x) for (k, x) in vals))
+            else
+                eval_term(ex, Dict(string(k) => ComplexF64(x) for (k, x) in vals))
+            end
+        catch
+            nothing
+        end
+        v isa Number && !isnan(abs(v)) && return v
+    end
     e = jl(RSSN.text(ex))
-    body = Expr(:let, Expr(:block, (:($(Symbol(v)) = $(big(complex(p)))) for (v, p) in vals)...), e)
-    u = try Core.eval(EVMOD, body) catch; nothing end
-    u isa Number ? u : nothing
+    for conv in (p -> big(complex(p)), p -> complex(Float64(real(p)), Float64(imag(p))))
+        body = Expr(:let, Expr(:block, (:($(Symbol(v)) = $(conv(p))) for (v, p) in vals)...), e)
+        u = try Core.eval(EVMOD, body) catch; nothing end
+        u isa Number && !isnan(abs(u)) && return u
+    end
+    nothing
 end
 # the terms of a sum: + and binary - flattened (a - b + c parses as (a - b) + c)
 nterms(e) = e isa Expr && e.head === :call && (e.args[1] === :+ || (e.args[1] === :- && length(e.args) == 3)) ?

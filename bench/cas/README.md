@@ -29,12 +29,12 @@ registry. SymPy is installed by CondaPkg on the first `instantiate`.
 
 RSSN is not registered either. Its Julia package, with the library, is in the release
 archive `rssn-VERSION-PLATFORM-julia.tar.gz` at
-<https://github.com/Apich-Organization/rssn/releases> (v0.3.0 was used); unpack it so that
+<https://github.com/Apich-Organization/rssn/releases> (v0.3.1 was used); unpack it so that
 the package folder is `../RSSN` beside the SymJ folder:
 
 ```sh
-gh release download v0.3.0 -R Apich-Organization/rssn -p 'rssn-0.3.0-macos-aarch64-julia.tar.gz'
-tar -xzf rssn-0.3.0-macos-aarch64-julia.tar.gz -C ../../..   # from bench/cas: RSSN/ beside SymJ/
+gh release download v0.3.1 -R Apich-Organization/rssn -p 'rssn-0.3.1-macos-aarch64-julia.tar.gz'
+tar -xzf rssn-0.3.1-macos-aarch64-julia.tar.gz -C ../../..   # from bench/cas: RSSN/ beside SymJ/
 ```
 
 ```sh
@@ -73,7 +73,7 @@ To try a worker on some problems only: `julia --project=env_symj worker_symj.jl 
 
 RSSN gets each request as text, `op(args...)`, reduced by its `compute`, and its answers
 come back as text; the worker reads them as Julia expressions for the counts the checks
-need and evaluates them in Julia (RSSN's own `eval_term` takes real values only).
+need and evaluates them in Julia (RSSN's `eval_term` supports real and complex values in v0.3.1; Julia evaluation is kept here for `erfi`/`ei`/`li`).
 
 Each problem is built from its expression with the worker's own variables. Numeric
 constants in the problems (`sqrt(2)`, `log(6)`) are made exact numbers of the system
