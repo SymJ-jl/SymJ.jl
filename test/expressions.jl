@@ -437,6 +437,10 @@ end
         @test String(latexify(diff(u(t), t))) == raw"$\frac{d}{d t} u\left( t \right)$"
         @test String(latexify(diff(φ(t, x), t))) == raw"$\frac{\partial}{\partial t} \phi\left( t, x \right)$"
         @test String(latexify(Sym(:beta_13_2))) == raw"$\beta_{13,2}$"
+        # a leading underscore, as in RootOf's _Z, is typeset (it was an empty base with
+        # subscript Z, so _Z^5 showed the exponent first)
+        @test String(latexify(SymJ.RootOf(x^5 - x + 1, x, 1))) == raw"$\mathrm{RootOf}\left( \_Z^{5} - \_Z + 1, 1 \right)$"
+        @test String(latexify(Sym(:_a_1))) == raw"$\_a_{1}$"
         @test String(latexify(Sym(1.0e20) * x)) == raw"$1.0 \cdot 10^{20} \cdot x$"
         @test String(latexify(SymJ._mkfn_node(:Integral, Sym[u(x), x, Sym(0), Sym(1)]))) == raw"$\int_{0}^{1} u\left( x \right) \, dx$"
     end
