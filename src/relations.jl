@@ -47,6 +47,12 @@ The right side of a relation (see [`lhs`](@ref)).
 """
 rhs(r::Relation) = r.rhs
 
+# an equation differentiated side by side (diff's docstring); an inequality is an error
+function Base.diff(r::Relation, x::Sym, args...)
+    r.op === :eq || throw(ArgumentError("diff: an equation (~) is differentiated side by side, an inequality is not (the derivatives of its sides need not keep its order): $r"))
+    Relation(:eq, diff(r.lhs, x, args...), diff(r.rhs, x, args...))
+end
+
 # a relation's comparison of two values, called directly (a Dict of the functions left the
 # result of every comparison unknown to inference)
 function _rel_cmp(op::Symbol, a, b)
