@@ -107,6 +107,7 @@ include("precompile.jl")
 # empty one, brought back #230 — with Test or JSON loaded first, the first show of an
 # expression re-inferred SymJ's printing code for minutes, `@syms x` at the REPL too)
 include("appellf1.jl")
+include("repl.jl")
 include("commands.jl")
 
 end

@@ -79,7 +79,16 @@ Precompilation is slow because of the volume of code, and because SymJ's methods
 > * `exit()` and Ctrl-D wait for a hint too, so Julia can take minutes to quit (on Julia 1.13 and 1.14; [JuliaLang/julia#65667](https://github.com/JuliaLang/julia/issues/65667));
 > * the first call you run may look slow under `@time`, which counts the hint's compilation as well.
 >
-> To avoid all of these, add the following to `~/.julia/config/startup.jl`. It tells the REPL not to infer function calls when completing. TAB still completes names, the fields of variables and method lists, but offers nothing after a call such as `simplify(ex).`. Hints can stay on:
+> To avoid all of these, call `SymJ.repl_fast_completion()` after `using SymJ`:
+>
+> ```julia
+> using SymJ
+> SymJ.repl_fast_completion()
+> ```
+>
+> It tells the REPL not to infer function calls when completing, for the rest of the session. TAB still completes names, the fields of variables, module members and method lists, but offers nothing after a call such as `simplify(ex).`. Hints can stay on. `SymJ.repl_fast_completion(false)` undoes it.
+>
+> To have this in every session without calling anything, add the same change to `~/.julia/config/startup.jl`. It does not need SymJ to be loaded:
 >
 > ```julia
 > # TAB completion and hints: do not type-infer function calls in the line
@@ -95,4 +104,4 @@ Precompilation is slow because of the volume of code, and because SymJ's methods
 > end
 > ```
 >
-> This adds a method to an internal function of the REPL. It is tested on Julia 1.12, 1.13 and 1.14 and may need changes for later versions. If it stops working, turn hints off instead (`atreplinit(repl -> repl.options.hint_tab_completes = false)`), which avoids the Ctrl-R and `exit()` waits, and before pressing TAB assign a call's result to a variable (`r = simplify(ex)`, then `r.` and TAB).
+> Both add a method to an internal function of the REPL. They are tested on Julia 1.12, 1.13 and 1.14 and may need changes for later versions (`SymJ.repl_fast_completion` raises an error if that function is missing). If they stop working, turn hints off instead (`atreplinit(repl -> repl.options.hint_tab_completes = false)`), which avoids the Ctrl-R and `exit()` waits, and before pressing TAB assign a call's result to a variable (`r = simplify(ex)`, then `r.` and TAB).

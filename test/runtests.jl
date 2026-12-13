@@ -15,7 +15,7 @@ _add_many_test(f, k, n) = sum(subs(f, k => i) for i in 1:n)
     # one file per area, each compiled on its own (one huge testset function took LLVM
     # minutes, or hung, on Julia 1.13)
     for file in ("numbers.jl", "functions.jl", "expressions.jl", "polynomials.jl", "simplify.jl", "solve.jl",
-                 "calculus.jl", "sums.jl", "odes.jl", "linalg.jl", "compile.jl", "review.jl", "appellf1.jl")
+                 "calculus.jl", "sums.jl", "odes.jl", "linalg.jl", "compile.jl", "review.jl", "appellf1.jl", "repl.jl")
         include(file)
     end
 
