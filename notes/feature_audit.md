@@ -54,7 +54,7 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 | Capability | SymPy | Giac | SymJ |
 |:--|:--|:--|:--|
 | General simplification | `simplify` | `simplify`, `simplifier` | ✅ ★ `simplify` (the smallest of several transformations: rational, powers, trigonometric, logarithms, radicals, expansion, factoring) and `refine` (identities under assumptions) |
-| Trigonometric | `trigsimp`, `exptrigsimp` | `tlin`, `tcollect`, `texpand` | ✅ through `simplify` (`SymJ.simplify_trig`, `SymJ.simplify_hyperbolic`): normal form modulo `sin² + cos² = 1` (`cosh² - sinh² = 1`), multiple and sum angles, exponentials ↔ trig and hyperbolic; ❌ trigonometric factorization (SymPy #28214) |
+| Trigonometric | `trigsimp`, `exptrigsimp` | `tlin`, `tcollect`, `texpand` | ✅ through `simplify` (`SymJ.simplify_trig`, `SymJ.simplify_hyperbolic`): normal form modulo `sin² + cos² = 1` (`cosh² - sinh² = 1`), multiple and sum angles, exponentials ↔ trig and hyperbolic; trigonometric factorization (`SymJ.factor_trig`, as Mathematica's `TrigFactor`: in t = tan(g/2), factored, written back; SymPy #28214); ❌ factors as functions of sum angles (`sin(a + b)`), hyperbolic factorization; standalone linearization (Giac's `tlin`) and collection into `R cos(x - φ)` (`tcollect`) |
 | Powers and logarithms | `powsimp`, `powdenest`, `logcombine` | `lncollect`, `lnexpand` | ✅ through `simplify` and `refine`, under assumptions: powers combined and denested, logarithms combined or expanded (`exp(x)*exp(y) == exp(x + y)` is canonical) |
 | Gamma and combinatorial | `gammasimp`, `combsimp` | — | ✅ `SymJ.simplify_gamma` (also inside `simplify`): integer shifts combined, ratios as binomials, reflection and duplication formulas |
 | Radicals | `radsimp`, `sqrtdenest` | — | ✅ `SymJ.radsimp` (denominators free of radicals and `im`, any root order), `SymJ.simplify_radicals` (square roots of `a + b√c` and of sums of several surds denested) |
@@ -262,7 +262,7 @@ tables below or in the [gaps by round](sympy_review/README.md#feature-gaps-by-ro
    limits through asymptotic series (#26040); an exponentially small term inside a
    function's argument at ∞ (`sin(1/x + e^(-x))`, #21938); `log(log x)` at 0 (#21227);
    multivariable limits (#30871); limits of unevaluated sums (#14196).
-5. **Simplification.** Trigonometric factorization (#28214); contiguous relations of
+5. **Simplification.** Contiguous relations of
    ₂F₁ (#17702). Done 2026-11-24: `SymJ.radsimp` (denominators free of radicals of any
    order and of `im`; #14184, #11193), and in `simplify` through it a rational function
    in `√q` cancelled (#20236); square roots of several surds denested in
