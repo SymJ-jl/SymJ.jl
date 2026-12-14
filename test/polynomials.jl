@@ -961,6 +961,44 @@ end
     @test_throws ArgumentError SymJ._kinvmod(E, pk(x - y), pk(x^2 + 1))
 end
 
+@testset "apart: related radicals taken as the extension" begin
+    # (roots of numbers in the coefficients that are related split over the field they
+    # generate, without `extension`; unrelated ones stay parameters)
+    k, r, s2, s3 = Sym(12)^(Sym(1) // 3), Sym(-1)^(Sym(1) // 3), sqrt(Sym(2)), sqrt(Sym(3))
+    at(e, t) = N(subs(e, x => t, y => 2))
+    terms(e) = e.kind == ADD ? length(e.args) + !iszero(e.num) : 1
+    u1 = 1 / ((x + k) * (x + k^2))
+    @test terms(apart(u1, x)) == 2
+    @test at(apart(u1, x), 0.3) ≈ at(u1, 0.3)
+    u2 = 1 / ((x + k) * (x - r * k))
+    @test terms(apart(u2, x)) == 2
+    @test at(apart(u2, x), 1.7) ≈ at(u2, 1.7)
+    # SymJOSR 1.3.1 #146: RUBI's three quadratics of x^6 + 18x^4 + 324x^3 + 108x^2 + 216
+    u3 = x^2 / ((x^2 + 3k * x + 6) * (x^2 - 3r * k * x + 6) * (x^2 + 3r^2 * k * x + 6))
+    @test terms(apart(u3, x)) == 3
+    @test at(apart(u3, x), -2.2) ≈ at(u3, -2.2)
+    u4 = 1 / ((x + s2) * (x + s3))                # √6 in the expanded denominator
+    @test terms(apart(u4, x)) == 2
+    @test at(apart(u4, x), 0.3) ≈ at(u4, 0.3)
+    u5 = 1 / ((x + s2) * (x + Sym(2)^(Sym(1) // 3)))
+    @test terms(apart(u5, x)) == 2
+    @test at(apart(u5, x), 0.3) ≈ at(u5, 0.3)
+    u6 = 1 / ((x + y * k) * (x + k^2))            # with a symbol as well
+    @test terms(apart(u6, x)) == 2
+    @test at(apart(u6, x), 0.3) ≈ at(u6, 0.3)
+    u7 = 1 / ((x + k)^2 * (x + k^2))
+    @test terms(apart(u7, x)) == 3
+    @test at(apart(u7, x), 1.7) ≈ at(u7, 1.7)
+    # unrelated roots (coprime bases): parameters, as before; bases with a common prime
+    # are taken as related, which may be more than needed (12^(1/3) and √2 are not) but is
+    # never wrong
+    @test SymJ._related_radicals(Set([Sym(3)^(Sym(1) // 3), s2])) === nothing
+    @test SymJ._related_radicals(Set([k, s2])) == Any[s2, k]
+    @test SymJ._related_radicals(Set([k, k^2])) == Any[k]
+    @test SymJ._related_radicals(Set([s2, Sym(2)^(Sym(1) // 3)])) == Any[Sym(2)^(Sym(1) // 6)]
+    @test terms(apart(1 / ((x + k) * (x + s2)), x)) == 2
+end
+
 @testset "RootOf" begin
     @syms ra
     p5 = x^5 - x - 1

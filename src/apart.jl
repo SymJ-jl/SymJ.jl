@@ -48,6 +48,10 @@ function _apart(ex::Sym, x::Sym; gcd_method::Symbol = :auto)
     (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, d)) ||
         throw(ArgumentError("apart needs exact coefficients"))
     delete!(atoms, x)
+    # roots of numbers that are related (12^(1/3) and 12^(2/3); √2, √3 and √6) are not
+    # independent parameters: the field they generate is the extension
+    exts = _related_radicals(atoms)
+    exts === nothing || return _apart_ext(ex, x, exts; gcd_method)
     isempty(atoms) || return _apart_params(n, d, x, sort!(collect(atoms); lt = _lt), gcd_method)
     N, D = Poly{SymNumber}(n, [x]), Poly{SymNumber}(d, [x])
     q, r = divrem(N, D)
@@ -69,6 +73,28 @@ function _apart(ex::Sym, x::Sym; gcd_method::Symbol = :auto)
         end
     end
     result
+end
+
+# The roots of rational numbers among `atoms`, as an extension for apart, when an algebraic
+# relation may hold among them: two whose bases share a prime factor, or are both
+# negative (i counts as a root of -1). One generator for each base b, b^(1/q) with q the
+# least common multiple of the exponents' denominators; nothing when the roots are
+# unrelated, which apart then takes as independent parameters.
+function _related_radicals(atoms)
+    rads = [a for a in atoms if _is_radical_number(a) || a == IM]
+    length(rads) < 2 && return nothing
+    base(a) = a == IM ? SymNumber(-1) : a.args[1].num
+    key(a) = (b = base(a); (abs(BigInt(_numerator(b))) * BigInt(_denominator(b)), b < 0))
+    ks = map(key, rads)
+    related = any(((ki, kj),) -> gcd(ki[1], kj[1]) > 1 || (ki[2] && kj[2]),
+                  ((ks[i], ks[j]) for i in eachindex(ks) for j in i+1:lastindex(ks)))
+    related || return nothing
+    qs = Dict{SymNumber,BigInt}()
+    for a in rads
+        b, q = base(a), a == IM ? BigInt(2) : BigInt(_denominator(a.args[2].num))
+        qs[b] = lcm(get(qs, b, BigInt(1)), q)
+    end
+    Any[Sym(b)^(Sym(1) / Sym(q)) for (b, q) in sort!(collect(qs); by = first)]
 end
 
 function apart(ex::Sym; gcd_method::Symbol = :auto, extension = nothing)
