@@ -346,6 +346,11 @@ end
     r1 = SymJ.@rule sin(~x)^2 + cos(~x)^2 + ~~r => 1 + ~r
     @test r1(sin(t)^2 + cos(t)^2 + a) == 1 + a && r1(sin(t)^2 + cos(t)^2) == 1 && r1(sin(t)) === nothing
     @test string(r1) == "rule(cos(~x)^2 + sin(~x)^2 + ~~r => 1 + ~r)"
+    # the text is made when a rule is shown, not when it is made (rules made while SymJ
+    # loads print no expression)
+    @test r1.src isa Expr
+    @test string(SymJ.rule(:(log(~x * ~y)) => :(log(~x) + log(~y)))) == "rule(log(~x*~y) => log(~x) + log(~y))"
+    @test startswith(string(SymJ.rule(:((~x)^(~n)) => d -> d[:n])), "rule(~x^~n => ")
     # predicates and values from the calling scope; a right side of nothing rejects the match
     issym(v) = v isa Sym && v.kind == SymJ.SYMBOL
     @test (SymJ.@rule ~x::issym * sin(~y) => ~x)(a * sin(t)) == a

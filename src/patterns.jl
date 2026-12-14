@@ -842,9 +842,12 @@ match (or every match's right side is `nothing`).
 struct Rule
     lhs::Pattern
     rhs::Any            # the bindings (a _Binds) to the value, or nothing to reject the match
-    text::String
+    # the right side as written, for show: the text is made only when the rule is shown,
+    # so the rules made while SymJ loads print nothing (printing an expression there
+    # overflowed the stack of a WebAssembly build)
+    src::Any
 end
-Base.show(io::IO, r::Rule) = print(io, "rule(", r.text, ")")
+Base.show(io::IO, r::Rule) = print(io, "rule(", r.lhs.ex, " => ", r.src, ")")
 
 function (r::Rule)(ex)
     _quickfail(r.lhs.node, _matchsubject(ex)) && return nothing
@@ -858,7 +861,7 @@ end
 function _mkrule(lhs::Pattern, f, t)
     missing = setdiff(_rhs_slots!(Set{Symbol}(), t), _slotnames!(Set{Symbol}(), lhs.ex))
     isempty(missing) || throw(ArgumentError("rule: ~$(first(missing)) is not a slot of the left side, $(lhs.ex)"))
-    Rule(lhs, f, string(lhs.ex, " => ", t))
+    Rule(lhs, f, t)
 end
 function _rhs_slots!(out::Set{Symbol}, ex)
     ex isa Expr || return out
@@ -916,7 +919,7 @@ SymJ.rule(:((~x)^(~n)) => d -> d[:n] * d[:x]^(d[:n] - 1))
 function rule(p::Pair)
     lhs = p.first isa Pattern ? p.first : pattern(p.first)
     t = p.second
-    t isa _Callable && !(t isa Sym) && return Rule(lhs, B -> t(_bdict(B)), string(lhs.ex, " => ", t))
+    t isa _Callable && !(t isa Sym) && return Rule(lhs, B -> t(_bdict(B)), t)
     _mkrule(lhs, d -> _to_pat(t, _PatBuild(d)), t)
 end
 
