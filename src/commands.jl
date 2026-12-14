@@ -10,6 +10,7 @@ const _COMMANDS = (
     :real_roots, :root_intervals, :roots, :lambertw,
     # calculus
     :summation, :harmonic, :residue, :Integral, :laplace_transform,
+    :Integrator, :register_integrator!, :registered_integrator,
     :inverse_laplace_transform, :piecewise, :piecewise_fold, :heaviside, :dirac,
     :fresnels, :fresnelc, :gradient, :jacobian, :hessian, :divergence, :curl, :laplacian,
     # numbers, simplification and rewriting

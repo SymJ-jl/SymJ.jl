@@ -76,8 +76,12 @@ const _BUILTIN_INTEGRATOR = Integrator(; name = :symj, priority = typemin(Int),
         r
     end)
 
-# the registered integrator of that name, or nothing (SymJIntegrate combines the
-# backends' own)
+"""
+    SymJ.registered_integrator(name::Symbol)
+
+The registered [`SymJ.Integrator`](@ref) called `name`, or `nothing`. SymJIntegrate uses it to
+reach the integrators of the packages it combines (`:rischintegrate`).
+"""
 function registered_integrator(name::Symbol)
     lock(_INTEGRATORS_LOCK) do
         i = findfirst(I -> I.name === name, _INTEGRATORS)
