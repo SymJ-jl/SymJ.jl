@@ -1,0 +1,41 @@
+# integrate with SymJ's own rules (no integrator registered: SymJIntegrate's and SymJOSR's
+# tests cover theirs). Polynomials and exp, sin, cos, sinh, cosh and powers of a linear
+# argument; definite integrals from them (definite.jl), over ℝ and by pieces.
+@testset "integrate: SymJ's own rules" begin
+    @test SymJ._integrator().name === :symj
+    @test integrate(x^2 + 3x, x) == x^3 / 3 + 3x^2 / 2
+    @test integrate(exp(2x), x) == exp(2x) / 2
+    @test integrate(cos(3x + 1), x) == sin(3x + 1) / 3
+    @test integrate(1 / (2x + 1), x) == log(abs(2x + 1)) / 2           # over ℝ: log|u|
+    @test integrate(1 / (2x + 1), x; domain = :complex) == log(2x + 1) / 2
+    @test_throws ArgumentError integrate(1 / (1 + x^2), x)             # no rule
+    @test_throws ArgumentError integrate(x^2, x; domain = :nowhere)
+
+    # definite: limits at ±∞, pieces, a parameter decided by assumptions
+    @test integrate(x^2, (x, 0, 1)) == Sym(1) // 3
+    @test integrate(exp(-2x), (x, 0, Inf)) == Sym(1) // 2
+    @test integrate(abs(x - 1), (x, 0, 2)) == 1
+    @test integrate(cos(3x), (x, 0, PI / 6)) == Sym(1) // 3
+    @syms a
+    @test integrate(exp(-a * x), (x, 0, Inf); assume = (a ≫ 0,)) == 1 / a
+    @test integrate(x * y, (x, 0, 1), (y, 0, 2)) == 1                  # iterated
+    @test_throws ArgumentError integrate(1 / x, (x, 1, 2); domain = :complex)
+
+    # integrate(ex): the unevaluated integrals in ex
+    @test integrate(SymJ.Integral(x^3, (x, 0, 2))) == 4
+
+    # an integrator registered: integrate uses it (the highest priority), its keywords too
+    seen = Ref{Any}(nothing)
+    I = SymJ.Integrator(; name = :test_integrator, priority = 5,
+        antiderivative = (f, x; kw...) -> (seen[] = values(kw); SymJ._integrate_rules(f, x)),
+        enter = (run, kw) -> run(Base.structdiff(kw, NamedTuple{(:flag,)})))
+    try
+        SymJ.register_integrator!(I)
+        @test SymJ._integrator().name === :test_integrator
+        @test integrate(x, x; flag = true) == x^2 / 2
+        @test !haskey(seen[], :flag) && seen[].domain === :real
+    finally
+        filter!(J -> J.name !== :test_integrator, SymJ._INTEGRATORS)
+    end
+    @test SymJ._integrator().name === :symj
+end

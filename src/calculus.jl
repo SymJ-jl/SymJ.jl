@@ -197,7 +197,7 @@ end
 An unevaluated integral: `∫ f dx`, or `∫ₐᵇ f dx` (with more ranges, the integral of the
 integral, the first range innermost). Nothing is integrated; the integral is an expression
 like any other. Its numeric value is found by quadrature when the limits are numbers
-(`N`, `float`, `SymJ.evalf`, calling it), and `integrate(ex)` (RischIntegrate loaded)
+(`N`, `float`, `SymJ.evalf`, calling it), and `integrate(ex)`
 carries out the integrals in `ex`. Not exported.
 
 ```julia
@@ -228,25 +228,28 @@ function _derivative_rule(args::Vector{Sym})
 end
 register_function!(:Derivative; eval = _derivative_rule)
 
-# An integral SymJ could not do (no integrator, or the integrator failed), unevaluated;
-# its derivative is the integrand. The RischIntegrate extension sets the integrator.
-const _INTEGRATOR = Ref{Any}(nothing)
+# dsolve's integrals: the registered integrator's (integrate.jl), else SymJ's own rules;
+# one neither can do unevaluated, its derivative the integrand
 # (false for dsolve's integrals: log u, not log|u|, as its constant absorbs the sign and
 # log|y| would keep y from being solved for)
 const _LOG_ABS = ScopedValue(true)
 function _integrate(f::Sym, x::Sym)
     iszero(f) && return ZERO
     has(f, x) || return f * x
-    g = _INTEGRATOR[]
-    if g !== nothing
-        r = try g(f, x) catch err; err isa InterruptException && rethrow(); nothing end
-        r isa Sym && return r
-        # (dsolve's integrals) cases on the signs of the parameters alone, as of an
-        # integration constant (∫ du/√(u² + 2u + 2C1): C1 < 1/2 or > 1/2): each case's form
-        # is an antiderivative where it is defined, and they differ by constants, which the
-        # solution's constants absorb (every solution is checked); the smallest
-        r isa Cases && (G = _cases_one_antider(r, x)) !== nothing && return G
-    end
+    r = _dsolve_integral(f, x)
+    r isa Sym && return r
+    # cases on the signs of the parameters alone, as of an integration constant
+    # (∫ du/√(u² + 2u + 2C1): C1 < 1/2 or > 1/2): each case's form is an antiderivative
+    # where it is defined, and they differ by constants, which the solution's constants
+    # absorb (every solution is checked); the smallest
+    r isa Cases && (G = _cases_one_antider(r, x)) !== nothing && return G
+    _integrate_rules(f, x)
+end
+# SymJ's own rules: polynomials, and exp, sin, cos, sinh, cosh and powers of a linear
+# argument, term by term; an Integral where they do not apply
+function _integrate_rules(f::Sym, x::Sym)
+    iszero(f) && return ZERO
+    has(f, x) || return f * x
     r = _integrate_linear_fn(f, x)       # before expanding: (2x + 1)^-2 stays a power
     r === nothing || return r
     # polynomials in x, term by term
