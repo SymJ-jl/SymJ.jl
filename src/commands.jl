@@ -13,7 +13,7 @@ const _COMMANDS = (
     :inverse_laplace_transform, :piecewise, :piecewise_fold, :heaviside, :dirac,
     :fresnels, :fresnelc, :gradient, :jacobian, :hessian, :divergence, :curl, :laplacian,
     # numbers, simplification and rewriting
-    :N, :evalf, :nsimplify, :unwrap_const, :rewrite, :expand_trig, :expand_log, :together,
+    :N, :evalf, :nsimplify, :unwrap_const, :rewrite, :expand_trig, :expand_log, :expand_numer, :together,
     :horner, :gather, :cse, :decompose, :radsimp, :simplify_denominator, :simplify_trig, :simplify_hyperbolic, :factor_trig, :combine_trig,
     :simplify_log, :simplify_powers, :simplify_radicals, :simplify_rational, :simplify_gamma,
     # expressions and polynomials
@@ -42,7 +42,7 @@ const _COMMON = (
     :summation, :residue, :laplace_transform, :inverse_laplace_transform,
     :piecewise, :heaviside, :dirac,
     :gradient, :jacobian, :hessian, :divergence, :curl, :laplacian,
-    :N, :evalf, :unwrap_const, :nsimplify, :rewrite, :expand_trig, :expand_log, :together,
+    :N, :evalf, :unwrap_const, :nsimplify, :rewrite, :expand_trig, :expand_log, :expand_numer, :together,
     :gather, :coeff, :numer_denom, :radsimp, :simplify_trig, :simplify_hyperbolic, :factor_trig, :combine_trig,
     :simplify_log, :simplify_powers, :simplify_radicals, :simplify_rational,
     :lambertw, :Poly, :coefficients, :degree, :resultant, :discriminant, :groebner, :factor_squarefree,
