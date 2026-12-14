@@ -672,6 +672,24 @@ end
     @test_throws ArgumentError SymJ.ispolynomial(x^2)
 end
 
+@testset "factor in powers of a symbolic base, or with a sum as exponent" begin
+    @syms c d f
+    # any base, keyed by itself; a sum's exponent by its rational content (SymJOSR, RUBI
+    # 2.3 #534)
+    @test factor(f^(2d * x) + 2f^(d * x) + 1) == (f^(d * x) + 1)^2
+    @test factor(exp(2x + 2c) + 2exp(x + c) + 1) == (exp(x + c) + 1)^2
+    @test factor(f^(2d * x + 2c) + 2f^(d * x + c) + 1) == (f^(d * x + c) + 1)^2
+    @test factor(f^(2x) - 1) == (f^x - 1) * (f^x + 1)
+    @test factor(x^2 * f^(c + d * x) / (f^(2c + 2d * x) + 2f^(c + d * x) + 1)) == x^2 * f^(c + d * x) / (f^(c + d * x) + 1)^2
+    # -c - d*x and c + d*x: one generator
+    @test factor(f^(c + d * x) + f^(-c - d * x) + 2) == f^(-c - d * x) * (f^(c + d * x) + 1)^2
+    @test factor(f^(2x + 2) - 1) == (f^(x + 1) - 1) * (f^(x + 1) + 1)
+    @test factor(Sym(1 // 2)^(2x) - 1) == (Sym(1 // 2)^x - 1) * (Sym(1 // 2)^x + 1)
+    @test factor(x^(2x) - 1) == (x^x - 1) * (x^x + 1)
+    @test factor(f^x + 1) == f^x + 1
+    @test factor(exp(2x) + 2exp(x) + 1) == (exp(x) + 1)^2
+end
+
 @testset "factor over a quadratic extension" begin
     s2 = sqrt(Sym(2))
     back(r, e) = iszero(expand(r - e))

@@ -175,9 +175,19 @@ factor(x::Number; gcd_method::Symbol = :auto, extension = nothing) = Sym(x)
 
 # (off for simplify's factoring candidate: C₁eˣ + C₂e²ˣ is no simpler as (C₁ + C₂eˣ)eˣ)
 const _FACTOR_EXPS = ScopedValue(true)
-# the exponent w of e as c u, c a rational number
+# the exponent w of e as c u, c a rational number: the coefficient of a product, the
+# content of a sum (2d*x + 2c is 2(d*x + c)), with the sign that makes the first term's
+# coefficient positive (so -c - d*x and c + d*x share u = c + d*x)
 function _exp_split(w::Sym)
     w.kind == MUL && isexact(w.num) && return (w.num, w / Sym(w.num))
+    if w.kind == ADD && all(isexact, w.coefs) && isexact(w.num)
+        cs = SymNumber[c for c in w.coefs]
+        iszero(w.num) || push!(cs, w.num)
+        g = SymNumber(reduce(gcd, (big(_numerator(c)) for c in cs)) // reduce(lcm, (big(_denominator(c)) for c in cs)))
+        w.coefs[1] < N0 && (g = -g)
+        _eq(Sym(g), ONE) && return (N1, w)
+        return (g, expand(w / Sym(g)))
+    end
     (N1, w)
 end
 function _factor_exp_powers(ex::Sym; gcd_method::Symbol = :auto)
@@ -190,7 +200,13 @@ function _factor_exp_powers(ex::Sym; gcd_method::Symbol = :auto)
             c, u = _exp_split(w)
             return (E, c, u)
         end
-        (b.kind == NUMBER && isexact(b.num) && _isint(b.num) && b.num > N1) || return nothing
+        if !(b.kind == NUMBER && isexact(b.num) && _isint(b.num) && b.num > N1)
+            # any other base (a symbol f, a rational number), keyed by itself: with
+            # t = b^(u/q), b^(c u) = t^(c q) for c q an integer, as (b^(u/q))^n = b^(n u/q)
+            (b.kind == NUMBER && !isexact(b.num)) && return nothing
+            c, u = _exp_split(w)
+            return (b, c, u)
+        end
         p, k = _int_root_power(BigInt(_numerator(b.num)))
         c, u = _exp_split(expand(k * w))
         (Sym(p), c, u)
