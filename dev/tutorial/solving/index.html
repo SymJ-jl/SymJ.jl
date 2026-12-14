@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solving — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=4cd049e3">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=11650d9e">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Solving — SymJ.jl">
   <meta property="og:title" content="Solving — SymJ.jl">
@@ -682,11 +682,38 @@ solve(eqn, vars; assume=(vars .∈ ℤ, vars .≧ 0))</code></pre>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">@syms C1   # or free_symbols(s[x])
-subs(s[x], C1 =&gt; 3) |&gt; float</code></pre>
+anint = subs(s[x], C1 =&gt; 3)</code></pre>
 </div>
-<pre class="md-output md-output-text"><code class="nohighlight ansi">26.0</code></pre>
+<div class="md-math md-math-display">
+\[\frac{\left(  - \sqrt{3} + 2 \right)^{3}}{2} + \frac{\left( \sqrt{3} + 2 \right)^{3}}{2}\]
 </div>
-<p>(Though, due to how this expressions is evaluated, calling <code class="md-code-inline">Int</code> or <code class="md-code-inline">unwrap_const</code> yields an error or non-integer floating point.)</p>
+</div>
+<p>That doesn&#39;t look like an integer and a call like <code class="md-code-inline">Int(anint)</code> will error. The value of <code class="md-code-inline">float</code> shows an integer, but in floating point, and calling it directly shows it isn&#39;t quite evaluating like an integer:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">float(anint), anint()</code></pre>
+</div>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">(26.0, 25.999999999999996)</code></pre>
+</div>
+<p>However, either <code class="md-code-inline">simplify</code> or <code class="md-code-inline">expand</code> will symbolically combine the square roots and return an integer:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">expand(anint), simplify(anint)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left( 26, \; 26 \right)\]
+</div>
+</div>
+<p>Finally some solutions require <code class="md-code-inline">solveset</code> to express their conditions. In this example, using <code class="md-code-inline">solve</code> will error with a message (&quot;with these facts the integer solutions are a family cut to a ray (n ≥ k) or by inequalities, which solve does not write&quot;) suggesting <code class="md-code-inline">solveset</code>:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.solveset([x^2 - 2y^2 ~ 1], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ, x ≫ 0, y ≫ 0))</code></pre>
+</div>
+<pre class="md-output md-output-text"><code class="nohighlight ansi">{((-2*sqrt(2) + 3)^n/2 + (2*sqrt(2) + 3)^n/2, -sqrt(2)*(-2*sqrt(2) + 3)^n/4 + sqrt(2)*(2*sqrt(2) + 3)^n/4) | n ∈ ℤ, n &gt;= 1}</code></pre>
+</div>
       </article>
       <footer class="md-footer">
 <p>Built with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and <a href="https://github.com/mthelm85/MaterialDocs.jl">MaterialDocs.jl</a>.</p>
@@ -720,6 +747,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=4cd049e3"></script>
+  <script src="../../assets/materialdocs.js?v=11650d9e"></script>
 </body>
 </html>
