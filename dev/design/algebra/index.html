@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Design notes: algebra — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=a5315491">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=9a088dbe">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Design notes: algebra — SymJ.jl">
   <meta property="og:title" content="Design notes: algebra — SymJ.jl">
@@ -679,6 +679,8 @@ end</code></pre>
 </li>
 <li><p><strong><code class="md-code-inline">factor_trig</code>.</strong> With the same base angles, each angle&#39;s sine and cosine are written in <code class="md-code-inline">t = tan(g/2)</code>, so the expression is a rational function in the <code class="md-code-inline">t</code>&#39;s, which <code class="md-code-inline">factor</code> factors. A factor of degree <code class="md-code-inline">2k</code> in <code class="md-code-inline">t</code> over <code class="md-code-inline">(1 + t²)^k</code> is a polynomial in <code class="md-code-inline">S</code>, <code class="md-code-inline">C</code> again (<code class="md-code-inline">1/(1 + t²) = (1 + C)/2</code>, <code class="md-code-inline">t/(1 + t²) = S/2</code>, <code class="md-code-inline">t²/(1 + t²) = (1 - C)/2</code>). Factors of odd degree in some <code class="md-code-inline">t</code> are half-angle functions; they are grouped, smallest groups first, into products of even degree (<code class="md-code-inline">(t_b - t_a)(t_a t_b + 1)</code> is <code class="md-code-inline">sin a - sin b</code> over the denominators), choosing among equal-size groups the one whose trigonometric form is smallest. Each factor is then simplified by <code class="md-code-inline">simplify_trig</code>.</p>
 </li>
+<li><p><strong><code class="md-code-inline">combine_trig</code></strong> is <code class="md-code-inline">simplify_trig</code>&#39;s linearized candidate on its own: the polynomial in <code class="md-code-inline">S</code>, <code class="md-code-inline">C</code> through <code class="md-code-inline">z = exp(i g)</code>, the terms <code class="md-code-inline">z^k</code>, <code class="md-code-inline">z^-k</code> paired into <code class="md-code-inline">cos(k·g)</code>, <code class="md-code-inline">sin(k·g)</code>. With <code class="md-code-inline">phase = true</code>, <code class="md-code-inline">A cos θ + B sin θ</code> is <code class="md-code-inline">A √(1 + r²) cos(θ - atan r)</code> for <code class="md-code-inline">r = B/A</code>, valid for any <code class="md-code-inline">A</code> when <code class="md-code-inline">r</code> is real, so the pair is combined when <code class="md-code-inline">r</code> is a real constant (the phase moved by <code class="md-code-inline">π</code> for a negative constant <code class="md-code-inline">A</code>).</p>
+</li>
 <li><p><strong><code class="md-code-inline">simplify_hyperbolic</code></strong> is the same method in another mode: <code class="md-code-inline">sinh</code>, <code class="md-code-inline">cosh</code> with <code class="md-code-inline">C² - S² = 1</code>, linearized through <code class="md-code-inline">z = exp(g)</code>. In both modes exponentials join in (<code class="md-code-inline">exp(i k g) = cos(kg) + i sin(kg)</code>, <code class="md-code-inline">exp(kg) = cosh(kg) + sinh(kg)</code>), and the exponential form, <code class="md-code-inline">z</code> substituted back, is one more candidate.</p>
 </li>
 <li><p><strong>Presentation.</strong> Results write <code class="md-code-inline">sin/cos</code> as <code class="md-code-inline">tan</code> (a negative power as <code class="md-code-inline">cot</code>, and a partial match as <code class="md-code-inline">tan·sec</code>), and a remaining negative power of a cosine or sine as a power of <code class="md-code-inline">sec</code>, <code class="md-code-inline">csc</code>, <code class="md-code-inline">sech</code> or <code class="md-code-inline">csch</code>. The size counts a negative exponent as one more node (a division, as SymPy&#39;s <code class="md-code-inline">count_ops</code> counts it), so <code class="md-code-inline">csch(x)^2</code> is smaller than <code class="md-code-inline">1/sinh(x)^2</code>.</p>
@@ -799,6 +801,6 @@ end</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=a5315491"></script>
+  <script src="../../assets/materialdocs.js?v=9a088dbe"></script>
 </body>
 </html>
