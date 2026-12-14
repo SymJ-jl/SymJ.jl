@@ -435,7 +435,23 @@ The variable `C1` when substituted yields an integer:
 
 ```@example tut
 @syms C1   # or free_symbols(s[x])
-subs(s[x], C1 => 3) |> float
+anint = subs(s[x], C1 => 3)
 ```
 
-(Though, due to how this expressions is evaluated, calling `Int` or `unwrap_const` yields an error or non-integer floating point.)
+That doesn't look like an integer and a call like `Int(anint)` will error. The value of `float` shows an integer, but in floating point, and calling it directly shows it isn't quite evaluating like an integer:
+
+```@example tut
+float(anint), anint()
+```
+
+However, either `simplify` or `expand` will symbolically combine the square roots and return an integer:
+
+```@example tut
+expand(anint), simplify(anint)
+```
+
+Finally some solutions require `solveset` to express their conditions. In this example, using `solve` will error with a message ("with these facts the integer solutions are a family cut to a ray (n ≥ k) or by inequalities, which solve does not write") suggesting `solveset`:
+
+```@example tut
+SymJ.solveset([x^2 - 2y^2 ~ 1], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ, x ≫ 0, y ≫ 0))
+```

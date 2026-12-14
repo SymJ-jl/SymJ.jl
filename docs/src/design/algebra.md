@@ -577,6 +577,19 @@ Two canonical-form additions came with it:
   `S = (z - 1/z)/2i`, `C = (z + 1/z)/2`, `z = exp(i g)`, turns products into sines and
   cosines of sums of multiples of the bases (Fu's product-to-sum rule), which gives
   multiple and sum angles. The smallest candidate is kept, `sin/cos` shown as `tan`.
+- **`factor_trig`.** With the same base angles, each angle's sine and cosine are written
+  in `t = tan(g/2)`, so the expression is a rational function in the `t`'s, which `factor`
+  factors. A factor of degree `2k` in `t` over `(1 + t²)^k` is a polynomial in `S`, `C`
+  again (`1/(1 + t²) = (1 + C)/2`, `t/(1 + t²) = S/2`, `t²/(1 + t²) = (1 - C)/2`).
+  Factors of odd degree in some `t` are half-angle functions; they are grouped, smallest
+  groups first, into products of even degree (`(t_b - t_a)(t_a t_b + 1)` is `sin a - sin b`
+  over the denominators), choosing among equal-size groups the one whose trigonometric
+  form is smallest. Each factor is then simplified by `simplify_trig`.
+- **`combine_trig`** is `simplify_trig`'s linearized candidate on its own: the polynomial
+  in `S`, `C` through `z = exp(i g)`, the terms `z^k`, `z^-k` paired into `cos(k·g)`,
+  `sin(k·g)`. With `phase = true`, `A cos θ + B sin θ` is `A √(1 + r²) cos(θ - atan r)` for
+  `r = B/A`, valid for any `A` when `r` is real, so the pair is combined when `r` is a
+  real constant (the phase moved by `π` for a negative constant `A`).
 - **`simplify_hyperbolic`** is the same method in another mode: `sinh`, `cosh` with
   `C² - S² = 1`, linearized through `z = exp(g)`. In both modes exponentials join in
   (`exp(i k g) = cos(kg) + i sin(kg)`, `exp(kg) = cosh(kg) + sinh(kg)`), and the

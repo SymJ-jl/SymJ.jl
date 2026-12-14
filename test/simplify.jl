@@ -554,3 +554,68 @@ end
     @test cancel(s2^2 - 2) == 0
     @test N(simplify(sqrt(Sym(10)) + s2 * sqrt(Sym(5)) + sqrt(Sym(15)))) ≈ 2sqrt(10) + sqrt(15)
 end
+
+@testset "factor_trig" begin
+    @syms a b c x
+    ft = SymJ.factor_trig
+    # SymPy #28214: a square, found modulo sin² + cos² = 1
+    e = sin(a)^2 + sin(b)^2 * cos(a)^2 - (sin(a) * cos(c) + sin(b) * sin(c) * cos(a))^2
+    r = ft(e)
+    @test r == (cos(a) * cos(c) * sin(b) - sin(a) * sin(c))^2
+    @test simplify(e - r) == 0
+    @test simplify(sqrt(r); assume = (a ∈ ℝ, b ∈ ℝ, c ∈ ℝ)) == abs(cos(a) * cos(c) * sin(b) - sin(a) * sin(c))
+    @test ft(1 - cos(a)^4) == (cos(a)^2 + 1) * sin(a)^2
+    @test ft(x * sin(a)^2 - x) == -cos(a)^2 * x
+    @test ft(sin(2a) + sin(a)) == (2cos(a) + 1) * sin(a)
+    @test ft(cos(a)^2 - 2cos(a) * cos(b) + cos(b)^2) == (cos(a) - cos(b))^2
+    @test ft(1 / (sin(a)^2 - 1)) == -1 / cos(a)^2
+    # products of two factors, whose half-angle factors pair up
+    for f in (sin(a)^2 - sin(b)^2, sin(a)^2 - cos(b)^2, sin(a)^4 - cos(a)^4, tan(a)^2 - 1)
+        r = ft(f)
+        @test r.kind == SymJ.MUL
+        @test simplify(f - r) == 0
+    end
+    # nothing to factor, or no trigonometric functions: as factor gives it
+    @test ft(sin(a) + cos(a)) == sin(a) + cos(a)
+    @test ft(sin(a)) == sin(a)
+    @test ft(x^2 - 1) == factor(x^2 - 1)
+    @test ft(Sym(3)) == 3
+    @test ft(sin(a)^2 + cos(a)^2 - 1) == 0
+    # expanded products, reduced by cos² = 1 - sin², factored back
+    for (f, g) in ((sin(a) + 2cos(b), cos(a) - sin(b) + 1), (2sin(a) - cos(a), sin(a) + cos(c) - 2),
+                   (cos(b) - 1, sin(a) * cos(b) + 2))
+        p = expand(subs(expand(f * g), cos(a)^2 => 1 - sin(a)^2, cos(b)^2 => 1 - sin(b)^2, cos(c)^2 => 1 - sin(c)^2))
+        r = ft(p)
+        @test r.kind == SymJ.MUL
+        @test simplify(p - r) == 0
+    end
+end
+
+@testset "combine_trig" begin
+    @syms x y a b
+    ct = SymJ.combine_trig
+    # products and powers into multiple and sum angles (the inverse of expand_trig)
+    @test ct(2sin(x) * cos(x)) == sin(2x)
+    @test ct(cos(x)^2) == cos(2x) / 2 + 1 // 2
+    @test ct(sin(x) * cos(y)) == sin(x + y) / 2 + sin(x - y) / 2
+    @test ct(sin(x)^3) == 3sin(x) / 4 - sin(3x) / 4
+    @test ct(sin(x)^2 * cos(x)^2) == 1 // 8 - cos(4x) / 8
+    @test ct(tan(x) * cos(x)^2) == sin(2x) / 2
+    @test ct(sin(x) * cos(x) + 1 / y) == sin(2x) / 2 + 1 / y
+    @test ct(exp(x) * sin(x) * cos(x)) == exp(x) * sin(2x) / 2
+    @test ct(x^2 + 1) == x^2 + 1
+    @test simplify(ct(sin(x) / (1 + cos(x)^2)) - sin(x) / (1 + cos(x)^2)) == 0
+    @test ct(SymJ.expand_trig(sin(3x) + cos(2x + y))) == sin(3x) + cos(2x + y)
+    # phase = true: a cosine and a sine of one angle as one cosine, when their ratio is a
+    # real constant
+    @test ct(sin(x) + cos(x); phase = true) == sqrt(Sym(2)) * cos(x - PI / 4)
+    @test ct(a * sin(x) + a * cos(x); phase = true) == sqrt(Sym(2)) * a * cos(x - PI / 4)
+    @test ct(sin(x) - cos(x); phase = true) == sqrt(Sym(2)) * cos(x - 3PI / 4)
+    @test ct(sqrt(Sym(3)) * cos(x) + sin(x); phase = true) == 2cos(x - PI / 6)
+    @test ct(3cos(2x) + 4sin(2x); phase = true) == 5cos(2x - atan(Sym(4) / 3))
+    @test ct(sin(x) * cos(x) + cos(x)^2; phase = true) == sqrt(Sym(2)) * cos(2x - PI / 4) / 2 + 1 // 2
+    @test ct(2cos(x) + 2sin(x) + sin(y); phase = true) == sin(y) + 2sqrt(Sym(2)) * cos(x - PI / 4)
+    @test ct(a * sin(x) + b * cos(x); phase = true) == a * sin(x) + b * cos(x)   # ratio not a constant
+    @test ct(sin(x) + cos(y); phase = true) == sin(x) + cos(y)                   # two angles
+    @test ct(sin(x) + cos(x)) == sin(x) + cos(x)                                 # phase off
+end
