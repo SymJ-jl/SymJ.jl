@@ -590,3 +590,32 @@ end
         @test simplify(p - r) == 0
     end
 end
+
+@testset "combine_trig" begin
+    @syms x y a b
+    ct = SymJ.combine_trig
+    # products and powers into multiple and sum angles (the inverse of expand_trig)
+    @test ct(2sin(x) * cos(x)) == sin(2x)
+    @test ct(cos(x)^2) == cos(2x) / 2 + 1 // 2
+    @test ct(sin(x) * cos(y)) == sin(x + y) / 2 + sin(x - y) / 2
+    @test ct(sin(x)^3) == 3sin(x) / 4 - sin(3x) / 4
+    @test ct(sin(x)^2 * cos(x)^2) == 1 // 8 - cos(4x) / 8
+    @test ct(tan(x) * cos(x)^2) == sin(2x) / 2
+    @test ct(sin(x) * cos(x) + 1 / y) == sin(2x) / 2 + 1 / y
+    @test ct(exp(x) * sin(x) * cos(x)) == exp(x) * sin(2x) / 2
+    @test ct(x^2 + 1) == x^2 + 1
+    @test simplify(ct(sin(x) / (1 + cos(x)^2)) - sin(x) / (1 + cos(x)^2)) == 0
+    @test ct(SymJ.expand_trig(sin(3x) + cos(2x + y))) == sin(3x) + cos(2x + y)
+    # phase = true: a cosine and a sine of one angle as one cosine, when their ratio is a
+    # real constant
+    @test ct(sin(x) + cos(x); phase = true) == sqrt(Sym(2)) * cos(x - PI / 4)
+    @test ct(a * sin(x) + a * cos(x); phase = true) == sqrt(Sym(2)) * a * cos(x - PI / 4)
+    @test ct(sin(x) - cos(x); phase = true) == sqrt(Sym(2)) * cos(x - 3PI / 4)
+    @test ct(sqrt(Sym(3)) * cos(x) + sin(x); phase = true) == 2cos(x - PI / 6)
+    @test ct(3cos(2x) + 4sin(2x); phase = true) == 5cos(2x - atan(Sym(4) / 3))
+    @test ct(sin(x) * cos(x) + cos(x)^2; phase = true) == sqrt(Sym(2)) * cos(2x - PI / 4) / 2 + 1 // 2
+    @test ct(2cos(x) + 2sin(x) + sin(y); phase = true) == sin(y) + 2sqrt(Sym(2)) * cos(x - PI / 4)
+    @test ct(a * sin(x) + b * cos(x); phase = true) == a * sin(x) + b * cos(x)   # ratio not a constant
+    @test ct(sin(x) + cos(y); phase = true) == sin(x) + cos(y)                   # two angles
+    @test ct(sin(x) + cos(x)) == sin(x) + cos(x)                                 # phase off
+end
