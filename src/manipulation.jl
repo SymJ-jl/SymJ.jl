@@ -967,6 +967,68 @@ function _expand_generic(ex::Sym)::Sym
 end
 expand(x::Number) = Sym(x)
 
+"""
+    SymJ.expand_numer(ex)
+
+`ex` expanded in its numerators only: products and positive integer powers are
+distributed over sums as [`expand`](@ref) does, and each term of the result is kept over
+the denominators as they are written (negative powers of sums are not multiplied out).
+This is Mathematica's `Expand` and SymPy's `expand_numer`; `expand` also multiplies out
+the denominators. A time limit set by [`SymJ.with_time_limit`](@ref) is checked as in
+`expand`. Not exported.
+
+```julia
+@syms x a
+SymJ.expand_numer((1 + x)^2 / (a + x)^2)   # 1/(a + x)^2 + 2*x/(a + x)^2 + x^2/(a + x)^2
+expand((1 + x)^2 / (a + x)^2)              # 1/(a^2 + 2*a*x + x^2) + … (denominators expanded)
+SymJ.expand_numer((1/x + 1) / (a + x))     # 1/(a + x) + 1/(x*(a + x))
+```
+"""
+expand_numer(ex) = _expand_numer(Sym(ex))
+expand_numer(x::Number) = Sym(x)
+# each kept denominator (a negative power of a sum) hidden behind a fresh symbol, the rest
+# expanded by expand, the denominators put back as they were
+function _expand_numer(ex::Sym)::Sym
+    reps = Dict{Sym,Sym}()
+    used = Ref(ex)
+    function hide(node)
+        get!(reps, node) do
+            k = 1
+            while has(used[], Sym(Symbol("_den", k)))
+                k += 1
+            end
+            w = Sym(Symbol("_den", k))
+            used[] += w
+            w
+        end
+    end
+    h = _numer_hide(ex, hide)
+    isempty(reps) && return expand(ex)
+    subs(expand(h), (w => node for (node, w) in reps)...)
+end
+# b^p a denominator that expand_numer leaves as it is: a negative power of a sum
+_numer_kept(b::Sym, p::Sym) = b.kind == ADD && p.kind == NUMBER && p.num < N0
+function _numer_hide(t::Sym, hide)
+    k = t.kind
+    if k == POW
+        b, p = t.args
+        _numer_kept(b, p) && return hide(t)
+        return pow(_numer_hide(b, hide), _numer_hide(p, hide))
+    elseif k == MUL
+        r = Sym(t.num)
+        for (b, p) in zip(t.args, t.exps)
+            r *= _numer_kept(b, p) ? hide(_mkpow(b, p)) : _numer_hide(b, hide)^_numer_hide(p, hide)
+        end
+        return r
+    elseif k == ADD
+        return _add_many(Iterators.flatten(((Sym(t.num),),
+            (_scale(_numer_hide(t.args[i], hide), t.coefs[i]) for i in eachindex(t.args)))))
+    elseif k == FN
+        return apply_function(t.name, Sym[_numer_hide(a, hide) for a in t.args])
+    end
+    t
+end
+
 function _expand_mul(a::Sym, b::Sym)
     (a.kind == ADD || b.kind == ADD) || return mul(a, b)
     ta, ca = _termlist(a)

@@ -60,7 +60,7 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 | Gamma and combinatorial | `gammasimp`, `combsimp` | — | ✅ `SymJ.simplify_gamma` (also inside `simplify`): integer shifts combined, ratios as binomials, reflection and duplication formulas |
 | Radicals | `radsimp`, `sqrtdenest` | — | ✅ `SymJ.radsimp` (denominators free of radicals and `im`, any root order), `SymJ.simplify_radicals` (square roots of `a + b√c` and of sums of several surds denested) |
 | Rational functions | `cancel`, `together`, `apart`, `ratsimp` | `normal`, `ratnormal`, `partfrac`, `propfrac` | ✅ `cancel`, `apart`, `SymJ.numer_denom`. `cancel` is `together` followed by cancelling: one fraction in lowest terms, the denominator multiplied out (1/x + 1/(x(x − 1)) is 1/(x − 1)). `SymJ.together` is SymPy's form: the lcm of the denominators kept factored, nothing cancelled, the numerator expanded |
-| Expansion | `expand`, `expand_trig`, `expand_log` | `expand`, `texpand`, `lnexpand` | ✅ `expand` (fast, multinomial); `SymJ.expand_trig` (sums and integer multiples, trigonometric and hyperbolic), `SymJ.expand_log` (under assumptions, or `force = true`) |
+| Expansion | `expand`, `expand_trig`, `expand_log` | `expand`, `texpand`, `lnexpand` | ✅ `expand` (fast, multinomial); `SymJ.expand_numer` (numerators only, each term over the denominators as written: Mathematica's `Expand`, SymPy's `expand_numer`; for SymJOSR's RUBI rules); `SymJ.expand_trig` (sums and integer multiples, trigonometric and hyperbolic), `SymJ.expand_log` (under assumptions, or `force = true`) |
 
 ## Polynomials
 

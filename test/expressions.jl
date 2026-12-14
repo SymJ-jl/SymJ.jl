@@ -328,6 +328,32 @@ end
     @test expand(sin((x + 1)^2)) == sin(x^2 + 2x + 1)
 end
 
+@testset "expand_numer" begin
+    @syms a b
+    en = SymJ.expand_numer
+    # each term of the expanded numerator over the denominator as written (Mathematica's
+    # Expand); expand multiplies the denominators out too
+    @test en((1 + x)^2 / (a + x)^2) == 1 / (a + x)^2 + 2x / (a + x)^2 + x^2 / (a + x)^2
+    @test en((1 + exp(x)) * exp(x) / (exp(x) - 1)^4) == exp(x) / (exp(x) - 1)^4 + exp(2x) / (exp(x) - 1)^4
+    @test en(8 * exp((1 + 3im) * x) * (1 + exp(2im * x)) / (exp(2im * x) - 1)^4) ==
+          8exp(expand((1 + 3im) * x)) / (exp(2im * x) - 1)^4 + 8exp(expand((1 + 5im) * x)) / (exp(2im * x) - 1)^4
+    @test en((1 / x + 1) / (a + x)) == 1 / (a + x) + 1 / (x * (a + x))
+    @test en((x + 1)^2 / ((a + x) * (b + x)^2)) ==
+          x^2 / ((a + x) * (b + x)^2) + 2x / ((a + x) * (b + x)^2) + 1 / ((a + x) * (b + x)^2)
+    @test en((x + 1) * (x - 1) / sqrt(a + x)) == x^2 / sqrt(a + x) - 1 / sqrt(a + x)
+    @test en((x + 1)^2 / (a + x) + (x - 1) / (b + x)^2) ==
+          x^2 / (a + x) + 2x / (a + x) + 1 / (a + x) + x / (b + x)^2 - 1 / (b + x)^2
+    @test en(sin((x + 1)^2 / (a + x))) == sin(x^2 / (a + x) + 2x / (a + x) + 1 / (a + x))
+    # without denominators of sums: expand
+    @test en((x + 1)^2) == expand((x + 1)^2)
+    @test en((1 + x)^3 / x^2) == expand((1 + x)^3 / x^2)
+    @test en(Sym(3)) == 3
+    @test en(3) == 3
+    @test simplify(en((1 + x)^2 / (a + x)^2) - (1 + x)^2 / (a + x)^2) == 0
+    # the time limit, as in expand
+    @test_throws SymJ.TimeLimitExceeded SymJ.with_time_limit(() -> en((x + y + z + a + b + 1)^60 / (x + 1)), 0.01)
+end
+
 @testset "nsimplify" begin
     NS = SymJ.nsimplify
     @test NS(0.75) == Sym(3 // 4)
