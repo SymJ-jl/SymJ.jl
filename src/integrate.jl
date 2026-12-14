@@ -76,6 +76,15 @@ const _BUILTIN_INTEGRATOR = Integrator(; name = :symj, priority = typemin(Int),
         r
     end)
 
+# the registered integrator of that name, or nothing (SymJIntegrate combines the
+# backends' own)
+function registered_integrator(name::Symbol)
+    lock(_INTEGRATORS_LOCK) do
+        i = findfirst(I -> I.name === name, _INTEGRATORS)
+        i === nothing ? nothing : _INTEGRATORS[i]
+    end
+end
+
 function _integrator()
     lock(_INTEGRATORS_LOCK) do
         isempty(_INTEGRATORS) ? _BUILTIN_INTEGRATOR : argmax(I -> I.priority, _INTEGRATORS)
