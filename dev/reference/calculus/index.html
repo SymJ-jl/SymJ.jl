@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculus — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=ac013e79">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=63f74654">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Calculus — SymJ.jl">
   <meta property="og:title" content="Calculus — SymJ.jl">
@@ -80,7 +80,7 @@
 <div class="md-docstring" id="SymJ.limit-Tuple{Any, Pair}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.limit</code> — <span class="md-docstring-sig">Tuple{Any, Pair}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/limit.jl#L97-L124" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/limit.jl#L97-L124" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -103,7 +103,7 @@ limit(x^a, x =&gt; Inf; assume = @assume(a &gt; 1))   # Inf</code></pre>
 <div class="md-docstring" id="SymJ.subs-Tuple{SymJ.Cases, Vararg{Pair}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.subs</code> — <span class="md-docstring-sig">Tuple{SymJ.Cases, Vararg{Pair}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/limit.jl#L493-L499" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/limit.jl#L493-L499" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -116,7 +116,7 @@ limit(x^a, x =&gt; Inf; assume = @assume(a &gt; 1))   # Inf</code></pre>
 <div class="md-docstring" id="Base.diff">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.diff</code> — <span class="md-docstring-sig">Union{Tuple{Sym, Sym}, Tuple{Sym, Sym, Integer}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/calculus.jl#L1-L26" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/calculus.jl#L1-L26" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -139,7 +139,7 @@ diff(sin(x * y), x, y)       # -x*y*sin(x*y) + cos(x*y)</code></pre>
 <div class="md-docstring" id="SymJ.Integral-Tuple{Any, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Integral</code> — <span class="md-docstring-sig">Tuple{Any, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/calculus.jl#L193-L208" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/calculus.jl#L193-L208" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -147,7 +147,7 @@ diff(sin(x * y), x, y)       # -x*y*sin(x*y) + cos(x*y)</code></pre>
 <pre><code class="language-julia">SymJ.Integral(f, x)
 SymJ.Integral(f, (x, a, b), more...)</code></pre>
 </div>
-<p>An unevaluated integral: <code class="md-code-inline">∫ f dx</code>, or <code class="md-code-inline">∫ₐᵇ f dx</code> (with more ranges, the integral of the integral, the first range innermost). Nothing is integrated; the integral is an expression like any other. Its numeric value is found by quadrature when the limits are numbers (<code class="md-code-inline">N</code>, <code class="md-code-inline">float</code>, <code class="md-code-inline">SymJ.evalf</code>, calling it), and <code class="md-code-inline">integrate(ex)</code> (RischIntegrate loaded) carries out the integrals in <code class="md-code-inline">ex</code>. Not exported.</p>
+<p>An unevaluated integral: <code class="md-code-inline">∫ f dx</code>, or <code class="md-code-inline">∫ₐᵇ f dx</code> (with more ranges, the integral of the integral, the first range innermost). Nothing is integrated; the integral is an expression like any other. Its numeric value is found by quadrature when the limits are numbers (<code class="md-code-inline">N</code>, <code class="md-code-inline">float</code>, <code class="md-code-inline">SymJ.evalf</code>, calling it), and <code class="md-code-inline">integrate(ex)</code> carries out the integrals in <code class="md-code-inline">ex</code>. Not exported.</p>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">I = SymJ.Integral(exp(-x^2), (x, 0, Inf))
@@ -159,7 +159,7 @@ integrate(I)    # sqrt(π)/2</code></pre>
 <div class="md-docstring" id="SymJ.curl-Tuple{Union{Tuple, AbstractArray}, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.curl</code> — <span class="md-docstring-sig">Tuple{Union{Tuple, AbstractArray}, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/calculus.jl#L146-L159" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/calculus.jl#L146-L159" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -178,7 +178,7 @@ SymJ.curl([-y, x, 0], [x, y, z])        # [0, 0, 2]</code></pre>
 <div class="md-docstring" id="SymJ.divergence-Tuple{Union{Tuple, AbstractArray}, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.divergence</code> — <span class="md-docstring-sig">Tuple{Union{Tuple, AbstractArray}, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/calculus.jl#L125-L137" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/calculus.jl#L125-L137" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -197,7 +197,7 @@ SymJ.divergence([x^2, x * y, y * z], [x, y, z])      # 3x + y</code></pre>
 <div class="md-docstring" id="SymJ.gradient-Tuple{Any, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.gradient</code> — <span class="md-docstring-sig">Tuple{Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/calculus.jl#L57-L69" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/calculus.jl#L57-L69" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -216,7 +216,7 @@ SymJ.gradient(x^2 * y + sin(y), [x, y])      # [2x*y, x^2 + cos(y)]</code></pre>
 <div class="md-docstring" id="SymJ.hessian-Tuple{Any, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.hessian</code> — <span class="md-docstring-sig">Tuple{Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/calculus.jl#L97-L111" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/calculus.jl#L97-L111" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -235,7 +235,7 @@ SymJ.hessian(x^3 + x * y^2, [x, y])      # [6x 2y; 2y 2x]</code></pre>
 <div class="md-docstring" id="SymJ.jacobian-Tuple{Union{Tuple, AbstractArray}, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.jacobian</code> — <span class="md-docstring-sig">Tuple{Union{Tuple, AbstractArray}, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/calculus.jl#L76-L89" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/calculus.jl#L76-L89" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -254,7 +254,7 @@ SymJ.jacobian([r * cos(θ), r * sin(θ)], [r, θ])   # [cos(θ) -r*sin(θ); sin(
 <div class="md-docstring" id="SymJ.laplacian-Tuple{Any, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.laplacian</code> — <span class="md-docstring-sig">Tuple{Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/calculus.jl#L170-L183" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/calculus.jl#L170-L183" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -274,7 +274,7 @@ SymJ.laplacian(log(x^2 + y^2), [x, y])     # 0 after simplify</code></pre>
 <div class="md-docstring" id="SymJ.SymSeries">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.SymSeries</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/series.jl#L850-L859" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/series.jl#L850-L859" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -287,7 +287,7 @@ SymJ.laplacian(log(x^2 + y^2), [x, y])     # 0 after simplify</code></pre>
 <div class="md-docstring" id="SymJ.residue">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.residue</code> — <span class="md-docstring-sig">Union{Tuple{Any, Sym}, Tuple{Any, Sym, Any}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/series.jl#L1255-L1270" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/series.jl#L1255-L1270" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -307,7 +307,7 @@ SymJ.residue(1 / (x^2 + 1), x, im)                    # -im/2</code></pre>
 <div class="md-docstring" id="SymJ.series">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.series</code> — <span class="md-docstring-sig">Union{Tuple{Any, Sym}, Tuple{Any, Sym, Any}, Tuple{Any, Sym, Any, Real}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/series.jl#L871-L920" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/series.jl#L871-L920" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -334,10 +334,93 @@ series(1 / (1 + x^π), x, 0, 7) # 1 - x^π + x^(2π) + O(x^7)</code></pre>
 <p>An expression with no series at the point (an essential singularity such as <code class="md-code-inline">exp(1/x)</code> at 0, or a function without a derivative rule) gives an <code class="md-code-inline">ArgumentError</code>, as does a reciprocal of a sum with such factors, as <code class="md-code-inline">1/(1 + exp(x))</code> at <code class="md-code-inline">Inf</code>.</p>
 </div>
 </div>
+<div class="md-docstring" id="SymJ.Integrator">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.Integrator</code></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/integrate.jl#L9-L38" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.Integrator(; name, antiderivative, priority = 0, ...)</code></pre>
+</div>
+<p>A backend for <a href="../../reference/calculus/#SymJ.integrate-Tuple"><code class="md-code-inline">integrate</code></a>, registered with <a href="../../reference/calculus/#SymJ.register_integrator!-Tuple{SymJ.Integrator}"><code class="md-code-inline">SymJ.register_integrator!</code></a>; <code class="md-code-inline">integrate</code> uses the registered one with the highest <code class="md-code-inline">priority</code>, or SymJ&#39;s own rules when none is. Its fields:</p>
+<ul class="md-list-tight">
+<li><p><code class="md-code-inline">antiderivative(f, x; kw...)</code>: an antiderivative of the plain integrand <code class="md-code-inline">f</code> (pieces, <code class="md-code-inline">abs</code> and the like already taken apart), or an exception thrown. <code class="md-code-inline">kw</code> are <code class="md-code-inline">integrate</code>&#39;s keywords that it does not take itself, with <code class="md-code-inline">domain</code> (<code class="md-code-inline">:real</code> or <code class="md-code-inline">:complex</code>) and, for an integrator that <code class="md-code-inline">takes_sign</code>, <code class="md-code-inline">sign</code>, the sign oracle.</p>
+</li>
+<li><p><code class="md-code-inline">enter(run, kw)</code>: called with <code class="md-code-inline">integrate</code>&#39;s keywords (a <code class="md-code-inline">NamedTuple</code>); takes the integrator&#39;s own (its options), and calls <code class="md-code-inline">run(rest)</code> in their scope. <code class="md-code-inline">kw</code> may give <code class="md-code-inline">domain</code>; with none, <code class="md-code-inline">:real</code>.</p>
+</li>
+<li><p><code class="md-code-inline">scope(run, kind)</code>: calls <code class="md-code-inline">run()</code>, in a scope for antiderivatives of <code class="md-code-inline">kind</code>: <code class="md-code-inline">:definite</code> (the ends&#39; limits and the checks for jumps want real, continuous ones) or <code class="md-code-inline">:dsolve</code> (<code class="md-code-inline">dsolve</code>&#39;s integrals).</p>
+</li>
+<li><p><code class="md-code-inline">unwrap(r)</code>: an answer as an expression, where it has one (<code class="md-code-inline">r</code> else).</p>
+</li>
+<li><p><code class="md-code-inline">not_elementary(err)</code>: does the exception prove there is no elementary antiderivative? A definite integral is then kept unevaluated, or valued by differentiation under the integral sign.</p>
+</li>
+<li><p><code class="md-code-inline">takes_sign</code>: whether <code class="md-code-inline">antiderivative</code> takes a sign oracle (<code class="md-code-inline">sign = p -&gt; 1, -1 or nothing</code>) for the signs of parameter expressions; answers are then by cases on the signs the assumptions leave open. <code class="md-code-inline">record_sign()</code>: whether a question asked now is recorded for those cases.</p>
+</li>
+<li><p><code class="md-code-inline">continuous_abs</code>: whether its antiderivatives of <code class="md-code-inline">|z|</code> for complex <code class="md-code-inline">z</code> are continuous across the zeros (then <code class="md-code-inline">abs</code> of such <code class="md-code-inline">z</code> is integrated by refining it).</p>
+</li>
+<li><p><code class="md-code-inline">symbolic_on(F, x, lo, hi)</code>: for an answer <code class="md-code-inline">F</code> known only numerically, an expression valid on <code class="md-code-inline">(lo, hi)</code>, or <code class="md-code-inline">nothing</code>.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="md-docstring" id="SymJ.integrate-Tuple">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.integrate</code> — <span class="md-docstring-sig">Tuple</span></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/integrate.jl#L98-L132" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">integrate(f, x; domain = :real, assume, kw...)
+integrate(f, (x, a, b), more...; assume, principal_value = false, drop_removable_singularities = false, kw...)
+integrate(f)</code></pre>
+</div>
+<p>The antiderivative of <code class="md-code-inline">f</code> in <code class="md-code-inline">x</code>, or its definite integral over <code class="md-code-inline">(a, b)</code> (several ranges: an iterated integral, the first innermost); <code class="md-code-inline">integrate(f)</code> carries out the unevaluated integrals (<code class="md-code-inline">SymJ.Integral</code>) in <code class="md-code-inline">f</code>.</p>
+<p>The antiderivatives come from an integration package when one is loaded: SymJIntegrate (RischIntegrate and SymJOSR), or SymJOSR alone. Without one, SymJ&#39;s own rules integrate polynomials and <code class="md-code-inline">exp</code>, <code class="md-code-inline">sin</code>, <code class="md-code-inline">cos</code>, <code class="md-code-inline">sinh</code>, <code class="md-code-inline">cosh</code> and powers of a linear argument. Keywords other than those here are the package&#39;s (see its <code class="md-code-inline">integrate</code>).</p>
+<p><code class="md-code-inline">domain</code> is <code class="md-code-inline">:real</code> (the default), <code class="md-code-inline">:complex</code> or <code class="md-code-inline">:auto</code>:</p>
+<ul class="md-list-tight">
+<li><p><code class="md-code-inline">domain = :real</code>: integration over the reals: <code class="md-code-inline">x</code> and the parameters are taken real, logarithms of expressions of either sign are <code class="md-code-inline">log|u|</code>, and, with an integrator that takes a sign oracle, an answer whose form depends on the sign of a parameter expression is returned by cases (a <code class="md-code-inline">SymJ.Cases</code>), as the assumptions given with <code class="md-code-inline">assume</code> (or an <code class="md-code-inline">@assuming</code> block) allow. <code class="md-code-inline">abs</code>, <code class="md-code-inline">sign</code>, <code class="md-code-inline">max</code>, <code class="md-code-inline">min</code> and piecewise functions are integrated piece by piece.</p>
+</li>
+<li><p><code class="md-code-inline">domain = :complex</code>: a local antiderivative in a complex variable <code class="md-code-inline">x</code> (<code class="md-code-inline">F′ = f</code> holomorphically): <code class="md-code-inline">log(x)</code> for <code class="md-code-inline">1/x</code>, one formula for every sign of the parameters. Indefinite integrals only.</p>
+</li>
+<li><p><code class="md-code-inline">domain = :auto</code>: <code class="md-code-inline">:complex</code> for an indefinite integral whose integrand is holomorphic in <code class="md-code-inline">x</code> (no <code class="md-code-inline">abs</code>, <code class="md-code-inline">sign</code>, <code class="md-code-inline">conj</code>, <code class="md-code-inline">real</code>, <code class="md-code-inline">imag</code>, <code class="md-code-inline">max</code>, <code class="md-code-inline">min</code>, <code class="md-code-inline">floor</code>, <code class="md-code-inline">ceil</code> or piecewise functions), <code class="md-code-inline">:real</code> otherwise.</p>
+</li>
+</ul>
+<p>A definite integral is split at the integrand&#39;s singular points inside the interval, with one-sided limits there and at ±∞, by cases on parameters where the assumptions leave them open; <code class="md-code-inline">principal_value = true</code> takes Cauchy principal values at the singular points and at ±∞. <code class="md-code-inline">drop_removable_singularities = true</code> merges a case <code class="md-code-inline">p = q</code> into the general formula when its value is the formula&#39;s limit there.</p>
+</div>
+</div>
+<div class="md-docstring" id="SymJ.register_integrator!-Tuple{SymJ.Integrator}">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.register_integrator!</code> — <span class="md-docstring-sig">Tuple{SymJ.Integrator}</span></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/integrate.jl#L56-L61" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.register_integrator!(I::SymJ.Integrator)</code></pre>
+</div>
+<p>Register <code class="md-code-inline">I</code> as a backend for <code class="md-code-inline">integrate</code> (replacing one of the same name). Call it from the package&#39;s <code class="md-code-inline">__init__</code>.</p>
+</div>
+</div>
+<div class="md-docstring" id="SymJ.registered_integrator-Tuple{Symbol}">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.registered_integrator</code> — <span class="md-docstring-sig">Tuple{Symbol}</span></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/integrate.jl#L79-L84" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.registered_integrator(name::Symbol)</code></pre>
+</div>
+<p>The registered <a href="../../reference/calculus/#SymJ.Integrator"><code class="md-code-inline">SymJ.Integrator</code></a> called <code class="md-code-inline">name</code>, or <code class="md-code-inline">nothing</code>. SymJIntegrate uses it to reach the integrators of the packages it combines (<code class="md-code-inline">:rischintegrate</code>).</p>
+</div>
+</div>
 <div class="md-docstring" id="SymJ.inverse_laplace_transform-Tuple{Any, Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.inverse_laplace_transform</code> — <span class="md-docstring-sig">Tuple{Any, Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/laplace.jl#L282-L298" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/laplace.jl#L282-L298" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -356,7 +439,7 @@ SymJ.inverse_laplace_transform(exp(-2s) / s^2, s, t)         # (t - 2)*heaviside
 <div class="md-docstring" id="SymJ.laplace_transform-Tuple{Any, Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.laplace_transform</code> — <span class="md-docstring-sig">Tuple{Any, Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/1c35fe097396afc7c7f2025686c2de1f04ba8bc9/src/laplace.jl#L14-L31" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/84c48b6b3e242f3a64eb12be1878339fa3286f10/src/laplace.jl#L14-L31" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -390,6 +473,6 @@ SymJ.laplace_transform(SymJ.heaviside(t - 1), t, s)   # exp(-s)/s</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=ac013e79"></script>
+  <script src="../../assets/materialdocs.js?v=63f74654"></script>
 </body>
 </html>
