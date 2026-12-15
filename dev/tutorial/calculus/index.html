@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculus — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=94d44ebc">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=727c0837">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Calculus — SymJ.jl">
   <meta property="og:title" content="Calculus — SymJ.jl">
@@ -319,7 +319,7 @@ subs.(out, u(x) =&gt; y)</code></pre>
 </div>
 </div>
 <h2 id="Integrals" class="md-heading">Integrals<a href="#Integrals" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>Antiderivatives come from <code class="md-code-inline">integrate</code>, from SymJIntegrate, a package that uses both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi&#39;s rules).</p>
+<p>SymJ exports <code class="md-code-inline">integrate</code> to perform both indefinite and definite integrals, but without any additional packages, <code class="md-code-inline">integrate</code> only knows a handful of integration rules.  Many more antiderivatives are returned by SymJIntegrate, a package that uses both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR, which implements the rules of <a href="https://rulebasedintegration.org/">Rubi</a>). By loading SymJIntegrate, the base <code class="md-code-inline">integrate</code> functionality is extended silently. We assume that has happened in the following.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -1118,6 +1118,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=94d44ebc"></script>
+  <script src="../../assets/materialdocs.js?v=727c0837"></script>
 </body>
 </html>
