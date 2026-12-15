@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculus — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=727c0837">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=9d1892a5">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Calculus — SymJ.jl">
   <meta property="og:title" content="Calculus — SymJ.jl">
@@ -391,7 +391,7 @@ subs.(out, u(x) =&gt; y)</code></pre>
 <pre><code class="language-julia">integrate(x * log(x), x), integrate(1 / (x * log(x)), x)</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[\left( \frac{\log\left( x \right) \cdot x^{2}}{2} - \frac{x^{2}}{4}, \; \log\left( \log\left( x \right) \right) \right)\]
+\[\left( \frac{\log\left( x \right) \cdot x^{2}}{2} - \frac{x^{2}}{4}, \; \log\left( \left|\log\left( x \right)\right| \right) \right)\]
 </div>
 </div>
 <p>Piecewise functions, <code class="md-code-inline">heaviside</code>, <code class="md-code-inline">abs</code> and <code class="md-code-inline">sign</code> are integrated interval by interval, the antiderivative made continuous; a <code class="md-code-inline">dirac</code> picks out a value:</p>
@@ -1118,6 +1118,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=727c0837"></script>
+  <script src="../../assets/materialdocs.js?v=9d1892a5"></script>
 </body>
 </html>
