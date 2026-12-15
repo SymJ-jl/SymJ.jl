@@ -441,10 +441,18 @@ RischIntegrate are written this way, for several symbolic systems.
 
 Julia compiles code the first time it runs, so the first limit or integral would pay
 for compiling those packages' code for SymJ's types: about 3 s for the first limit and
-4 s for the first integral. SymJ has package extensions for GruntzLimit and
-RischIntegrate that run a precompilation workload of limits and integrals on SymJ
-expressions when those packages are installed. The compiled code then ships with the
-extension, and the first limit takes about 1 ms.
+4 s for the first integral. GruntzLimit is a dependency, and SymJ's own precompilation
+workload runs limits, so the compiled code ships with SymJ and the first limit takes
+about 1 ms. SymJIntegrate, SymJOSR and RischIntegrate run workloads of integrals on SymJ
+expressions in their own precompilation.
+
+`integrate` takes its antiderivatives from the registered integrator with the highest
+priority (`SymJ.Integrator`, `SymJ.register_integrator!`): SymJIntegrate's (10), which
+tries RischIntegrate and SymJOSR, else SymJOSR's (2) or the RischIntegrate extension's
+(1) when only that package is loaded, else SymJ's own rules for polynomials and `exp`,
+`sin`, `cos`, `sinh`, `cosh` and powers of a linear argument. The rest is SymJ's for any
+of them: integration over ℝ (`log|u|`, pieces, cases on the signs of parameters),
+unevaluated integrals, and definite integrals.
 
 A package loaded after SymJ that adds methods to Base functions SymJ calls on abstract
 types (`/(::Real, ::Float64)`, `hash(::Rational)`, `min(::Real, ::Real)`), as ForwardDiff

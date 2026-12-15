@@ -174,8 +174,15 @@ subs.(out, u(x) => y)
 
 ## Integrals
 
-Antiderivatives come from `integrate`, from SymJIntegrate, a package
-that uses both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi's rules).
+SymJ exports `integrate` to perform both indefinite and definite
+integrals, but without any additional packages, `integrate` only knows
+a handful of integration rules.  Many more antiderivatives are
+returned by SymJIntegrate, a package that uses both an implementation
+of the Risch algorithm (from RischIntegrate) and a rules-based
+approach (SymJOSR, which implements the rules of
+[Rubi](https://rulebasedintegration.org/)). By loading
+SymJIntegrate, the base `integrate` functionality is extended
+silently. We assume that has happened in the following.
 
 ```@example tut
 integrate(x^2 * exp(x), x)
