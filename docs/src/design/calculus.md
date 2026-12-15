@@ -17,12 +17,12 @@
 - **`heaviside(x, h0 = 1/2)`**, **`dirac(x, k = 0)`**: `diff(heaviside) = dirac`,
   `diff(sign(x)) = 2 dirac(x)`. `piecewise(ex)` writes `heaviside`, `sign`, `abs`,
   `max`, `min` as pieces (real arguments); `piecewise(cs)` turns cases into one.
-- **Integration** (in the RischIntegrate extension, a method of `integrate` for `Sym`):
+- **Integration** (in SymJ's `integrate`, whichever integrator is registered):
   a `dirac(m x + c, k)` term by `∫ g δ⁽ᵏ⁾(x - a) = (-1)^k g⁽ᵏ⁾(a) heaviside(x - a)`; the
   rest between consecutive breakpoints (sorted real numbers, or a single one with
   parameters), the integrand read at a point inside each interval and the constants
   chosen for continuity. `abs`, `sign`, `max` and `min`, which RischIntegrate does not
-  take, are rewritten as pieces when it fails on them.
+  take, are rewritten as pieces when the integrator fails on them.
 - **Folding** (`SymJ.piecewise_fold(e, x)`): `heaviside`, `sign`, `abs`, `max`, `min`
   rewritten as pieces, the breakpoints (roots of the conditions) found and ordered, as
   numbers or by the assumptions, the parameters taken to be real; an order they do not
@@ -163,7 +163,7 @@
   constant. Otherwise a particular solution `y₁ = c xᵏ` (`|k| ≤ 2`) or `c e^(kx)`
   (`|k| ≤ 2`), with `c` constant, and `y = y₁ + 1/v`, `v` from a linear equation. A
   first-order method whose answer has an unevaluated integral is kept only if no later
-  one does better: `y' = y² + 4` is separable, but without RischIntegrate the
+  one does better: `y' = y² + 4` is separable, but without an integration package the
   integral is left undone, while as a Riccati equation it has a closed form in `sin`
   and `cos`.
 - **Autonomous equations**, second order without `x`: with `p = y'` a function of
@@ -235,7 +235,9 @@
   the integrand, with `sin`, `cos`, `sinh`, `cosh` as exponentials, is a sum of
   `t^k e^(at)` (integrated in closed form, then made real); otherwise `Φ ∫ Φ⁻¹ F dt`
   through the integrator. Parameters in `M` are taken to be real.
-- **Integrals** go through an integrator hook that the RischIntegrate extension sets;
-  without it a small integrator does polynomials, powers of a linear function, and
+- **Integrals** go through the registered integrator with the highest priority
+  (`SymJ.register_integrator!`): SymJIntegrate's (RischIntegrate and SymJOSR), else
+  SymJOSR's or the RischIntegrate extension's when only one of them is loaded; without
+  any, SymJ's own rules do polynomials, powers of a linear function, and
   `exp`, `sin`, `cos`, `sinh`, `cosh` of linear arguments, and anything else is an unevaluated `Integral(f, x)` whose
   derivative is `f`.
