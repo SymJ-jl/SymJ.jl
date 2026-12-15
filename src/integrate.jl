@@ -196,9 +196,9 @@ function _integral(ex::Sym, x::Sym; assume = nothing, kw...)
     A0 = something(_assumptions(assume), Assumptions())
     if !_LOG_ABS[]
     elseif r isa Sym
-        r = _log_abs(r, x, A0)
+        r = _log_abs(r, x, A0, ex)
     elseif r isa Cases
-        cs = [c => (v isa Sym ? _log_abs(v, x, something(_with_fact(A0, FactAnd(Any[c...])), A0)) : v) for (c, v) in r.cases]
+        cs = [c => (v isa Sym ? _log_abs(v, x, something(_with_fact(A0, FactAnd(Any[c...])), A0), ex) : v) for (c, v) in r.cases]
         r = Cases{typejoin(map(c -> typeof(c.second), cs)...)}(cs)
     end
     # exp(c log u) as u^c, the integrand's own form (xⁿ log x had exp(n log x) back)
@@ -226,10 +226,12 @@ end
 # positive (under A, x and the parameters real), as c log|u|: ∫ 1/x dx = log|x|, valid on
 # both sides of 0 where log(x) is complex for x < 0 (Rubi, Mathematica and SymPy, over ℂ,
 # give log(x)). A log times a factor in x keeps its form (x log x - x for ∫ log x: the
-# integrand itself needs x > 0).
-function _log_abs(F::Sym, x::Sym, A::Assumptions)
+# integrand itself needs x > 0). A u that is not real for every real x is tried where the
+# integrand f is (_real_domain): ∫ 1/(x log x) dx = log|log x|, as x > 0 there.
+function _log_abs(F::Sym, x::Sym, A::Assumptions, f::Union{Sym,Nothing} = nothing)
     reals = Any[v ∈ ℝ for v in _sort_by_name!(collect(free_symbols(F))) if _isnamed(v)]
     B = something(_with_fact(A, FactAnd(reals)), A)
+    D = nothing     # B where f is real, made when first needed
     function fix(t::Sym)
         # t = (factors free of x) * log(u)
         lg, rest = nothing, ONE
@@ -251,12 +253,42 @@ function _log_abs(F::Sym, x::Sym, A::Assumptions)
         u = lg.args[1]
         (has(u, x) && !(u.kind == FN && u.name === :abs)) || return t
         _has_imag_unit(u) && return t
-        _isreal(u, _radicand_signs(u, x, B)) === true || return t
-        _signs(u, B) == _POS && return t
+        C = B
+        if _isreal(u, _radicand_signs(u, x, B)) !== true
+            f === nothing && return t
+            D === nothing && (D = _real_domain(f, x, B))
+            C = D
+            _isreal(u, _radicand_signs(u, x, C)) === true || return t
+        end
+        _signs(u, C) == _POS && return t
         rest * log(abs(u))
     end
     F.kind == ADD || return fix(F)
     Sym(F.num) + _add_many(fix(Sym(c) * t) for (c, t) in zip(F.coefs, F.args))
+end
+
+# A with what f needs to be real, from its logarithms and even roots in x: v > 0 for a
+# log(v), v ≥ 0 for an even root of v. Not from an f with pieces, where one may hold in a
+# piece only; a fact that contradicts the others, or cannot be used, is left out
+function _real_domain(f::Sym, x::Sym, A::Assumptions)
+    _has_node(f, t -> t.kind == FN && t.name in _PIECEFNS) && return A
+    facts = Any[]
+    evenroot(e) = e isa Sym && e.kind == NUMBER && (q = unwrap_const(e); q isa Rational && iseven(denominator(q)))
+    need(v, rel) = has(v, x) && !_has_imag_unit(v) && push!(facts, rel(v, 0))
+    _has_node(f, t -> begin
+        if t.kind == FN && t.name === :log && length(t.args) == 1
+            need(t.args[1], ≫)
+        elseif t.kind == MUL
+            for (b, e) in zip(t.args, t.exps); evenroot(e) && need(b, ≧); end
+        elseif t.kind == POW && evenroot(t.args[2])
+            need(t.args[1], ≧)
+        end
+        false
+    end)
+    for g in facts
+        A = something(_with_fact(A, g), A)
+    end
+    A
 end
 
 # A with the sign of each parameter radicand of an even root in u (free of x) that the sign
