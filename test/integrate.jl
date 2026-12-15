@@ -21,6 +21,17 @@
     @test integrate(x * y, (x, 0, 1), (y, 0, 2)) == 1                  # iterated
     @test_throws ArgumentError integrate(1 / x, (x, 1, 2); domain = :complex)
 
+    # log|u| where the integrand is real, u = log(x) or 1 - √x not being real for x < 0
+    la(F, f) = SymJ._log_abs(F, x, SymJ.Assumptions(), f)
+    @test la(log(log(x)), 1 / (x * log(x))) == log(abs(log(x)))
+    @test la(log(log(log(x))), 1 / (x * log(x) * log(log(x)))) == log(abs(log(log(x))))
+    @test la(log(log(x)^2 - 1) / 2, log(x) / (x * (log(x)^2 - 1))) == log(abs(log(x)^2 - 1)) / 2
+    @test la(-log(1 - log(x)), 1 / (x * (1 - log(x)))) == -log(abs(1 - log(x)))
+    @test la(-2log(1 - sqrt(x)), 1 / (sqrt(x) * (1 - sqrt(x)))) == -2log(abs(1 - sqrt(x)))
+    @test la(2log(1 + sqrt(x)), 1 / (sqrt(x) * (1 + sqrt(x)))) == 2log(1 + sqrt(x))     # positive
+    @test la(log(x), 1 / x + log(x)) == log(abs(x))                                     # as before
+    @test la(log(log(x)), SymJ.piecewise(x ≫ 1 => 1 / (x * log(x)), true => 0)) == log(log(x))
+
     # integrate(ex): the unevaluated integrals in ex
     @test integrate(SymJ.Integral(x^3, (x, 0, 2))) == 4
 
