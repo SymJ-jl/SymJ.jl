@@ -71,4 +71,10 @@ function _appellf1_diff(args::Vector{Sym}, i::Int)
     nothing
 end
 
-register_function!(:appellf1; julia = AppellF1Numeric.appellf1, eval = _appellf1_eval, diff = _appellf1_diff)
+# The value of an expression. On the cuts, x > 1 or y > 1, it is the one from below, as for
+# ₂F₁ (hypergeometric.jl): 1 - x has the argument π there, as in (1 - x)^(-b1). (Evaluation
+# gives x + 0.0im, which is above by the signed zero that appellf1 of numbers follows.)
+_appellf1_value(a, b1, b2, c, x, y) =
+    AppellF1Numeric.appellf1(a, b1, b2, c, HypergeometricSupport._below_cut(x), HypergeometricSupport._below_cut(y))
+
+register_function!(:appellf1; julia = _appellf1_value, eval = _appellf1_eval, diff = _appellf1_diff)
