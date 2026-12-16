@@ -384,6 +384,17 @@ function _fresh_dummy(ex::Sym)
     Sym(Symbol(:t, k))
 end
 
+# d|u|/dx = Re(conj(u) u')/|u| of a complex-valued u, `ex` = |u| (x real, as diff takes it:
+# the real part through x's own parts)
+function _diff_complex_abs(ex::Sym, x::Sym, u::Sym, du::Sym)
+    B = _with_fact(Assumptions(), x ∈ ℝ)
+    expand(_refine(real(expand(conj(u) * du)), something(B, Assumptions()))) / ex
+end
+
+# Julia compiles what a function may call along with it. The rare branches below that use
+# limits or assumptions call them behind inference barriers, all of them, or a first `diff`
+# compiles most of SymJ when its stored code is invalidated (by ForwardDiff or Plots: 15 s
+# and 25 s, not 1-2 s).
 function _diff(ex::Sym, x::Sym)::Sym
     k = ex.kind
     _isnamed(ex) && return _eq(ex, x) ? ONE : ZERO
@@ -470,13 +481,13 @@ function _diff(ex::Sym, x::Sym)::Sym
         # a piece that holds at one point p only (x = p, or what an earlier x ≠ p leaves):
         # its derivative is the neighbouring piece's derivative's limit at p, not that of
         # its own value (sin(x)/x at x ≠ 0, 1 at 0: f''(0) = -1/3, it was 0; SymPy #11402)
-        pts = _pw_point_pieces(ex, x)
+        pts = Base.inferencebarrier(_pw_point_pieces)(ex, x)::Vector{Tuple{Int,Sym,Int}}
         if !isempty(pts)
             args = copy(d.kind == FN && d.name === :piecewise ? d.args : Sym[])
             if !isempty(args)
                 for (i, pnt, nb) in pts
                     v = try
-                        limit(_diff(ex.args[2nb], x), x => pnt)
+                        Base.inferencebarrier(limit)(_diff(ex.args[2nb], x), x => pnt)
                     catch err
                         err isa ArgumentError || _isdivzero(err) || rethrow()
                         nothing
@@ -486,7 +497,7 @@ function _diff(ex::Sym, x::Sym)::Sym
                 d = apply_function(:piecewise, args)
             end
         end
-        return add(d, _pw_jumps(ex, x))
+        return add(d, Base.inferencebarrier(_pw_jumps)(ex, x)::Sym)
     else
         rule = get(FUNCTION_RULES, ex.name, nothing)
         if rule === nothing && length(ex.args) == 1 && ex.args[1].kind != SYMBOL
@@ -530,9 +541,7 @@ function _diff(ex::Sym, x::Sym)::Sym
             u = ex.args[1]
             du = _diff(u, x)
             iszero(du) && return ZERO
-            # (x real, as diff takes it: the real part through x's own parts)
-            B = _with_fact(Assumptions(), x ∈ ℝ)
-            return expand(_refine(real(expand(conj(u) * du)), something(B, Assumptions()))) / ex
+            return Base.inferencebarrier(_diff_complex_abs)(ex, x, u, du)::Sym
         end
         terms = Sym[]
         for i in eachindex(ex.args)

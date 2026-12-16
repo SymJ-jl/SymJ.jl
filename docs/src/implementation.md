@@ -478,8 +478,15 @@ instead of 4 s. Narrower types are not always better: declaring that GruntzLimit
 `numval` returns a `BigFloat` made SymJ's compiled code 323 MB and its load time three
 times as long. `limit` now calls GruntzLimit behind an inference barrier, which took
 about a fifth off a first `diff` after loading ForwardDiff or Plots. So a change of this
-kind needs SymJ's load time and the size of its compiled code measured. The README has a
-notice about the first calls with Plots.
+kind needs SymJ's load time and the size of its compiled code measured.
+
+A first `diff` was slow for another reason. Julia compiles a function together with what
+it may call, so `diff(x, x)` compiled the limits, `solve` and `simplify` that two rare
+branches of `_diff` use (a piecewise function, the `abs` of a complex value). Those calls
+are behind inference barriers now, and a first `diff` after `sin(x)` takes 1.2 s instead
+of 16 s with ForwardDiff loaded. All of them have to be: with one left out, nothing was
+gained. The cost moves to the first call that needs that code (`simplify`, `solve`,
+`integrate`). The README has a notice about the first calls with Plots.
 
 With Latexify loaded, an extension gives `latexify` recipes for expressions and
 relations, and a `text/latex` display for them, for arrays of expressions and for
