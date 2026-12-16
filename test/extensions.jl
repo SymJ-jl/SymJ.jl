@@ -114,6 +114,18 @@ import RecipesBase
                         ((2, 1 // 3, 7 // 3), 19 // 20), ((1 // 3, 4 // 3, 5 // 2), -5))
             @test N(HF._₂F₁(Sym.(ps)..., Sym(z))) ≈ HF._₂F₁(Float64.(ps)..., Float64(z)) rtol = 1e-12
         end
+        # on the cut z > 1, the value from below: ₂F₁(1, 1; 2; z) = -log(1 - z)/z, and
+        # z^a ₂F₁(a, b; a + 1; z)/a is an antiderivative of z^(a - 1) (1 - z)^(-b)
+        @test N(HF._₂F₁(1, 1, 2, Sym(2))) ≈ -im * pi / 2
+        @test N(HF._₂F₁(1, 1, 2, Sym(6 // 5))) ≈ -log(complex(-0.2)) / 1.2
+        let u = HF._₂F₁(Sym(7 // 10), Sym(1 // 5), Sym(17 // 10), x) * x^Sym(7 // 10) / Sym(7 // 10)
+            for v in (1.1, 1.2, 1.35, 1.8, 2.6, 5.0)
+                val(e, t) = SymJ._evalc(subs(e, x => Sym(t)))
+                f = v^-0.3 * complex(1 - v)^-0.2
+                @test (val(u, v + 1e-5) - val(u, v - 1e-5)) / 2e-5 ≈ f rtol = 1e-6
+                @test val(diff(u, x), v) ≈ f
+            end
+        end
         let H = SymJ.HypergeometricSupport._hyp2f1      # (the series agrees at 256 bits)
             v = setprecision(() -> H(1, big(1) / 3, big(4) / 3, big(3) / 4), BigFloat, 256)
             @test abs(v - sum(big(3 // 4)^n / (3n + 1) for n in 0:700)) < big(10.0)^-70
