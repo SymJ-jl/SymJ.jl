@@ -57,7 +57,7 @@ const FUNCTION_RULES = Dict{Symbol,FunctionRule}()
 
 # The inverse functions' values on their branch cuts: those of their formulas in log and √
 # at principal values (DLMF 4.23, 4.37; `rewrite(f, log)`),
-#     asin(z) = -i log(iz + √(1 - z²)),  atanh(z) = (log(1 + z) - log(1 - z))/2,
+#     asin(z) = -i log(i z + √(1 - z²)),  atanh(z) = (log(1 + z) - log(1 - z))/2,
 # so asin, acos and their kin have the slope of their derivative rules there, odd functions
 # are odd, and antiderivatives that mix them with logs and roots are on one sheet. Julia's
 # complex methods take the side from the sign of a zero part, and at u + 0im give the other
