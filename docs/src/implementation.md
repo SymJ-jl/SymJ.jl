@@ -455,17 +455,29 @@ of them: integration over ℝ (`log|u|`, pieces, cases on the signs of parameter
 unevaluated integrals, and definite integrals.
 
 A package loaded after SymJ that adds methods to Base functions SymJ calls on abstract
-types (`/(::Real, ::Float64)`, `hash(::Rational)`, `min(::Real, ::Real)`), as ForwardDiff
-does, invalidates the compiled code that makes those calls, and Julia infers again
-whatever depends on it. Much of SymJ is one large recursive cycle (simplify, solve,
-assumptions, series, limits), so a first `sin(x)` after loading ForwardDiff took 13–15 s
+types (`/(::Real, ::Float64)`, `hash(::Rational)`, `min(::Real, ::Real)`) invalidates
+the compiled code that makes those calls, and Julia infers again whatever depends on it.
+ForwardDiff does this, and so does FixedPointNumbers, which Plots loads for its colors.
+Much of SymJ is one large recursive cycle (simplify, solve, assumptions, series,
+limits), so a first `sin(x)` after loading ForwardDiff took 13–15 s
 on Julia 1.12. SymJ keeps such calls concretely typed and has no boxed captured variables
 (a closure capturing a reassigned variable sees it as `Any`), which brought it to about
 6 s, but a first `diff` still took 18–25 s, and about 15 s with ForwardDiff loaded before
 SymJ. Cutting the cycle with inference barriers made SymJ's own precompilation take over
 25 minutes. A ForwardDiff extension running SymJ's precompile workload again removed the
 cost when SymJ is loaded first, at about 1.5 minutes of compiling for every environment
-with ForwardDiff; for a rare combination, a notice was preferred.
+with ForwardDiff; a notice was preferred.
+
+On Julia 1.13.5, loading either package after SymJ invalidates about 9,000 method
+instances. The ways into SymJ's code are many (183 for ForwardDiff), so closing some does
+not help the first calls, but it can change the time to load. `_repack` and
+`_sorted_poly` (`poly.jl`) were compiled for a packed word of unknown type, though there
+are only three; splitting them into the three made SymJ load in 1.4 s instead of 3.4 s,
+its compiled code 171 MB instead of 212 MB, and ForwardDiff load after it in 0.04 s
+instead of 4 s. Narrower types are not always better: declaring that GruntzLimit's
+`numval` returns a `BigFloat` made SymJ's compiled code 323 MB and its load time three
+times as long. So a change of this kind needs SymJ's load time and the size of its
+compiled code measured. The README has a notice about the first calls with Plots.
 
 With Latexify loaded, an extension gives `latexify` recipes for expressions and
 relations, and a `text/latex` display for them, for arrays of expressions and for

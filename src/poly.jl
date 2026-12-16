@@ -323,10 +323,21 @@ function _unify(p::Poly{C,M1}, q::Poly{C,M2}) where {C,M1,M2}
 end
 
 _repack(p::Poly{C}, gs::Vector{Sym}, L::_Layout) where {C} = _repack(p, gs, L, _monotype(L))
+# The words are known only at run time at many calls. They are split here into the three
+# there are, so that the loop and the sort are compiled for those alone: compiled for an
+# abstract `M<:Integer`, they call Base's generic arithmetic, sums and promotion, and any
+# package adding a number type (ForwardDiff, FixedPointNumbers) then invalidates them.
 function _repack(p::Poly{C}, gs::Vector{Sym}, L::_Layout, ::Type{M}) where {C,M}
-    n, np = length(gs), length(p.gens)
     p isa Poly{C,M} && p.layout == L && p.gens === gs && return p
-    pos = [findfirst(g -> _eq(g, v), gs) for v in p.gens]
+    M === UInt64 ? _repack_from(p, gs, L, UInt64) : M === UInt128 ? _repack_from(p, gs, L, UInt128) :
+        _repack_from(p, gs, L, BigInt)
+end
+_repack_from(p::Poly{C}, gs, L, ::Type{M}) where {C,M} =
+    p isa Poly{C,UInt64} ? _repack_to(p, gs, L, M) : p isa Poly{C,UInt128} ? _repack_to(p, gs, L, M) :
+        _repack_to(p::Poly{C,BigInt}, gs, L, M)
+function _repack_to(p::Poly{C}, gs::Vector{Sym}, L::_Layout, ::Type{M}) where {C,M}
+    n, np = length(gs), length(p.gens)
+    pos = Int[findfirst(g -> _eq(g, v), gs)::Int for v in p.gens]
     monos = Vector{M}(undef, length(p.monos))
     for (k, m) in enumerate(p.monos)
         r = zero(M)
@@ -607,7 +618,12 @@ function _contents(t::_MonoTable{M,T}) where {M,T}
     monos, vals
 end
 
-function _sorted_poly(gs, L, monos::Vector{<:Integer}, coefs::Vector{C}) where {C}
+# (split into the three words, as `_repack` is)
+_sorted_poly(gs, L, monos::Vector{<:Integer}, coefs::Vector) =
+    monos isa Vector{UInt64} ? _sorted_poly_word(gs, L, monos, coefs) :
+    monos isa Vector{UInt128} ? _sorted_poly_word(gs, L, monos, coefs) :
+        _sorted_poly_word(gs, L, monos::Vector{BigInt}, coefs)
+function _sorted_poly_word(gs, L, monos::Vector{<:Integer}, coefs::Vector{C}) where {C}
     perm = sortperm(monos; rev = true)
     keep = filter(k -> !iszero(coefs[k]), perm)
     Poly{C}(gs, L, monos[keep], coefs[keep])
