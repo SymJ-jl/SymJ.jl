@@ -20,13 +20,15 @@ initial [`cancel`](@ref) and in factoring the denominator.
 
 `extension` names numbers the denominator's factors may use, as for [`factor`](@ref):
 `im`, a root of a rational number, or a tuple of them. The decomposition is then over
-the rationals with those numbers added (and the other symbols, as without it).
+the rationals with those numbers added (and the other symbols, as without it). `im` is
+used without asking when `ex` has it.
 
 ```julia
 apart(1/(x^2 - 1))              # 1/(2*(x - 1)) - 1/(2*(x + 1))
 apart((x^3 + 1)/(x^2 - 1))      # x + 1/(x - 1)
 apart(1/((x - a)*(x - b)), x)   # 1/((a - b)*(x - a)) - 1/((a - b)*(x - b))
 apart(1/(x^2 + 1); extension = im)             # im/(2*(x + im)) - im/(2*(x - im))
+apart(1/((im*x + 1)*(x^2 + 1)))                # im/(4*(x + im)) - im/(4*(x - im)) - 1/(2*(x - im)^2)
 apart(1/(x^2 - 2); extension = sqrt(Sym(2)))   # sqrt(2)/(4*(x - sqrt(2))) - sqrt(2)/(4*(x + sqrt(2)))
 ```
 """
@@ -77,11 +79,13 @@ end
 
 # The roots of rational numbers among `atoms`, as an extension for apart, when an algebraic
 # relation may hold among them: two whose bases share a prime factor, or are both
-# negative (i counts as a root of -1). One generator for each base b, b^(1/q) with q the
+# negative (i counts as a root of -1). Also i alone: as a parameter it hides common factors
+# (1/((i x + 1)(x² + 1)) divided by zero). One generator for each base b, b^(1/q) with q the
 # least common multiple of the exponents' denominators; nothing when the roots are
 # unrelated, which apart then takes as independent parameters.
 function _related_radicals(atoms)
     rads = [a for a in atoms if _is_radical_number(a) || a == IM]
+    length(rads) == 1 && rads[1] == IM && return Any[IM]
     length(rads) < 2 && return nothing
     base(a) = a == IM ? SymNumber(-1) : a.args[1].num
     key(a) = (b = base(a); (abs(BigInt(_numerator(b))) * BigInt(_denominator(b)), b < 0))

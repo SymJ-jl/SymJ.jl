@@ -922,6 +922,24 @@ end
     @test apart((x^2 + 1) / (x - IM); extension = im) == x + IM
     @test apart(1 / (IM * x^2 + 2x - IM); extension = im) == -IM / (x - IM)^2
     @test apart(3; extension = im) == 3
+    # a factor over ℚ(i) shared by two factors that are coprime over ℚ, with and without the
+    # extension ("not coprime", and DivisionByZero): i x + 1 divides x² + 1
+    let c = Sym(:c), d = Sym(:d)
+        @test apart(1 / ((IM * x + 1) * (x^2 + 1))) == IM / (x + IM) / 4 - IM / (x - IM) / 4 - 1 / (x - IM)^2 / 2
+        for e in (1 / ((IM * x + 1) * (x^2 + 1)), 1 / ((IM * x + 1)^2 * (x^2 + 1)), 1 / ((IM * c * x + 1)^3 * (c^2 * x^2 + 1)),
+                  1 / ((IM * c * d * x + d)^2 * (c^2 * x^2 + 1)), x / ((x - IM) * (x^2 + 1)^2), 1 / ((IM * c * d * x + d)^3 * x^2))
+            r = apart(e, x)
+            @test r == apart(e, x; extension = im)
+            @test r.kind == SymJ.ADD && iszero(simplify(r - e))
+            # every denominator a power of a factor linear in x
+            @test all(r.args) do t
+                D = numer_denom(t)[2]
+                fs = D.kind == SymJ.MUL ? D.args : D.kind == SymJ.POW ? D.args[1:1] : [D]
+                all(f -> !has(diff(f, x), x), fs)
+            end
+        end
+        @test factor((IM * x + 1) * (x^2 + 1); extension = im) == factor(expand((IM * x + 1) * (x^2 + 1)); extension = im)
+    end
     # other symbols among the coefficients: parameters, as without extension
     pt = (x => Sym(7) // 10, y => Sym(3) // 10, z => Sym(11) // 10)
     same(r, e) = N(subs(r, pt...)) ≈ N(subs(e, pt...))
