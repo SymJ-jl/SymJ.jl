@@ -39,8 +39,9 @@
     @test PI^1.5 == Sym(Float64(π)^1.5)
     @test kind(exp(x)^1.0) == POW            # (with a symbol, not)
     @test kind((-PI)^0.5) == POW
-    # floats evaluate before symbolic rules: Julia's principal value on a branch cut
+    # floats evaluate before symbolic rules; on a branch cut, the value of the log formula
     @test N(asin(Sym(-17.0))) ≈ asin(complex(-17.0))
+    @test N(asin(Sym(17.0))) ≈ asin(17.0 - 0.0im) && N(asin(Sym(17.0))) ≈ -N(asin(Sym(-17.0)))
     @test N(acosh(Sym(0.5))) ≈ acosh(complex(0.5))
     @test f(x) == f(x)
     @test f(x) != g(x)

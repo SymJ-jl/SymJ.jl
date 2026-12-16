@@ -570,11 +570,11 @@ function _reim(u::Sym, A::Assumptions)
         f === :cos && return (cos(a) * cosh(b), -sin(a) * sinh(b))
         f === :sinh && return (sinh(a) * cos(b), cosh(a) * sin(b))
         f === :cosh && return (cosh(a) * cos(b), sinh(a) * sin(b))
-        # acos, asin of a real number outside [-1, 1] (Julia's values, approached from
-        # above the real axis): acos(2) = -i acosh(2), asin(2) = π/2 + i acosh(2)
+        # acos, asin of a real number outside [-1, 1], the values N gives on
+        # the cuts: acos(2) = i acosh(2), asin(2) = π/2 - i acosh(2)
         if f in (:acos, :asin) && iszero(b)
             if _holds(Relation(:ge, a, ONE), A) === true
-                return f === :acos ? (ZERO, -acosh(a)) : (PI / 2, acosh(a))
+                return f === :acos ? (ZERO, acosh(a)) : (PI / 2, -acosh(a))
             elseif _holds(Relation(:le, a, -ONE), A) === true
                 return f === :acos ? (PI, -acosh(-a)) : (-PI / 2, acosh(-a))
             elseif _holds(Relation(:ge, a, -ONE), A) === true && _holds(Relation(:le, a, ONE), A) === true
