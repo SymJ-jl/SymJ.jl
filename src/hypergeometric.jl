@@ -27,7 +27,14 @@ HF.pFq(α::NTuple{3,Any}, β::NTuple{2,Any}, z::Sym) = HF._₃F₂(α..., β...,
 # parameter like 1/3 leaves ϵ ≈ 1e-77 where it is 0: every digit cancels (₂F₁(1, 1/3;
 # 4/3; 3/4) gave 1.4228 for 1.3773). There the series is summed, in z or in z/(z - 1)
 # (Pfaff), whichever is smaller; elsewhere, and at other types, HypergeometricFunctions.
+#
+# On the cut z > 1 the value is the one from below, as in Mathematica: there
+# 1 - z has the argument π, so (1 - z)^(-b) and ₂F₁ in an antiderivative, and the
+# derivative of ₂F₁, are on the same sheet. HypergeometricFunctions takes the side from the
+# sign of z's zero imaginary part, and z + 0.0im is above. (A real z > 1 is its
+# DomainError.)
 function _hyp2f1(a, b, c, z)
+    z isa Complex && iszero(imag(z)) && real(z) > 1 && (z = complex(real(z), -zero(real(z))))
     v = _hyp2f1_big(a, b, c, z)
     v === nothing ? HF._₂F₁(a, b, c, z) : v
 end
