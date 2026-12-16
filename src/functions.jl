@@ -55,6 +55,46 @@ end
 
 const FUNCTION_RULES = Dict{Symbol,FunctionRule}()
 
+# The inverse functions' values on their branch cuts: those of their formulas in log and √
+# at principal values (DLMF 4.23, 4.37; `rewrite(f, log)`),
+#     asin(z) = -i log(iz + √(1 - z²)),  atanh(z) = (log(1 + z) - log(1 - z))/2,
+# so asin, acos and their kin have the slope of their derivative rules there, odd functions
+# are odd, and antiderivatives that mix them with logs and roots are on one sheet. Julia's
+# complex methods take the side from the sign of a zero part, and at u + 0im give the other
+# value on one half of each cut: asin(2 + 0im) is π/2 + i acosh(2), here π/2 - i acosh(2).
+# Real arguments, and complex ones off the cuts, are Julia's.
+_zero_as(s, x) = s > 0 ? zero(x) : -zero(x)
+# z = x on the real cut |x| > 1 of asin, acos, atanh; z = iy on the imaginary one of asinh, atan
+_real_cut(z) = iszero(imag(z)) && abs(real(z)) > 1 ? complex(real(z), _zero_as(-real(z), real(z))) : z
+_imag_cut(z) = iszero(real(z)) && abs(imag(z)) > 1 ? complex(_zero_as(imag(z), imag(z)), imag(z)) : z
+for (f, side) in ((:asin, :_real_cut), (:acos, :_real_cut), (:atanh, :_real_cut), (:asinh, :_imag_cut), (:atan, :_imag_cut))
+    g = Symbol(:_, f, :_value)
+    @eval $g(z::Complex) = $f($side(float(z)))
+end
+# f(z) = g(1/z), with 1/z exactly on the axis z is on
+for (f, g, side) in ((:acsc, :asin, :_real_cut), (:asec, :acos, :_real_cut), (:acoth, :atanh, :_real_cut),
+                     (:acsch, :asinh, :_imag_cut), (:acot, :atan, :_imag_cut))
+    h = Symbol(:_, f, :_value)
+    @eval function $h(z::Complex)
+        z = float(z)
+        iszero(z) && return $f(z)
+        iszero(imag(z)) ? $g($side(complex(inv(real(z)), zero(real(z))))) :
+        iszero(real(z)) ? $g($side(complex(zero(real(z)), -inv(imag(z))))) : $f(z)
+    end
+end
+function _asech_value(z::Complex)
+    z = float(z)
+    iszero(imag(z)) && !iszero(z) ? acosh(complex(inv(real(z)), zero(real(z)))) : asech(z)
+end
+const _CUT_VALUES = IdDict{Any,Function}(asin => _asin_value, acos => _acos_value, atanh => _atanh_value, asinh => _asinh_value,
+    atan => _atan_value, acsc => _acsc_value, asec => _asec_value, acoth => _acoth_value, acsch => _acsch_value,
+    acot => _acot_value, asech => _asech_value)
+# the value of a registered numeric function f at the arguments vs
+function _numcall(f, vs...)
+    length(vs) == 1 && vs[1] isa Complex && return get(_CUT_VALUES, f, f)(vs[1])
+    f(vs...)
+end
+
 """
     SymJ.register_function!(name; julia=nothing, eval=nothing, diff=nothing)
 
@@ -76,9 +116,7 @@ Apply the function `name`, simplifying with its registered rule if any.
 function apply_function(name::Symbol, args::Vector{Sym})::Sym
     rule = get(FUNCTION_RULES, name, nothing)
     if rule !== nothing
-        # Float arguments are values: evaluate first, before symbolic rules such as
-        # asin(-u) = -asin(u), which do not hold for Julia's principal values on a
-        # branch cut (asin(-17.0 + 0im) is not -asin(17.0 + 0im)).
+        # Float arguments are values: evaluate first, before symbolic rules.
         if rule.julia !== nothing && _float_args(args)
             # (behind an inference barrier before Julia 1.14: see _apply_float)
             v = _apply_float_entry(rule, name, args)
@@ -86,7 +124,7 @@ function apply_function(name::Symbol, args::Vector{Sym})::Sym
         end
         # a complex float argument (2.0im, 2.0 + 2.0im): its value too (SymPy #6071)
         if rule.julia !== nothing && length(args) == 1 && (z = _complex_float(args[1])) !== nothing
-            v = try Sym(rule.julia(z)) catch err; err isa Union{DomainError,MethodError,InexactError} || rethrow(); nothing end
+            v = try Sym(_numcall(rule.julia, z)) catch err; err isa Union{DomainError,MethodError,InexactError} || rethrow(); nothing end
             v === nothing || return v
         end
         if rule.eval !== nothing
@@ -173,7 +211,7 @@ end
 # outside the real domain (asin(17.0)): the principal complex value
 function _try_numeric_complex(f, args)
     try
-        return Sym(f(map(a -> complex(Float64(a.num)), args)...))
+        return Sym(_numcall(f, map(a -> complex(Float64(a.num)), args)...))
     catch err
         err isa Union{DomainError,MethodError,InexactError} || rethrow()
         return nothing
@@ -297,27 +335,7 @@ end
 
 _isfn(x::Sym, name::Symbol) = x.kind == FN && x.name === name && length(x.args) == 1
 
-_odd(name, a) = _could_extract_minus(a) && !_on_cut(name, a) ? -apply_function(name, Sym[-a]) : nothing
-
-# a constant on the branch cut of an odd inverse function, where f(-a) = -f(a) fails for
-# the values N gives (Julia's, above the cut: asin(-2) is -π/2 + i acosh(2), not -asin(2);
-# found in the review of SymPy #4004): the cut is on the real or imaginary axis, |a| > 1
-# (:out) or 0 < |a| < 1 (:in)
-const _ODD_CUTS = Dict(:asin => (:real, :out), :atanh => (:real, :out), :acsc => (:real, :in), :acoth => (:real, :in),
-                       :asinh => (:imag, :out), :atan => (:imag, :out), :acsch => (:imag, :in), :acot => (:imag, :in))
-function _on_cut(name, a::Sym)
-    c = get(_ODD_CUTS, name, nothing)
-    (c === nothing || a.kind == FN) && return false
-    isdefined(@__MODULE__, :_evalc) || return false
-    Base.inferencebarrier(_hassymbol)(a) && return false
-    v = try Base.inferencebarrier(_evalc)(a)::ComplexF64 catch; return false end
-    isfinite(v) || return false
-    axis, side = c
-    tiny = 1e-14 * max(1.0, abs(v))
-    t = axis === :real ? (abs(imag(v)) <= tiny ? abs(real(v)) : return false) :
-                         (abs(real(v)) <= tiny ? abs(imag(v)) : return false)
-    side === :out ? t > 1 + 1e-12 : 1e-14 < t < 1 - 1e-12
-end
+_odd(name, a) = _could_extract_minus(a) ? -apply_function(name, Sym[-a]) : nothing
 
 # u for a = i u with u a real number (exact), or nothing
 function _imag_number(a::Sym)
@@ -677,9 +695,7 @@ function _invrecip_rule(name::Symbol, g::Symbol, parity::Symbol, atzero)
         # gave NaN; SymPy #17143)
         iszero(a) && (atzero === nothing ? throw(DivisionByZero("$name(0): a pole")) : return atzero)
         r = apply_function(g, Sym[inv(a)])
-        # (not a complex value for a real a: 1/(a + 0im) has a -0.0 imaginary part, the other
-        # side of g's cut, so asech(-2) is -2iπ/3, not acosh(-1/2) = 2iπ/3)
-        _hasfn(r, g) || (has(r, IM) && !has(a, IM)) || return r
+        _hasfn(r, g) || return r
         # :odd_nonzero: odd for a nonzero number only (a symbol may be 0)
         parity === :odd || (parity === :odd_nonzero && a.kind == NUMBER) ? _odd(name, a) : nothing
     end)

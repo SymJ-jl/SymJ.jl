@@ -772,7 +772,7 @@ _leaf(n::SymNumber, F) = F === nothing ? _jlnum(n) : convert(F, _jlnum(n))
 _constant(c, F) = F === nothing ? c : convert(F, c)
 
 # a function's argument without negative zeros (-0.0 + 0.0 is 0.0): a value on a branch cut
-# is Julia's at u + 0im, though -2i evaluates as (-2)(0 + 1i) = -0.0 - 2i (asinh(-2i) took
+# does not depend on them, though -2i evaluates as (-2)(0 + 1i) = -0.0 - 2i (asinh(-2i) took
 # the other side; review of SymPy #4004)
 _pos0(v::Complex) = complex(real(v) + zero(real(v)), imag(v) + zero(imag(v)))
 _pos0(v::AbstractFloat) = v + zero(v)
@@ -830,7 +830,7 @@ function _ev(ex::Sym, a, F, var)
     # no numeric method for these argument types (polygamma of a complex order): an
     # ArgumentError, not a MethodError
     r = try
-        rule.julia(vs...)
+        _numcall(rule.julia, vs...)
     catch err
         (err isa MethodError && (err.f === rule.julia || (err.f isa Function && nameof(err.f) === ex.name))) || rethrow()
         throw(ArgumentError("$(ex.name) has no numeric value at $(join(ex.args, ", "))"))
@@ -1328,7 +1328,7 @@ function _evalc(ex::Sym)::ComplexF64
     # an exact integer argument stays an Int (an order, a kind: besselh(ν, 1, x))
     any(_intarg, ex.args) && return _fn_with_ints(rule.julia, ex.args)
     # (no negative zeros: -2i evaluated as (-2)(0 + 1i) is -0.0 - 2.0i, the other side of
-    # asinh's cut; a value on a cut is Julia's at u + 0im, -0.0 + 0.0 being 0.0)
+    # asinh's cut; -0.0 + 0.0 is 0.0. The inverse functions' cuts: _numcall)
     vals = map(_pos0, map(_evalc, ex.args))
     # real arguments: call the real method (special functions often have no complex
     # one); fall back to complex for a value outside the real domain (log(-1.0))
@@ -1340,7 +1340,7 @@ function _evalc(ex::Sym)::ComplexF64
         end
     end
     try
-        rule.julia(vals...)
+        _numcall(rule.julia, vals...)
     catch err
         (err isa MethodError && (err.f === rule.julia || (err.f isa Function && nameof(err.f) === ex.name))) || rethrow()
         throw(ArgumentError("$(ex.name) has no numeric value at $(join(ex.args, ", "))"))
@@ -1368,12 +1368,12 @@ function _fn_with_ints(f, args)
         end
     end
     try
-        return f(vals...)
+        return _numcall(f, vals...)
     catch err
         err isa DomainError || rethrow()
     end
     # outside the real domain with the integers kept (log(-3)): complex values throughout
-    f(map(v -> v isa Int ? complex(float(v)) : v, vals)...)
+    _numcall(f, map(v -> v isa Int ? complex(float(v)) : v, vals)...)
 end
 
 # Derivative(f, v, a), f perhaps itself Derivative(…, v) k - 1 times: the k-th derivative

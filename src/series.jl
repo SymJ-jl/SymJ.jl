@@ -373,19 +373,9 @@ function _psapply(name::Symbol, args::Vector{Sym}, N::_Ex)
     # have half-integer powers (acosh(1 + z) = √(2z)(1 - z/12 + …); SymPy #25175)
     if length(args) == 1 && (_eq(a0, ONE) || _eq(a0, MINUS_ONE))
         w = args[1]
-        # an argument passing 1 upwards along the real line (1 + x): acos = -i·acosh,
-        # the value above the cut (N's, as Julia's acos(2 + 0im)), and real for x < 0; the
-        # half-angle form takes the value below the cut there (SymPy #4004)
-        up = false
-        if _eq(a0, ONE) && name in (:acos, :asin)
-            _, c1, _ = _pslead(h)
-            up = !has(c1, _LOGT) && _csign(c1) == 1
-        end
         r = if name === :acos
-            up ? -IM * 2asinh(sqrt((w - 1) / 2)) :
             _eq(a0, ONE) ? 2asin(sqrt((1 - w) / 2)) : PI - 2asin(sqrt((1 + w) / 2))
         elseif name === :asin
-            up ? PI / 2 + IM * 2asinh(sqrt((w - 1) / 2)) :
             _eq(a0, ONE) ? PI / 2 - 2asin(sqrt((1 - w) / 2)) : -PI / 2 + 2asin(sqrt((1 + w) / 2))
         elseif name === :acosh && _eq(a0, ONE)
             2asinh(sqrt((w - 1) / 2))
@@ -393,31 +383,6 @@ function _psapply(name::Symbol, args::Vector{Sym}, N::_Ex)
             (log(1 + w) - log(1 - w)) / 2
         elseif name === :acoth
             (log(w + 1) - log(w - 1)) / 2
-        else
-            nothing
-        end
-        r === nothing || return _ser(r, N)
-    end
-    # inverse functions at a point inside their branch cut on the real line: in a form
-    # analytic along the line on the side whose values N gives (Julia's, at u + 0im), so
-    # the derivatives agree with the value (the derivative of acos at 2 through √(1 - 4)
-    # took the other side: acos(2 + x) had +i x/√3 for -i x/√3)
-    if length(args) == 1 && name in (:acos, :asin, :asec, :acsc, :asech) && !_hassymbol(a0)
-        v = try _evalc(a0) catch; nothing end
-        v isa Complex && iszero(imag(v)) && (v = real(v))
-        w = args[1]
-        r = if !(v isa Real)
-            nothing
-        elseif name === :acos && v > 1
-            -IM * acosh(w)
-        elseif name === :asin && v > 1
-            PI / 2 + IM * acosh(w)
-        elseif name === :asec && -1 < v < 0
-            PI + IM * acosh(-1 / w)
-        elseif name === :acsc && -1 < v < 0
-            -PI / 2 - IM * acosh(-1 / w)
-        elseif name === :asech && abs(v) > 1
-            -IM * acos(1 / w)
         else
             nothing
         end
@@ -877,7 +842,8 @@ below `n` are exact. At `x0 = Inf` (or `-Inf`) it is a series in `1/x`, with err
 logarithmic terms (`log(x)` in the coefficients, as for `x^x` at 0) are included.
 Fractional powers and logarithms are those of `x - x0 > 0`: such a series is the
 expansion on the right of `x0` (`sqrt(-x)` at 0 is `im*sqrt(x)`, and `acos(1 + x)`
-is `-im*sqrt(2)*sqrt(x) + …`, the value `N` gives above the branch cut).
+is `im*sqrt(2)*sqrt(x) + …`, the value `N` gives on the branch cut, and not its real
+value for `x < 0`: for that, expand `acos(1 - x)`).
 
 At `±Inf`, an expansion may need an exponential or oscillating factor: terms
 `exp(g)*(series)`, `cos(h)*(series)` and `sin(h)*(series)` with `g`, `h` growing at the

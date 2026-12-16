@@ -2001,16 +2001,20 @@ end
     @syms x a k s t r
     n = SymFunction(:n)
     SF = SymJ.SpecialFunctionsSupport.SF
-    # acos and asin at the branch point 1: the value N gives above the cut (Julia's), real
-    # for x < 0 (#4004)
+    # acos and asin at the branch point 1, for x > 0: the value N gives on the cut, the one
+    # from below (#4004). (With √x no series has it and acos(1 + x) for x < 0 too.)
     sa = Sym(series(acos(1 + x), x, 0, 4))
-    @test N(subs(sa, x => -Sym(1) // 1000)) ≈ acos(0.999) rtol = 1e-9
-    @test N(subs(sa, x => Sym(1) // 1000)) ≈ acos(1.001 + 0im) rtol = 1e-9
+    @test N(subs(sa, x => Sym(1) // 1000)) ≈ acos(1.001 - 0.0im) rtol = 1e-9
+    @test N(subs(sa, x => Sym(1) // 1000)) ≈ N(acos(Sym(1001) // 1000)) rtol = 1e-9
     sb = Sym(series(asin(1 + x), x, 0, 4))
-    @test N(subs(sb, x => -Sym(1) // 1000)) ≈ asin(0.999) rtol = 1e-9
-    @test N(subs(sb, x => Sym(1) // 1000)) ≈ asin(1.001 + 0im) rtol = 1e-9
+    @test N(subs(sb, x => Sym(1) // 1000)) ≈ asin(1.001 - 0.0im) rtol = 1e-9
+    # real at x < 0, from the side where they are: x -> -x
+    @test N(subs(Sym(series(acos(1 - x), x, 0, 4)), x => Sym(1) // 1000)) ≈ acos(0.999) rtol = 1e-9
+    @test N(subs(Sym(series(asin(1 - x), x, 0, 4)), x => Sym(1) // 1000)) ≈ asin(0.999) rtol = 1e-9
     sc = Sym(series(sin(2acos(1 / (1 - x))), x, 0, 4))
-    @test N(subs(sc, x => -Sym(1) // 1000)) ≈ sin(2acos(1 / 1.001)) rtol = 1e-6
+    @test N(subs(sc, x => Sym(1) // 1000)) ≈ sin(2acos(1 / 0.999 - 0.0im)) rtol = 1e-6
+    sc = Sym(series(sin(2acos(1 / (1 + x))), x, 0, 4))
+    @test N(subs(sc, x => Sym(1) // 1000)) ≈ sin(2acos(1 / 1.001)) rtol = 1e-6
     # ∞ times a sum is not distributed (∞π - ∞ was NaN; #3802, #3738)
     @test Sym(Inf) * (PI - 1) == Sym(Inf)
     @test Sym(Inf) * (1 - PI) == Sym(-Inf)
@@ -2058,19 +2062,30 @@ end
 @testset "missing cases (SymPy review, round 19, part 1)" begin
     @syms x y z b
     f = SymFunction(:f)
-    # inverse hyperbolic functions: exact values, as Julia's at u + 0im (#3906, #3663)
+    # inverse hyperbolic functions: exact values (#3906, #3663)
     @test asinh(Sym(im)) == IM * PI / 2
     @test atanh(Sym(im)) == IM * PI / 4
     @test acosh(Sym(0)) == IM * PI / 2
     @test acosh(-Sym(1) // 2) == 2IM * PI / 3
     @test acoth(Sym(0)) == -IM * PI / 2
     @test Sym(series(acoth(x), x, 0, 4)) == -IM * PI / 2 + x + x^3 / 3
-    # on a branch cut the odd symmetry is not taken out: N agrees with Julia (asin(-2) was
-    # -asin(2), the other side of the cut; found in the review of #4004)
-    for (g, a) in ((asin, -2), (atanh, -2), (acoth, -1 // 2), (asinh, -2im), (acsc, -1 // 2),
-                   (atan, -2im), (acsch, -1im // 2), (acot, -1im // 2), (asech, -2), (asech, 2))
-        @test N(g(Sym(a))) ≈ g(complex(float(a)))
+    # on the branch cuts the values are those of the formulas in log and √, for exact,
+    # Float64 and BigFloat arguments: odd functions are odd, and the slopes are the
+    # derivative rules' (Julia's, at u + 0im, are the other side's on half of each cut)
+    @test N(asin(Sym(2))) ≈ π / 2 - im * acosh(2) && N(atanh(Sym(2))) ≈ log(3) / 2 - im * π / 2
+    for g in (asin, acos, atan, asinh, acosh, atanh, acsc, asec, acot, acsch, asech, acoth),
+        a in (2, -2, 1 // 2, -1 // 2, 5 // 2, 2im, -2im, 1im // 2, -1im // 2, 1 + 2im)
+        v = N(g(Sym(a)))
+        @test N(subs(SymJ.rewrite(g(x), log), x => Sym(a))) ≈ v
+        @test N(g(Sym(ComplexF64(a)))) ≈ v
+        a isa Integer || @test ComplexF64(SymJ.evalf(g(Sym(a)), BigFloat)) ≈ v
+        g in (acos, asec, acosh, asech) || @test N(g(Sym(-a))) ≈ -v
+        h = a isa Complex ? 1e-6im : 1e-6
+        val(e, t) = SymJ._evalc(subs(e, x => Sym(t)))
+        @test (val(g(x), a + h) - val(g(x), a - h)) / 2h ≈ val(diff(g(x), x), ComplexF64(a)) rtol = 1e-6
     end
+    # so F(b) - F(a) is the integral on a cut: ∫ 1/√(1 - x²) from 2 to 3 (by the midpoint rule)
+    @test N(asin(Sym(3)) - asin(Sym(2))) ≈ sum(1 / sqrt(complex(1 - (2 + (k - 0.5) / 1000)^2)) for k in 1:1000) / 1000 rtol = 1e-6
     # cosh(asinh x) and the like (#4136)
     @test cosh(asinh(x)) == sqrt(x^2 + 1)
     @test sinh(acosh(x)) == sqrt(x - 1) * sqrt(x + 1)
@@ -2131,12 +2146,12 @@ end
 @testset "wrong answers (SymPy review, round 20)" begin
     @syms x
     # inverse functions at points inside their branch cuts: the series' terms on the same
-    # side as its value, Julia's at u + 0im (acos(2 + x) had +i x/√3 for -i x/√3; found
-    # checking GruntzLimit's round-19 cut changes)
+    # side as its value, the one N gives (acos(2 + x) had +i x/√3 with Julia's acos(2 + 0im),
+    # for -i x/√3; found checking GruntzLimit's round-19 cut changes)
     for (f, u) in ((acos, 2), (asin, 3), (asec, -1 // 2), (acsc, -1 // 2), (asech, 2), (asech, -3))
         s = Sym(series(f(Sym(u) + x), x, 0, 4))
         for h in (-1 // 1000, 1 // 1000)
-            @test N(subs(s, x => Sym(h))) ≈ f(complex(Float64(u + h), 0.0)) rtol = 1e-9
+            @test N(subs(s, x => Sym(h))) ≈ N(f(Sym(u + h))) rtol = 1e-9
         end
     end
     # a root of the squared radical equation with real parameters: only where it holds

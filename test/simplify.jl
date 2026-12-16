@@ -89,7 +89,7 @@ end
     @test R(acos(cos(x)), x ≧ 0, x ≦ 1) == x
     # acos, asin outside [-1, 1] (SymPy #28541)
     @test simplify(real(acos(Sym(2)))) == 0
-    @test N(simplify(imag(acos(Sym(2))))) ≈ imag(acos(complex(2.0)))
+    @test N(simplify(imag(acos(Sym(2))))) ≈ imag(N(acos(Sym(2)))) ≈ acosh(2)
     @test R(real(acos(x)), x ≫ 1) == 0
     @test R(real(asin(x)), x ≪ -1) == -PI / 2
     # an equation: common terms taken off both sides (SymPy #28666)
