@@ -476,8 +476,10 @@ are only three; splitting them into the three made SymJ load in 1.4 s instead of
 its compiled code 171 MB instead of 212 MB, and ForwardDiff load after it in 0.04 s
 instead of 4 s. Narrower types are not always better: declaring that GruntzLimit's
 `numval` returns a `BigFloat` made SymJ's compiled code 323 MB and its load time three
-times as long. So a change of this kind needs SymJ's load time and the size of its
-compiled code measured. The README has a notice about the first calls with Plots.
+times as long. `limit` now calls GruntzLimit behind an inference barrier, which took
+about a fifth off a first `diff` after loading ForwardDiff or Plots. So a change of this
+kind needs SymJ's load time and the size of its compiled code measured. The README has a
+notice about the first calls with Plots.
 
 With Latexify loaded, an extension gives `latexify` recipes for expressions and
 relations, and a `text/latex` display for them, for arrays of expressions and for

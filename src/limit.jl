@@ -284,13 +284,13 @@ function _limit(f, xx0::Pair, dir, assume)
     # nonzero, where the expression is defined); by cases only when the limit depends on a
     # sign that is not decided
     L = try
-        GruntzLimit.gruntz_limit(f, x, x0g; dir, signs)
+        _gruntz_limit(f, x, x0g; dir, signs)
     catch err
         (err isa GruntzError && err.kind === :sign) || rethrow()
         nothing
     end
     L === nothing || return _limit_value(L)
-    cs = GruntzLimit.gruntz_cases(f, x, x0g; dir, signs)
+    cs = _gruntz_cases(f, x, x0g; dir, signs)
     cases = Pair{Vector{Any},Any}[]
     for (conds, v) in cs
         rels = Any[_relation(c) for c in conds]
@@ -337,6 +337,12 @@ function _integer_trig_shift(f::Sym, n::Sym, x0::Real, A)
         _refine((-1)^p, A) * apply_function(e.name, Sym[PI * expand(v - p)])
     end
 end
+
+# GruntzLimit called behind an inference barrier: its results are inferred `Any` in any case,
+# and inferred through, its numeric code ties SymJ's compiled code to Base methods that other
+# packages add to (`float`; a first `diff` after loading ForwardDiff took 22 s, not 18 s).
+_gruntz_limit(f, x, x0; kw...) = Base.inferencebarrier(GruntzLimit.gruntz_limit)(f, x, x0; kw...)
+_gruntz_cases(f, x, x0; kw...) = Base.inferencebarrier(GruntzLimit.gruntz_cases)(f, x, x0; kw...)
 
 const _GRUNTZ_REL = Dict(:< => :lt, :<= => :le, :(==) => :eq, :!= => :ne, :>= => :ge, :> => :gt)
 _relation(c) = Relation(_GRUNTZ_REL[c.rel], Sym(c.lhs), Sym(c.rhs))
