@@ -22,6 +22,10 @@ HF.pFq(α::Tuple{Any}, β::Tuple{Any}, z::Sym) = HF._₁F₁(α..., β..., z)
 HF.pFq(α::NTuple{2,Any}, β::Tuple{Any}, z::Sym) = HF._₂F₁(α..., β..., z)
 HF.pFq(α::NTuple{3,Any}, β::NTuple{2,Any}, z::Sym) = HF._₃F₂(α..., β..., z)
 
+# z on the cut (1, ∞) as the limit from below, z - 0.0im (₂F₁ here, F1 in appellf1.jl)
+_below_cut(z) = z
+_below_cut(z::Complex) = iszero(imag(z)) && real(z) > 1 ? complex(real(z), -zero(real(z))) : z
+
 # ₂F₁ at BigFloat arguments. Near z = 1 and z = ∞ HypergeometricFunctions divides
 # 1/Γ(u) - 1/Γ(u + ϵ) by ϵ = c - a - b - m (or b - a - m, m an integer), and at BigFloat a
 # parameter like 1/3 leaves ϵ ≈ 1e-77 where it is 0: every digit cancels (₂F₁(1, 1/3;
@@ -34,7 +38,7 @@ HF.pFq(α::NTuple{3,Any}, β::NTuple{2,Any}, z::Sym) = HF._₃F₂(α..., β...,
 # sign of z's zero imaginary part, and z + 0.0im is above. (A real z > 1 is its
 # DomainError.)
 function _hyp2f1(a, b, c, z)
-    z isa Complex && iszero(imag(z)) && real(z) > 1 && (z = complex(real(z), -zero(real(z))))
+    z = _below_cut(z)
     v = _hyp2f1_big(a, b, c, z)
     v === nothing ? HF._₂F₁(a, b, c, z) : v
 end

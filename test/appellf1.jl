@@ -55,6 +55,18 @@ using SymJ: N
         w = SymJ.evalf(subs(e, x => Sym(1) // 5, y => -Sym(3) // 10), BigFloat, 200)
         @test w isa BigFloat
         @test abs(w - setprecision(() -> F1(big(1), 2, 3, 4, big(1) / 5, -big(3) / 10), BigFloat, 200)) < big(10)^-55
+        # on the cuts x > 1, y > 1, the value from below: x^a F1(a; b1, b2; a + 1; p x, q x)/a
+        # is an antiderivative of x^(a - 1) (1 - p x)^(-b1) (1 - q x)^(-b2)
+        val(u, t) = SymJ._evalc(subs(u, x => Sym(t)))
+        for (p, q) in ((1 // 2, 1), (1, 1 // 2), (1, 3 // 2), (-1, 1))
+            A, b1, b2 = 7 // 4, 1 // 4, -1 // 2
+            u = x^Sym(A) * F1(Sym(A), Sym(b1), Sym(b2), Sym(A + 1), p * x, q * x) / Sym(A)
+            for t in (1.2, 1.7, 2.6)
+                f = t^(A - 1) * complex(1 - p * t)^(-b1) * complex(1 - q * t)^(-b2)
+                @test (val(u, t + 1e-5) - val(u, t - 1e-5)) / 2e-5 ≈ f rtol = 1e-6
+                @test val(diff(u, x), t) ≈ f rtol = 1e-8
+            end
+        end
     end
 end
 end
