@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rational functions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=282eaf23">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=23e26fb6">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Rational functions — SymJ.jl">
   <meta property="og:title" content="Rational functions — SymJ.jl">
@@ -80,7 +80,7 @@
 <div class="md-docstring" id="SymJ.cancel-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.cancel</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/721c29ff2db35bcf0397379a3847b1b6327721be/src/rational.jl#L114-L147" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/8d968408bb9b8e96039b7e36e6fe66d1aafadff2/src/rational.jl#L114-L147" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -103,7 +103,7 @@ cancel((x^3 - 2)/(x^2 - 2^(2//3)); extension = Sym(2)^(1//3))</code></pre>
 <div class="md-docstring" id="SymJ.numer_denom-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.numer_denom</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/721c29ff2db35bcf0397379a3847b1b6327721be/src/rational.jl#L3-L14" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/8d968408bb9b8e96039b7e36e6fe66d1aafadff2/src/rational.jl#L3-L14" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -121,7 +121,7 @@ numer_denom(3x/4)          # (3*x, 4)</code></pre>
 <div class="md-docstring" id="SymJ.together-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.together</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/721c29ff2db35bcf0397379a3847b1b6327721be/src/rational.jl#L208-L218" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/8d968408bb9b8e96039b7e36e6fe66d1aafadff2/src/rational.jl#L208-L218" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -134,7 +134,7 @@ numer_denom(3x/4)          # (3*x, 4)</code></pre>
 <div class="md-docstring" id="SymJ.apart-Tuple{Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.apart</code> — <span class="md-docstring-sig">Tuple{Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/721c29ff2db35bcf0397379a3847b1b6327721be/src/apart.jl#L9-L32" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/8d968408bb9b8e96039b7e36e6fe66d1aafadff2/src/apart.jl#L9-L34" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -143,13 +143,14 @@ numer_denom(3x/4)          # (3*x, 4)</code></pre>
 apart(ex; gcd_method = :auto, extension = nothing)</code></pre>
 </div>
 <p>Partial fraction decomposition of a rational function of <code class="md-code-inline">x</code>: a polynomial plus terms <code class="md-code-inline">c(x)/p(x)^j</code>, <code class="md-code-inline">p</code> irreducible and <code class="md-code-inline">deg c &lt; deg p</code>. Coefficients may involve other symbols (and, as in <a href="../../reference/rational/#SymJ.cancel-Tuple{Sym}"><code class="md-code-inline">cancel</code></a>, function applications): the decomposition is then over the field of rational functions in them, <code class="md-code-inline">ℚ(a, b, ...)</code>. With no <code class="md-code-inline">x</code>, <code class="md-code-inline">ex</code> must have one free variable. Floating point coefficients are taken as the rationals they stand for, and the result&#39;s numbers are floats again. <code class="md-code-inline">gcd_method</code> (<code class="md-code-inline">:auto</code>, <code class="md-code-inline">:dense</code> or <code class="md-code-inline">:zippel</code>; see <a href="../../reference/polynomials/#Base.gcd-Tuple{Sym, Sym}"><code class="md-code-inline">gcd</code></a>) chooses the gcd method in the initial <a href="../../reference/rational/#SymJ.cancel-Tuple{Sym}"><code class="md-code-inline">cancel</code></a> and in factoring the denominator.</p>
-<p><code class="md-code-inline">extension</code> names numbers the denominator&#39;s factors may use, as for <a href="../../reference/polynomials/#Primes.factor-Tuple{SymJ.Poly{SymJ.SymNumber}}"><code class="md-code-inline">factor</code></a>: <code class="md-code-inline">im</code>, a root of a rational number, or a tuple of them. The decomposition is then over the rationals with those numbers added (and the other symbols, as without it).</p>
+<p><code class="md-code-inline">extension</code> names numbers the denominator&#39;s factors may use, as for <a href="../../reference/polynomials/#Primes.factor-Tuple{SymJ.Poly{SymJ.SymNumber}}"><code class="md-code-inline">factor</code></a>: <code class="md-code-inline">im</code>, a root of a rational number, or a tuple of them. The decomposition is then over the rationals with those numbers added (and the other symbols, as without it). <code class="md-code-inline">im</code> is used without asking when <code class="md-code-inline">ex</code> has it.</p>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">apart(1/(x^2 - 1))              # 1/(2*(x - 1)) - 1/(2*(x + 1))
 apart((x^3 + 1)/(x^2 - 1))      # x + 1/(x - 1)
 apart(1/((x - a)*(x - b)), x)   # 1/((a - b)*(x - a)) - 1/((a - b)*(x - b))
 apart(1/(x^2 + 1); extension = im)             # im/(2*(x + im)) - im/(2*(x - im))
+apart(1/((im*x + 1)*(x^2 + 1)))                # im/(4*(x + im)) - im/(4*(x - im)) - 1/(2*(x - im)^2)
 apart(1/(x^2 - 2); extension = sqrt(Sym(2)))   # sqrt(2)/(4*(x - sqrt(2))) - sqrt(2)/(4*(x + sqrt(2)))</code></pre>
 </div>
 </div>
@@ -171,6 +172,6 @@ apart(1/(x^2 - 2); extension = sqrt(Sym(2)))   # sqrt(2)/(4*(x - sqrt(2))) - sqr
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=282eaf23"></script>
+  <script src="../../assets/materialdocs.js?v=23e26fb6"></script>
 </body>
 </html>
