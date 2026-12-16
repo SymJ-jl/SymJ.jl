@@ -644,7 +644,12 @@ function _kfactor_pieces(E::_Ext, f::Poly; gcd_method::Symbol = :auto)
         else
             u, fs = _kfactor(E, p)
             for _ in 1:m; unit = _kmul(E, unit, u); end
-            append!(facs, [q => k * m for (q, k) in fs])
+            # two pieces, coprime over ℚ, can share a factor over K (i x + 1 and x² + 1,
+            # with x - i): one entry for it, its factors being normalized (_knormal)
+            for (q, k) in fs
+                i = findfirst(g -> g.first == q, facs)
+                i === nothing ? push!(facs, q => k * m) : (facs[i] = q => facs[i].second + k * m)
+            end
         end
     end
     unit, facs
