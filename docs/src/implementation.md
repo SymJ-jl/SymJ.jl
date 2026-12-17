@@ -488,6 +488,21 @@ of 16 s with ForwardDiff loaded. All of them have to be: with one left out, noth
 gained. The cost moves to the first call that needs that code (`simplify`, `solve`,
 `integrate`). The README has a notice about the first calls with Plots.
 
+A first `sin(x)` was slow because of printing. Error messages all over SymJ interpolate
+expressions, so `sin`, which may throw one, depends on whatever `show` calls, and `show`
+of a `DifferenceRoot` (an answer of `rsolve`) called `factor`, `subs` and `expand`. So
+printing does no algebra: what needs it is done when the expression is made, the
+coefficients of a `DifferenceRoot` factored then. A first `sin(x)` after loading
+ForwardDiff went from 2.9 s to nothing, and after loading Plots from 5 s to 1 s. (The
+other way to the same code, `simplify` in deciding `<` of two close constants, is best
+left as it is: behind an inference barrier, SymJ took over 20 s to load on 1.13.5.)
+
+Julia 1.13 checks the list of what each compiled function depends on for duplicates by
+comparing every two entries as the code is loaded (1.14 does not), so a few functions
+with tens of thousands of entries can take most of the load time. One sort that worked
+out symbolic degrees in its `by` function had 30,000, and cost 1.2 s; the degrees are
+now found first.
+
 With Latexify loaded, an extension gives `latexify` recipes for expressions and
 relations, and a `text/latex` display for them, for arrays of expressions and for
 tuples of expressions. Notebooks and these pages then show results typeset. As in

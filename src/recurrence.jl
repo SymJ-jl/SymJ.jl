@@ -353,6 +353,7 @@ end
 function _droot(x::Sym, k::Sym, yname::Symbol, p::Vector{Sym}, g::Sym, m0::Int, vs::Vector{Sym})
     apply_function(:DifferenceRoot, Sym[x, k, Sym(yname), Sym(length(p) - 1), Sym(m0), g, p..., vs...])
 end
+_factored_coef(c::Sym) = try factor(c) catch err; err isa InterruptException && rethrow(); c end
 _droot_parts(e::Sym) = _droot_parts(e.args)
 function _droot_parts(a::Vector{Sym})
     d = _toint(a[4].num)
@@ -362,8 +363,17 @@ end
 
 const _DROOT_MAX = 100_000
 
+# at an integer, the value; else the coefficients factored, for printing: show does no
+# algebra, and simplify or expand of the whole expands them
 register_function!(:DifferenceRoot; eval = args -> begin
     length(args) >= 8 || return nothing
+    v = _droot_value(args)
+    v === nothing || return v
+    d = _toint(args[4].num)
+    _mkfn_node(:DifferenceRoot, Sym[7 <= i <= 7 + d ? _factored_coef(a) : a for (i, a) in enumerate(args)])
+end)
+
+function _droot_value(args::Vector{Sym})::Union{Nothing,Sym}
     x = args[1]
     (x.kind == NUMBER && _isint(x.num)) || return nothing
     P = _droot_parts(args)
@@ -380,34 +390,54 @@ register_function!(:DifferenceRoot; eval = args -> begin
         w = vcat(w[2:end], nxt)
     end
     w[end]
-end)
+end
 
-# printed as the recurrence in the variable of x (or in k, then applied to x)
+# printed as the recurrence in the variable of x (or in k, then applied to x): as stored,
+# with k renamed (no algebra here: see show.jl)
 function _show_droot(io::IO, e::Sym)
     P = _droot_parts(e)
     v = _isnamed(P.x) ? P.x : P.k
     print(io, "DifferenceRoot(")
-    # highest shift first, each coefficient factored
-    first = true
-    for i in P.d:-1:0
-        c = subs(P.p[i+1], P.k => v)
-        iszero(c) && continue
-        c = try factor(c) catch; c end
-        neg = c.kind == NUMBER ? c.num < N0 : c.kind == MUL ? c.num < N0 :
-              (lc = _coef(expand(c), v, _xdeg(c, v)); lc.kind == NUMBER && lc.num < N0)
-        t = (neg ? -c : c) * apply_function(P.y, Sym[expand(v + i)])
-        print(io, first ? (neg ? "-" : "") : (neg ? " - " : " + "))
-        _show(io, t, first && neg ? 100 : 0)
-        first = false
+    _show_renamed(P.k => v) do
+        # highest shift first
+        first = true
+        for i in P.d:-1:0
+            c = P.p[i+1]
+            iszero(c) && continue
+            neg = _leading_negative(c, P.k)
+            t = (neg ? -c : c) * _mkfn_node(P.y, Sym[P.k + i])
+            print(io, first ? (neg ? "-" : "") : (neg ? " - " : " + "))
+            _show(io, t, first && neg ? 100 : 0)
+            first = false
+        end
+        print(io, " ~ ")
+        _show(io, P.g, 0)
     end
-    print(io, " ~ ")
-    _show(io, subs(P.g, P.k => v), 0)
     for (j, val) in enumerate(P.vs)
         print(io, ", ", P.y, "(", P.m0 + j - 1, ") => ")
         _show(io, val, 0)
     end
     print(io, ")")
     v === P.x || (print(io, "("); _show(io, P.x, 0); print(io, ")"))
+end
+
+# whether the coefficient c is printed with a minus in front: a negative number or
+# product, or a sum whose highest power of k has a negative number as coefficient
+function _leading_negative(c::Sym, k::Sym)
+    c.kind == ADD || return (c.kind == NUMBER || c.kind == MUL) && c.num < N0
+    best, neg = 0, false
+    for (a, t) in zip(c.coefs, c.args)
+        d = _power_of(t, k)
+        d > best && ((best, neg) = (d, (_eq(t, k) || t.kind == POW) && a < N0))
+    end
+    neg
+end
+# the power of k in a term of a polynomial
+function _power_of(t::Sym, k::Sym)::Int
+    _eq(t, k) && return 1
+    t.kind == POW && return _eq(t.args[1], k) && t.args[2].kind == NUMBER && _isint(t.args[2].num) ? _toint(t.args[2].num) : 0
+    t.kind == MUL || return 0
+    sum(i -> _eq(t.args[i], k) && t.exps[i].kind == NUMBER && _isint(t.exps[i].num) ? _toint(t.exps[i].num) : 0, eachindex(t.args); init = 0)
 end
 
 ## rsolve
