@@ -20,6 +20,37 @@ import CommonSolve: solve
 # not inside a solve; true: the user's; false: numeric roots asked for.
 const _SOLVE_STRICT = ScopedValue{Union{Nothing,Bool}}(nothing)
 
+# Errors that other code here acts on carry a reason, which _reason reads: what an error
+# means is never found by searching its text, which may be reworded or quoted in another
+# error. They are ArgumentErrors as all the others (to the user, and to the many places
+# that catch one to try another method); the reason goes with the message.
+#   :identity  every value of the unknown satisfies the equation (perhaps but for points
+#              where it is not defined)
+#   :inexact   floating point coefficients where the method needs exact ones; the callers
+#              solve again with the rationals they stand for
+#   :mixed     the unknown in several forms no method inverts together; solve simplifies
+#              the equation and tries again
+#   :not_polynomial    a system that is not polynomial or rational; other methods follow
+#   :unfinished        a Gröbner basis given up for its time; no other method is tried
+#   :algebraic         a Gröbner basis whose leading coefficient vanishes for the algebraic
+#                      numbers in it; those become variables
+#   :integer_family    solutions in integers not found with these unknowns left free;
+#                      others are tried
+#   :complex_infinity  an antiderivative infinite in a complex direction at an end
+struct _ReasonText <: AbstractString
+    reason::Symbol
+    text::String
+end
+Base.ncodeunits(s::_ReasonText) = ncodeunits(s.text)
+Base.codeunit(s::_ReasonText) = codeunit(s.text)
+Base.codeunit(s::_ReasonText, i::Integer) = codeunit(s.text, i)
+Base.isvalid(s::_ReasonText, i::Integer) = isvalid(s.text, i)
+Base.iterate(s::_ReasonText, i::Integer = 1) = iterate(s.text, i)
+
+_error_for(reason::Symbol, text::String) = ArgumentError(_ReasonText(reason, text))
+# the reason of an error, or nothing
+_reason(err) = err isa ArgumentError && err.msg isa _ReasonText ? err.msg.reason : nothing
+
 """
     solve(eq::Relation, x; assume = nothing, drop_empty = false)
 
@@ -174,7 +205,7 @@ function solve(eq::Relation, x::Sym; assume = nothing, drop_empty::Bool = false)
         end
     catch err
         err isa ArgumentError || rethrow()
-        r = occursin("inexact coefficients", err.msg) ? _solve_floats_exactly(eq, x, assume) :
+        r = _reason(err) === :inexact ? _solve_floats_exactly(eq, x, assume) :
             _solve_simplified(eq, x, assume, err)
         r === nothing ? rethrow() : r
     end
@@ -191,7 +222,7 @@ const _SOLVE_SIMPLIFYING = ScopedValue(false)
 # assumption (x > 0, or x real) would solve it. nothing when neither helps.
 function _solve_simplified(eq::Relation, x::Sym, assume, err::ArgumentError)
     (_SOLVE_SIMPLIFYING[] || eq.op !== :eq || !_isnamed(x)) && return nothing
-    startswith(err.msg, "solve: ") && occursin(" involves ", err.msg) || return nothing
+    _reason(err) === :mixed || return nothing
     e = eq.lhs - eq.rhs
     attempt(B) = with(_SOLVE_SIMPLIFYING => true) do
         e2 = try simplify(e; assume = B) catch err2; err2 isa ArgumentError || rethrow(); return nothing end
@@ -520,9 +551,9 @@ function _identity_error(x::Sym, eq)
             r isa Sym && !has(r, x) && !any(q -> _eq(q, r), pts) && push!(pts, r)
         end
     end
-    isempty(pts) && return ArgumentError("solve: every value of $x satisfies $eq")
-    ArgumentError("solve: every value of $x satisfies $eq, except " * join(("$x = $r" for r in pts), ", ") *
-                  ", where it is not defined")
+    isempty(pts) && return _error_for(:identity, "solve: every value of $x satisfies $eq")
+    _error_for(:identity, "solve: every value of $x satisfies $eq, except " *
+                          join(("$x = $r" for r in pts), ", ") * ", where it is not defined")
 end
 
 # the roots at which e is defined: cancel can remove a factor of a denominator, so
@@ -694,7 +725,7 @@ function _solve_weierstrass(eq::Relation, n::Sym, x::Sym, w::Sym)
     num = expand(num)
     # x outside the trigonometric functions too (2x - 30 - 2(3 - sin x)cos x): no equation
     # in t alone, and its "roots" in t are no roots at all (SymPy #26253)
-    has(num, x) && throw(ArgumentError(
+    has(num, x) && throw(_error_for(:mixed,
         "solve: $eq involves $x both inside and outside trigonometric functions; not supported"))
     # in a solve by cases, a leading coefficient that may vanish is decided: where it does,
     # the degree drops and t = ∞ (w = π) is a root (a sin x + b cos x = c, b + c = 0)
@@ -808,7 +839,7 @@ function _solve_through(eq::Relation, n::Sym, x::Sym, bad::Vector{Sym})
             # in w = x/2; SymPy #18315)
             mw = _multiple_angle_form(n, bad, x)
             mw === nothing || return _solve_weierstrass(eq, mw[1], x, mw[2])
-            throw(ArgumentError(
+            throw(_error_for(:mixed,
                 "solve: $eq involves $x through several functions ($(join(bad, ", "))); not supported yet"))
         end
         g = only(bad)
@@ -848,7 +879,7 @@ function _solve_through(eq::Relation, n::Sym, x::Sym, bad::Vector{Sym})
         r === nothing || return r
         r = _solve_inner_generator(eq, n, x, g)
         r === nothing || return r
-        throw(ArgumentError("solve: $eq involves both $x and $g; not supported (it may need, e.g., Lambert W)"))
+        throw(_error_for(:mixed, "solve: $eq involves both $x and $g; not supported (it may need, e.g., Lambert W)"))
     end
     out = Sym[]
     for r in _solve_eq(nu ~ 0, u), (arg, val) in _invert(g, r, x)
@@ -943,7 +974,7 @@ function _solve_piecewise(eq::Relation, x::Sym)
         rs = try
             has(e.lhs - e.rhs, x) ? _solve_eq(e, x) : Sym[]
         catch err
-            err isa ArgumentError && occursin("every value", sprint(showerror, err)) || rethrow()
+            _reason(err) === :identity || rethrow()
             throw(ArgumentError("solve: every $x where $c holds satisfies the equation"))
         end
         rs isa AbstractVector || return nothing
@@ -1824,7 +1855,7 @@ function _solve_inexact(n::Sym, x::Sym)
         _xcoeffs(Poly{SymNumber}(n, [x]))
     catch err
         err isa ArgumentError || rethrow()
-        throw(ArgumentError("solve: inexact coefficients that are not numbers are not supported"))
+        throw(_error_for(:inexact, "solve: inexact coefficients that are not numbers are not supported"))
     end
     _numeric_roots(c)
 end

@@ -75,7 +75,7 @@ function _solve_ineq_1(eqs, x::Sym)
             try
                 _solve_eq(r, x)
             catch err
-                (err isa ArgumentError && occursin("inexact coefficients", err.msg)) || rethrow()
+                _reason(err) === :inexact || rethrow()
                 solve(r, x)
             end
         end

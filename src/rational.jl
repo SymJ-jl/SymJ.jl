@@ -335,12 +335,10 @@ function _conj_cancel(R::Poly{SymNumber}, S::Poly{SymNumber}, gs::Vector{Sym}, r
     end
     # (over radical generators the gcd need not divide: then no gain, not an error; the
     # eigenvectors of a 4×4 in Δ, ω, G raised "division is not exact"; SymPy #17732)
-    try
-        divexact(Rn, g), divexact(Sn, g)
-    catch err
-        (err isa ArgumentError && occursin("not exact", err.msg)) || rethrow()
-        nothing
-    end
+    okR, qR = divides(Rn, g)
+    okR || return nothing
+    okS, qS = divides(Sn, g)
+    okS ? (qR, qS) : nothing
 end
 # (i = (-1)^(1/2) too, conjugated i -> -i: (p² + 1)/(i p - 1) is -i p - 1; SymPy #6336)
 # whether the square roots gs[rad] of rationals (and i) are multiplicatively independent

@@ -1021,7 +1021,7 @@ function _endvalue_div(F::Sym, f::Sym, x::Sym, p::Sym, dir::Symbol, A, singular:
     try
         _endvalue(F, x, p, dir, A, singular)
     catch err
-        (singular && err isa ArgumentError && occursin("complex plane", err.msg)) || rethrow()
+        (singular && _reason(err) === :complex_infinity) || rethrow()
         L = try _onesided(f, x, p, dir, A) catch; rethrow(err) end
         (L isa Sym && _isinfpt(L)) || rethrow(err)
         Sym((dir === :- ? 1 : -1) * _infsign(L) * Inf)
@@ -1092,8 +1092,12 @@ function _onesided(F::Sym, x::Sym, p::Sym, dir::Symbol, A)
         # (a limit the code could not take, an unsupported function or an undecided
         # sign, is no proof of divergence: only a limit that does not exist is)
         e = fail[]
-        e isa GruntzError && e.kind !== :nolimit && throw(ArgumentError(
-            "integrate: cannot find the limit of the antiderivative $F at $x = $p ($(sprint(showerror, e)))"))
+        if e isa GruntzError && e.kind !== :nolimit
+            text = "integrate: cannot find the limit of the antiderivative $F at $x = $p ($(sprint(showerror, e)))"
+            # (GruntzLimit has no kind for an infinite limit in a complex direction, only
+            # this text: the one place that reads an error's words)
+            throw(occursin("complex plane", e.msg) ? _error_for(:complex_infinity, text) : ArgumentError(text))
+        end
         throw(ArgumentError("integrate: the integral does not converge: the antiderivative $F has no limit at $x = $p"))
     end
     L

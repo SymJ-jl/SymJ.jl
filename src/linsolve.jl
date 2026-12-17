@@ -171,7 +171,7 @@ function solve(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple
         try
             return r isa Cases ? _map_cases(keepz, r) : keepz(r)
         catch err
-            (err isa ArgumentError && startswith(err.msg, _DIO_FAMILY_MSG)) || rethrow()
+            _reason(err) === :integer_family || rethrow()
             # a family not of integers in the free unknown the solver chose (x = √(z - 1)
             # from y = x², z = y + 1): another unknown left free (the solver keeps the last)
             for i in 1:(length(vs) - 1)
@@ -180,7 +180,7 @@ function solve(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple
                 out = try
                     r2 isa Cases ? _map_cases(keepz, r2) : keepz(r2)
                 catch err2
-                    (err2 isa ArgumentError && startswith(err2.msg, _DIO_FAMILY_MSG)) || rethrow()
+                    _reason(err2) === :integer_family || rethrow()
                     nothing
                 end
                 out === nothing || return out
@@ -208,7 +208,7 @@ function solve(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple
         # floats with symbols: as the rationals they stand for, the solutions' numbers
         # floats again, as for one equation (five floats and a parameter; decided
         # 2026-11-14, floats converted and retried everywhere)
-        (err isa ArgumentError && occursin("inexact coefficients", err.msg)) || rethrow()
+        _reason(err) === :inexact || rethrow()
         all(e -> _isexactex(e.lhs) && _isexactex(e.rhs), eqs) && rethrow()
         es = Relation[Relation(e.op, _exactfloats(e.lhs; short = true), _exactfloats(e.rhs; short = true)) for e in eqs]
         all(e -> _isexactex(e.lhs) && _isexactex(e.rhs), es) || rethrow()
@@ -562,7 +562,7 @@ function _solve_linear0(eqs, vars::Vector{Sym})
         atoms = Set{Sym}()
         all(e -> _poly_atoms!(atoms, numer_denom(e)[1]) && _poly_atoms!(atoms, numer_denom(e)[2]),
             Iterators.flatten((A, b))) ||
-            throw(ArgumentError("solve: inexact coefficients together with symbols are not supported"))
+            throw(_error_for(:inexact, "solve: inexact coefficients together with symbols are not supported"))
         # radicals among the coefficients: over the field they generate, its elements
         # normalized (√6√11 and √2√33 are one number; as independent generators a zero
         # pivot looked nonzero and the solutions were 0/0; SymPy #22852)

@@ -743,7 +743,11 @@ function _alternatives(run, (f, ps))
         [run(p) for p in ps]
     catch err
         (err isa ArgumentError || _isdivzero(err)) && length(ps) > 1 || rethrow()
-        throw(ArgumentError("solve: the case $f = 0 is not supported ($(sprint(showerror, err)))"))
+        text = "solve: the case $f = 0 is not supported ($(sprint(showerror, err)))"
+        # (its reason holds for the whole equation, except that an identity in the case is
+        # not one of the equation)
+        why = _reason(err)
+        throw(why === nothing || why === :identity ? ArgumentError(text) : _error_for(why, text))
     end
     length(rs) == 1 && return rs[1]
     all(r -> r isa AbstractVector && isempty(r), rs) && return rs[1]
@@ -825,7 +829,7 @@ function _solve_abs_split(e::Relation, x::Sym, B::Assumptions)
             # the branch an identity: every x of its sign (|x| = -x for x ≤ 0), less the
             # points where the equation is not defined (|x|/x = 1: x > 0), not every x
             # (SymPy #22259)
-            (err isa ArgumentError && occursin("every value", err.msg)) || rethrow()
+            _reason(err) === :identity || rethrow()
             S = _identity_branch_set(e, Relation(op, u, ZERO), x)
             S === nothing && rethrow()
             push!(sets, S)

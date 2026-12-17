@@ -208,7 +208,7 @@ function _solve_inequality0(r::Relation, x::Sym)
         # (Inf x > 0; SymPy #9037)
         (_has_nonfinite(n) || _has_nonfinite(d)) &&
             throw(ArgumentError("solve: $r has an infinite or NaN coefficient; no finite solutions are found from it"))
-        throw(ArgumentError("solve: an inequality with inexact coefficients is not supported yet"))
+        throw(_error_for(:inexact, "solve: an inequality with inexact coefficients is not supported yet"))
     end
     if !all(a -> _eq(a, x) || !has(a, x), atoms)
         S = _solve_inequality_continuous(r, x, atoms)

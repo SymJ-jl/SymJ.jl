@@ -48,7 +48,7 @@ function _solve_nonlinear(eqs::Vector{<:Relation}, vars::Vector{Sym})
     try
         return _solve_polynomial_system(eqs, vars)
     catch err
-        (err isa ArgumentError && occursin("must be polynomial or rational", sprint(showerror, err))) || rethrow()
+        _reason(err) === :not_polynomial || rethrow()
         sols = _solve_triangular(eqs, vars)
         sols === nothing && (sols = _solve_by_elimination(eqs, vars))
         sols === nothing ? rethrow() : return sols
@@ -160,7 +160,7 @@ function _solve_radical_system(eqs::Vector{<:Relation}, vars::Vector{Sym})
     catch err
         err isa ArgumentError || rethrow()
         # (a basis that did not finish: that reason, not "must be polynomial" after it)
-        occursin("did not finish", sprint(showerror, err)) && rethrow()
+        _reason(err) === :unfinished && rethrow()
         return nothing
     end
     out = Dict{Sym,Sym}[]
@@ -271,7 +271,7 @@ function _solve_polynomial_system(eqs::Vector{<:Relation}, vars::Vector{Sym})
         end
         for a in atoms
             !any(v -> _eq(a, v), vars) && any(v -> has(a, v), vars) &&
-                throw(ArgumentError("solve: nonlinear systems must be polynomial or rational in $(join(vars, ", ")), not involve $a"))
+                throw(_error_for(:not_polynomial, "solve: nonlinear systems must be polynomial or rational in $(join(vars, ", ")), not involve $a"))
         end
         iszero(n) || push!(nums, n)
     end
@@ -336,17 +336,17 @@ function _solve_algebraic(nums::Vector{Sym}, vars::Vector{Sym})
     try
         return _solve_groebner(nums, vars)
     catch e
-        e isa ArgumentError && e.msg == _GROEBNER_ALGEBRAIC_MSG || rethrow()
+        _reason(e) === :algebraic || rethrow()
     end
     # (the new variables last, else first: with im and parameters, a x + i a y = c, the
     # basis with r last met the same vanishing coefficient; SymPy #23889)
     out = try
         _solve_lifted(nums, vars, false)
     catch e
-        e isa ArgumentError && e.msg == _GROEBNER_ALGEBRAIC_MSG || rethrow()
+        _reason(e) === :algebraic || rethrow()
         _solve_lifted(nums, vars, true)
     end
-    out === nothing && throw(ArgumentError(_GROEBNER_ALGEBRAIC_MSG))
+    out === nothing && throw(_error_for(:algebraic, _GROEBNER_ALGEBRAIC_MSG))
     out
 end
 
