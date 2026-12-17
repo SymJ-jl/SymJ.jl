@@ -241,7 +241,7 @@ function _buchberger(F::Vector{_GP{C,W}}, ctx::_GCtx{W}) where {C,W}
         # (and one that takes too long: reductions with ever larger coefficients, the term
         # count small; a Lagrange system with √(1 - a²), √(1 - b²) ran past minutes, as in
         # SymPy; #17960)
-        time() - t0 > _GROEBNER_MAX_SECONDS && throw(ArgumentError("groebner: the basis did not finish within $(Int(_GROEBNER_MAX_SECONDS)) s; the system is too large to solve exactly. Try fewer unknowns, numbers for parameters, or a numeric method"))
+        time() - t0 > _GROEBNER_MAX_SECONDS && throw(_error_for(:unfinished, "groebner: the basis did not finish within $(Int(_GROEBNER_MAX_SECONDS)) s; the system is too large to solve exactly. Try fewer unknowns, numbers for parameters, or a numeric method"))
         best = 1
         for t in 2:length(B)
             (B[t].sugar, B[t].lk) < (B[best].sugar, B[best].lk) && (best = t)
@@ -462,7 +462,7 @@ const _GROEBNER_ALGEBRAIC_MSG =
     "which are taken as parameters; replace one (sqrt(3)) by a variable r, last, and add r^2 - 3"
 function _gtosym(p::_GP, ctx, vars; monic::Bool = true)
     lc = _gsym(p.c[1])
-    monic && iszero(lc) && throw(ArgumentError(_GROEBNER_ALGEBRAIC_MSG))
+    monic && iszero(lc) && throw(_error_for(:algebraic, _GROEBNER_ALGEBRAIC_MSG))
     _add_many(_cnorm(monic ? _gsym(c) / lc : _gsym(c)) * _gmonosym(ctx, m, vars) for (m, c) in zip(p.m, p.c))
 end
 

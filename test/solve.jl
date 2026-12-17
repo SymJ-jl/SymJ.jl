@@ -938,3 +938,36 @@ end
     @test_throws ArgumentError solve([x^3 + y^3 ~ 9], [x, y]; assume = Z2)
     @test_throws ArgumentError solve([x^2 + y^2 ~ 25, x + y ~ z], [x, y, z]; assume = (Z2..., z ∈ ℤ))
 end
+
+@testset "errors with a reason" begin
+    @syms x a
+    caught(f) = try f(); nothing catch err; err end
+    every = caught(() -> solve(x / x ~ 1, x))
+    # an ArgumentError as any other, its text a string
+    @test every isa ArgumentError
+    @test SymJ._reason(every) === :identity
+    @test startswith(sprint(showerror, every), "ArgumentError: solve: every value of x satisfies")
+    @test String(every.msg) == every.msg
+    # the points left out are in the text, the reason is the same
+    but = caught(() -> solve(x / (x - 1) - 1 / (x - 1) ~ 1, x))
+    @test SymJ._reason(but) === :identity
+    @test occursin("except x = 1", but.msg)
+    @test SymJ._reason(caught(() -> SymJ._solve_eq(1.5x ≫ 1, x))) === :inexact
+    @test SymJ._reason(ArgumentError("solve: every value")) === nothing
+    @test SymJ._reason(DivideError()) === nothing
+    # an identity in one case is not the equation's: quoted, without its reason; floats are
+    wrapped(e) = caught(() -> SymJ._alternatives(_ -> throw(e), (a, [1, 2])))
+    @test occursin("every value", wrapped(every).msg)
+    @test SymJ._reason(wrapped(every)) === nothing
+    @test SymJ._reason(wrapped(SymJ._error_for(:inexact, "floats"))) === :inexact
+    # the others
+    @test SymJ._reason(caught(() -> SymJ._solve_eq(x + sin(x) ~ 1, x))) === :mixed
+    @test SymJ._reason(caught(() -> SymJ._solve_polynomial_system([sin(x) + a ~ 1, x * a ~ 1], [x, a]))) === :not_polynomial
+    @test SymJ._reason(caught(() -> SymJ._dio_check_families([Dict(x => sqrt(25 - a^2), a => a)], [x, a],
+                                                             SymJ.Assumptions(x ∈ ℤ, a ∈ ℤ)))) === :integer_family
+    # no code reads the words of an error (GruntzLimit's "complex plane" apart)
+    src = joinpath(dirname(@__DIR__), "src")
+    words = [l for f in readdir(src; join = true) if endswith(f, ".jl") for l in eachline(f)
+             if occursin(r"(occursin|startswith|contains)\(.*(\.msg|showerror)|\.msg\s*==", l)]
+    @test length(words) == 1
+end

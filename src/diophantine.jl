@@ -73,7 +73,6 @@ catch err
     false
 end
 
-const _DIO_FAMILY_MSG = "solve: the integer solutions of this system are not implemented"
 const _INT_RAY_MSG = "solve: with these facts the integer solutions are a family cut to a ray (n ≥ k) or by inequalities, which solve does not write; SymJ.solveset(eqs, vars; domain = ℤ, assume = (…)) gives them"
 
 # a solution of a system with integer unknowns that gives one of them as a family in free
@@ -96,7 +95,8 @@ function _dio_check_families(sols, vs::Vector{Sym}, A)
                 all(ev -> sum(ev) <= 1, exponent_vectors(P)) && continue
                 all(c -> c.kind != NUMBER || _isinteger(c, Assumptions()) === true, coefficients(P)) && continue
             end
-            throw(ArgumentError(_DIO_FAMILY_MSG * " (the real solutions have $v = $w)"))
+            throw(_error_for(:integer_family,
+                "solve: the integer solutions of this system are not implemented (the real solutions have $v = $w)"))
         end
     end
     sols
