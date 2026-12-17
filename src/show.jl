@@ -1,4 +1,10 @@
 # Printing. Output is valid Julia syntax where possible (`im`, `π`, `ℯ`, `sqrt`, `exp`).
+#
+# Printing does no algebra: no factor, expand, subs, simplify or the like; what needs
+# them is worked out when the expression is made. Error messages everywhere interpolate
+# expressions, so whatever show calls, `sin` and `expand` may call too as far as the
+# compiler knows: with factor and subs here, a package that invalidates any of that code
+# (ForwardDiff, Plots) made the first `sin(x)` recompile for seconds.
 
 const P_ADD, P_MUL, P_POW, P_ATOM = 1, 2, 3, 4
 
@@ -28,6 +34,19 @@ const _SHOW_MEMO = ScopedValue{Union{Nothing,Tuple{IdDict{Sym,String},IdDict{Sym
 function _memo_str(x::Sym)
     m = _SHOW_MEMO[]
     m === nothing ? sprint(_show, x, 0) : get!(() -> sprint(_show, x, 0), m[1], x)
+end
+
+# a bound symbol printed as another (DifferenceRoot's recurrence, in the variable it is
+# applied to): the kept strings are by subexpression, so they start anew under a renaming
+const _SHOW_RENAME = ScopedValue{Union{Nothing,Pair{Sym,Sym}}}(nothing)
+function _shown(x::Sym)
+    r = _SHOW_RENAME[]
+    r !== nothing && x.kind == SYMBOL && _eq(x, r.first) ? r.second : x
+end
+function _show_renamed(f, r::Pair{Sym,Sym})
+    r = r.first => _shown(r.second)                # (inside another renaming)
+    _eq(r.first, r.second) && return f()
+    with(f, _SHOW_RENAME => r, _SHOW_MEMO => (IdDict{Sym,String}(), IdDict{Sym,Float64}(), IdDict{Sym,String}()))
 end
 Base.show(io::IO, ::MIME"text/plain", x::Sym) = show(io, x)
 
@@ -60,7 +79,7 @@ function _show(io::IO, x::Sym, p::Int)
     if k == NUMBER
         _show_num(io, x.num)
     elseif k == SYMBOL || k == PARAMETER
-        print(io, x.name)
+        print(io, _shown(x).name)
     elseif k == CONSTANT
         print(io, x.name === :pi ? "π" : x.name === :E ? "ℯ" : x.name)
     elseif k == ADD
@@ -195,7 +214,7 @@ function _degree(x::Sym)::Float64
     m === nothing ? _degree_raw(x) : get!(() -> _degree_raw(x), m[2], x)
 end
 function _degree_raw(x::Sym)::Float64
-    k = x.kind
+    k = _shown(x).kind
     k == SYMBOL && return 1.0
     k == PARAMETER && return 0.0      # order terms by the variables: a*x^2 + b*x + c
     (k == NUMBER || k == CONSTANT || k == FN) && return 0.0

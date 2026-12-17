@@ -69,7 +69,7 @@ SymJ works on Julia 1.12 and later, but the experience differs by version. Times
 
 Precompilation is slow because of the volume of code, and because SymJ's methods call one another in one large cycle. While precompiling, Julia may print a notice that inference is "exceeding 2501 frames (may be slow)". It is harmless.
 
-The first calls in a session are slow when Plots is loaded too, before or after SymJ: about 5 s for a first `sin(x)` and 20 s for the first of `simplify`, `solve` and `integrate` (more for `limit`) on Julia 1.13.5, where they are immediate with SymJ alone. Packages that Plots loads add methods to basic Base functions, which makes Julia discard much of SymJ's compiled code and compile it again when it is needed. This happens once per session.
+The first calls in a session are slow when Plots is loaded too, before or after SymJ: about 1 s for a first `sin(x)`, 3 s for a first `diff`, and 17–28 s for the first of `simplify`, `solve` and `integrate` (more for `limit`) on Julia 1.13.5, where they are immediate with SymJ alone. Packages that Plots loads add methods to basic Base functions, which makes Julia discard much of SymJ's compiled code and compile it again when it is needed. This happens once per session.
 
 > [!WARNING]
 > **The REPL can stall for minutes while it infers SymJ calls.**

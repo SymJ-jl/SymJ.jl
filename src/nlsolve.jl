@@ -569,7 +569,9 @@ function _backsub(G::Vector{Sym}, vars::Vector{Sym}, k::Int, sol::Dict{Sym,Sym},
         push!(qs, q); push!(gs, g)
     end
     isempty(qs) && return _backsub(G, vars, k - 1, sol, degen)      # x is free
-    p = sortperm(qs; by = q -> _xdegree(q, x))
+    # (the degrees found first, not by the sort: Julia 1.13 recorded 30 000 dependencies for
+    # a sort that calls _xdegree, and took a second more to load them)
+    p = sortperm(Int[_xdegree(q, x) for q in qs])
     qs, gs = qs[p], gs[p]
     # where a factor common to q's coefficients vanishes, x is free there. With radicals
     # of the values above in it (c - √(1 - c²), c free), the factor of the basis element

@@ -160,6 +160,12 @@ end
         @test SymJ.kind(s) == FN && s.name === :DifferenceRoot
         @test [subs(s, n => m) for m in 0:6] == [sum(binomial(m, j)^3 for j in 0:m) for m in 0:6]
         @test string(s) == "DifferenceRoot((n + 2)^2*y(n + 2) - (7*n^2 + 21*n + 16)*y(n + 1) - 8*(n + 1)^2*y(n) ~ 0, y(0) => 1, y(1) => 2)"
+        # printed without algebra: the coefficients are kept factored, the variable renamed
+        @test string(subs(s, n => a)) == replace(string(s), r"\bn\b" => "a")
+        @test startswith(string(subs(s, n => n + 1)), "DifferenceRoot((k + 2)^2*y(k + 2) - ")
+        @test endswith(string(subs(s, n => n + 1)), ")(n + 1)")
+        @test string(expand(s)) == string(s)
+        @test string(simplify(s)) == string(s)
         @test subs(subs(s, n => n + 1), n => 2) == 56
         @test subs(s, n => 200) == sum(binomial(big(200), j)^3 for j in 0:200)
     end
