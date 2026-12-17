@@ -130,6 +130,24 @@ import RecipesBase
             v = setprecision(() -> H(1, big(1) / 3, big(4) / 3, big(3) / 4), BigFloat, 256)
             @test abs(v - sum(big(3 // 4)^n / (3n + 1) for n in 0:700)) < big(10.0)^-70
         end
+        # near 1 with b - a an integer, c - a - b not one: the series took 13 s at 0.99999
+        let H = SymJ.HypergeometricSupport._hyp2f1, S = SymJ.HypergeometricSupport._hyp2f1_series
+            @test (@elapsed @test N(HF._₂F₁(Sym(1 // 3), Sym(4 // 3), Sym(7 // 3), Sym(99999 // 100000))) ≈
+                HF._₂F₁(1 / 3, 4 / 3, 7 / 3, 0.99999) rtol = 1e-12) < 5
+            setprecision(BigFloat, 256) do
+                q(r) = big(numerator(r)) / denominator(r)
+                # (the last two: c - b, c - a an integer ≤ 0, where HypergeometricFunctions threw)
+                for (a, b, c) in ((1 // 3, 4 // 3, 7 // 3), (-7 // 10, 3 // 10, 13 // 10), (1 // 2, 1 // 2, 5 // 3), (1 // 3, 7 // 3, 11 // 5),
+                                  (7 // 3, 16 // 3, 4 // 3), (23 // 3, 29 // 3, 5 // 3)),
+                        z in (99 // 100, 9 // 10, 3 // 5)
+                    v = setprecision(() -> S(q(a), q(b), q(c), q(z)), BigFloat, 400)
+                    @test abs(H(q(a), q(b), q(c), q(z)) - v) < big(10.0)^-70 * abs(v)
+                end
+            end
+            # c - a - b an integer: still the series, under SymJ's time limit
+            u = HF._₂F₁(Sym(1 // 3), Sym(4 // 3), Sym(5 // 3), Sym(999999 // 1000000))
+            @test (@elapsed @test_throws SymJ.TimeLimitExceeded SymJ.with_time_limit(() -> N(u), 0.5)) < 10
+        end
     end
 
     @testset "PolyLog" begin
