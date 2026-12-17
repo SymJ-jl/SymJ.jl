@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simplification — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=fd99a2e2">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=77068ced">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Simplification — SymJ.jl">
   <meta property="og:title" content="Simplification — SymJ.jl">
@@ -80,7 +80,7 @@
 <div class="md-docstring" id="SymJ.simplify">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L644-L677" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L644-L677" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -118,7 +118,7 @@ simplify(1 - cos(x)^2)                           # sin(x)^2</code></pre>
 <div class="md-docstring" id="SymJ.refine">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.refine</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L19-L47" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L19-L47" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -153,7 +153,7 @@ refine(x &gt; 0; assume = @assume(x &gt; 1))          # true</code></pre>
 <div class="md-docstring" id="SymJ.estimate_expand_size-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.estimate_expand_size</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L1659-L1672" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L1659-L1672" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -170,7 +170,7 @@ refine(x &gt; 0; assume = @assume(x &gt; 1))          # true</code></pre>
 <div class="md-docstring" id="SymJ.expand_log-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.expand_log</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L2411-L2426" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L2411-L2426" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -189,7 +189,7 @@ SymJ.expand_log(log(x * y))                                     # log(x*y): unde
 <div class="md-docstring" id="SymJ.expand_trig-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.expand_trig</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L1918-L1935" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L1918-L1935" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -209,7 +209,7 @@ SymJ.expand_trig(tan(2x))         # 2*tan(x)/(1 - tan(x)^2)</code></pre>
 <div class="md-docstring" id="SymJ.simplify_hyperbolic-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify_hyperbolic</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L1906-L1915" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L1906-L1915" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -222,7 +222,7 @@ SymJ.expand_trig(tan(2x))         # 2*tan(x)/(1 - tan(x)^2)</code></pre>
 <div class="md-docstring" id="SymJ.simplify_log-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify_log</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L2322-L2334" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L2322-L2334" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -242,7 +242,7 @@ SymJ.expand_trig(tan(2x))         # 2*tan(x)/(1 - tan(x)^2)</code></pre>
 <div class="md-docstring" id="SymJ.simplify_powers-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify_powers</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L1799-L1807" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L1799-L1807" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -255,7 +255,7 @@ SymJ.expand_trig(tan(2x))         # 2*tan(x)/(1 - tan(x)^2)</code></pre>
 <div class="md-docstring" id="SymJ.simplify_radicals-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify_radicals</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L2434-L2447" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L2434-L2447" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -277,7 +277,7 @@ SymJ.expand_trig(tan(2x))         # 2*tan(x)/(1 - tan(x)^2)</code></pre>
 <div class="md-docstring" id="SymJ.simplify_rational-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify_rational</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L1790-L1796" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L1790-L1796" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -290,7 +290,7 @@ SymJ.expand_trig(tan(2x))         # 2*tan(x)/(1 - tan(x)^2)</code></pre>
 <div class="md-docstring" id="SymJ.simplify_trig-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify_trig</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/simplify.jl#L1883-L1903" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/simplify.jl#L1883-L1903" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -310,7 +310,7 @@ SymJ.simplify_trig((exp(im*x) + exp(-im*x)) / 2) # cos(x)</code></pre>
 <div class="md-docstring" id="SymJ.factor_trig-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.factor_trig</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/factortrig.jl#L13-L43" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/factortrig.jl#L13-L43" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -335,7 +335,7 @@ SymJ.factor_trig(sin(a) + cos(a))      # cos(a) + sin(a): no factorization</code
 <div class="md-docstring" id="SymJ.combine_trig-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.combine_trig</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/trigcombine.jl#L3-L28" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/trigcombine.jl#L3-L28" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -358,7 +358,7 @@ SymJ.combine_trig(a*sin(x) + a*cos(x); phase = true)   # sqrt(2)*a*cos(x - pi/4)
 <div class="md-docstring" id="SymJ.simplify_gamma-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify_gamma</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/gammasimp.jl#L15-L33" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/gammasimp.jl#L15-L33" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -379,7 +379,7 @@ SymJ.simplify_gamma(gamma(x) * gamma(1 - x))                     # π/sin(πx)</
 <div class="md-docstring" id="SymJ.rewrite-Tuple{Any, Union{Function, SymJ.AbstractSymbolic}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.rewrite</code> — <span class="md-docstring-sig">Tuple{Any, Union{Function, SymJ.AbstractSymbolic}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/rewrite.jl#L115-L149" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/rewrite.jl#L115-L149" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -417,7 +417,7 @@ SymJ.rewrite(sin(x) + cos(x), sin =&gt; exp) # only sin rewritten</code></pre>
 <div class="md-docstring" id="SymJ.simplify_denominator-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.simplify_denominator</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/0dbafd483b978b0ad83cef6719cf433451d22ef0/src/radsimp.jl#L3-L18" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/78a0183f7515d23f675107df6b298d06401693d5/src/radsimp.jl#L3-L18" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -451,6 +451,6 @@ SymJ.simplify_denominator(1 / (sqrt(x) + 1))                       # (1 - √x)/
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=fd99a2e2"></script>
+  <script src="../../assets/materialdocs.js?v=77068ced"></script>
 </body>
 </html>
