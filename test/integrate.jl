@@ -32,6 +32,20 @@
     @test la(log(x), 1 / x + log(x)) == log(abs(x))                                     # as before
     @test la(log(log(x)), SymJ.piecewise(x ≫ 1 => 1 / (x * log(x)), true => 0)) == log(log(x))
 
+    # an inverse function that is not real on part of the interval: an error, not a value on
+    # one side of its cut
+    let chk(f, a, b) = SymJ._check_real_inverses(f, x, Sym(a), Sym(b)), a = Sym(:a)
+        for (f, lo, hi) in ((asin(x), 0, 9), (acos(x), 2, 3), (x * acos(1 / x), Sym(1) / 10, 100), (asin(x), 0, Sym(101) / 100),
+                            (acosh(x), 0, 2), (atanh(x), 2, 3), (asin(x) / (1 + x^2), 0, Inf), (abs(asin(x)), 0, 2))
+            @test_throws ArgumentError chk(f, lo, hi)
+            @test_throws ArgumentError integrate(f, (x, lo, hi))
+        end
+        for (f, lo, hi) in ((asin(x), -1, 1), (acosh(x), 1, 2), (atanh(x), 0, 1), (acoth(x), 2, 3), (asec(x), 1, Inf),
+                            (atan(x), -9, 9), (asin(x), 0, a), (asin(a * x), 0, 9), (log(x), -1, 0), (sqrt(x), -1, 1))
+            @test chk(f, lo, hi) === nothing
+        end
+    end
+
     # integrate(ex): the unevaluated integrals in ex
     @test integrate(SymJ.Integral(x^3, (x, 0, 2))) == 4
 
