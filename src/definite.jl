@@ -73,6 +73,36 @@ function (a::_PathAntider)(g2, t2, A)
     end
 end
 
+# An error when an inverse function in f is not real on part of (lo, hi), asin(x) on (0, 9):
+# its real domain is an interval that the limits leave, a mistake in them more likely than a
+# wish for a value on one side of the branch cut (√x and log x have their principal values,
+# ∫ log x from -1 to 0 is iπ - 1). By samples, numeric limits and no parameters only.
+const _BOUNDED_INVERSES = (:asin, :acos, :asec, :acsc, :acosh, :asech, :atanh, :acoth)
+function _check_real_inverses(f::Sym, x::Sym, lo, hi)
+    (lo isa Sym && hi isa Sym && _has_fn(f, _BOUNDED_INVERSES)) || return
+    (_hassymbol(lo) || _hassymbol(hi) || !all(p -> _eq(p, x), free_symbols(f))) && return
+    nodes = Sym[]
+    _replace_walk(f) do t
+        t.kind == FN && t.name in _BOUNDED_INVERSES && has(t, x) && push!(nodes, t)
+        nothing
+    end
+    isempty(nodes) && return
+    val(e, t) = try ComplexF64(_evalc(subs(e, x => Sym(t)))) catch err; err isa InterruptException && rethrow(); ComplexF64(NaN) end
+    nonreal(z) = isfinite(z) && abs(imag(z)) > 1e-9 * (1 + abs(z))
+    e1(p) = _isinfpt(p) ? (p.num < N0 ? -1.0 : 1.0) : (v = real(_evalc(p)); v / (1 + abs(v)))
+    # (s in (-1, 1) for t = s/(1 - |s|) on the line; more of them toward the ends)
+    a, b = minmax(e1(lo), e1(hi))
+    for i in 1:40
+        s = a + (b - a) * (1 - cospi((i - 0.5 + 0.1234) / 40.25)) / 2
+        t = s / (1 - abs(s))
+        for n in nodes
+            if nonreal(val(n, t)) && !nonreal(val(n.args[1], t))
+                throw(ArgumentError("integrate: $n is not real on all of the interval from $lo to $hi (at $x = $(round(t; sigdigits = 4)), for one)"))
+            end
+        end
+    end
+end
+
 # ∫ f dx over (x, lo, hi); antider(f, x, A) is an antiderivative under the assumptions A
 function _definite_integral(f, xab::Tuple, assume, antider; principal_value::Bool = false)
     length(xab) == 3 || throw(ArgumentError("integrate: give the limits as (x, a, b)"))
@@ -96,6 +126,7 @@ function _definite_integral(f, xab::Tuple, assume, antider; principal_value::Boo
             Base.inferencebarrier(_definite_integral)(g, (t, ZERO, ONE), assume, anti; principal_value)
         end
     end
+    _ON_PATH[] || _check_real_inverses(Sym(f), x, lo, hi)
     # over the whole line, a product with two or more deltas in x: sifted by one, δ(m x + c)
     # at a = -c/m (weight 1/|m|), the rest (the other deltas too) taken there:
     # ∫ x₂ δ(x - x₂) δ(x₂ - x₁) dx₂ = x δ(x - x₁) (SymPy #5588)
