@@ -526,13 +526,53 @@ function _indefinite(ex::Sym, x::Sym; assume = nothing, kw...)
     rs = Ax === nothing ? (x,) : (x, ps...)
     Ax === nothing && (Ax = _with_fact(A1, x ∈ ℝ))
     ex = _realsyms(ex, rs)
+    ex0 = ex
     Ax === nothing || (ex = _split_radicals(ex, Ax))
     # real and imaginary parts the assumptions resolve (|exp(w)|² = exp(2 re w) with
     # re w a rational function; SymPy #26102)
     if Ax !== nothing && _has_fn(ex, (:real, :imag, :conj, :abs))
         ex = _refine(ex, Ax)
     end
-    _haspieces(ex, x) && return with(() -> _integrate_pieces(ex, x, integ), _PIECES_ASSUME => Ax)
+    # (a power with a symbol in its exponent: whether the pieces can be joined at a zero of u
+    # is open, and the limits there ran for minutes, ∫ (d x)^m (c x²)^(3/2) (a + b x)^n dx)
+    if _LOCAL_SIGNS[] && _has_fn(ex, (:abs,)) && _symbolic_power(ex, x)
+        F = _integrate_local_signs(ex, x, integ)
+        F === nothing || return F
+    end
+    # by pieces, with |csc u| as 1/|sin u| and the like when the integrand is then periodic
+    # (the points where they change are found for sin and cos only: ∫ |tan x| dx had one at
+    # 0 alone, and was wrong past ±π/2); when that fails, an antiderivative between the
+    # points where they change, if it has no jump where the integrand is finite (x|sin x| is
+    # an error, not (sin x - x cos x)|sin x|/sin x)
+    by_pieces = let ex = ex, ex0 = ex0, Ax = Ax
+        pieces(e) = with(() -> _integrate_pieces(e, x, integ), _PIECES_ASSUME => Ax)
+        function first_route(e)
+            _LOCAL_SIGNS[] || return pieces(e)
+            e2 = _abs_by_sin_cos(ex, x)
+            isequal(e2, ex) && return pieces(e)
+            # (|coth u|^(4/3) from (coth⁴u)^(1/3): the radical as it was first; the limits that
+            # join its pieces took minutes)
+            if _fractional_abs(ex, x) && !_haspieces(piecewise(ex0), x)
+                F = _try_integ(integ, ex0)
+                F !== nothing && (_no_jumps(F, ex, x) ? (return F) :
+                    throw(ArgumentError("integrate: the antiderivative found for $ex0 jumps where the integrand is finite")))
+            end
+            _has_fn(e2, (:sinh,)) || _trig_period(e2, x) !== nothing ||
+                throw(ArgumentError("integrate: an antiderivative of $ex for all of its infinitely many pieces was not found"))
+            pieces(piecewise(e2))
+        end
+        e -> try
+            first_route(e)
+        catch err
+            (_LOCAL_SIGNS[] && (err isa ArgumentError || _isdivzero(err))) || rethrow()
+            F = _integrate_local_signs(ex, x, integ)
+            # (|u|^(4/3) from (u⁴)^(1/3): the integrand with the radical as it was)
+            F === nothing && !_haspieces(piecewise(ex0), x) && (F = _try_integ(integ, ex0))
+            F !== nothing && _no_jumps(F, ex, x) || rethrow()
+            F
+        end
+    end
+    _haspieces(ex, x) && return by_pieces(ex)
     # a piecewise function of the parameters only (u(y) in (x - u(y))²): a constant for the
     # integrator, put back after (the integrator compared its conditions as numbers)
     _has_fn(ex, (:piecewise,)) && return _integ_xfree_pieces(integ, ex, x)
@@ -558,9 +598,104 @@ function _indefinite(ex::Sym, x::Sym; assume = nothing, kw...)
             isequal(er, ex) && rethrow()
             return integ(er)
         end
-        with(() -> _integrate_pieces(pw, x, integ), _PIECES_ASSUME => Ax)
+        by_pieces(pw)
     end
 end
+
+# an indefinite integral, where an antiderivative on each interval between the points where
+# a |u| changes will do (not a definite integral's, which wants a continuous one)
+const _LOCAL_SIGNS = ScopedValue(true)
+
+_try_integ(integ, f::Sym) = try
+    F = integ(f)
+    F isa Sym ? F : nothing
+catch err
+    err isa InterruptException && rethrow()
+    nothing
+end
+
+# ∫ g(x) Π|uᵢ|^pᵢ dx for integers pᵢ, as Π(|uᵢ|/uᵢ) ∫ g Πuᵢ^pᵢ dx over the odd pᵢ: the signs
+# |u|/u are constant between the zeros and poles of the uᵢ, so this is an antiderivative on
+# each interval between them (∫ √(a csc²x) dx, whose intervals _integrate_pieces does not find).
+# nothing for another integrand, or without an answer.
+function _integrate_local_signs(ex::Sym, x::Sym, integ)
+    fs = ex.kind == MUL ? collect(zip(ex.args, ex.exps)) : ex.kind == POW ? [(ex.args[1], ex.args[2])] : [(ex, ONE)]
+    s, g = ONE, ex.kind == MUL ? Sym(ex.num) : ONE
+    found = false
+    for (b, p) in fs
+        if b.kind == FN && b.name === :abs && has(b, x)
+            (p.kind == NUMBER && isexact(p.num) && _isint(p.num)) || return nothing
+            u = b.args[1]
+            g *= u^p
+            isodd(_numerator(p.num)) && (s *= b / u)
+            found = true
+        else
+            g *= b^p
+        end
+    end
+    (found && !_haspieces(g, x)) || return nothing
+    F = _try_integ(integ, g)
+    F === nothing ? nothing : s * F
+end
+
+# does e have |u|^p, u with x, p a number and not an integer?
+_fractional_abs(e::Sym, x::Sym) =
+    (e.kind == MUL && any(i -> e.args[i].kind == FN && e.args[i].name === :abs && has(e.args[i], x) &&
+        e.exps[i].kind == NUMBER && !_isint(e.exps[i].num), eachindex(e.args))) ||
+    (e.kind == POW && e.args[1].kind == FN && e.args[1].name === :abs && has(e.args[1], x) &&
+        e.args[2].kind == NUMBER && !_isint(e.args[2].num)) ||
+    any(a -> _fractional_abs(a, x), e.args)
+
+# |csc u| as 1/|sin u|, and so for sec, tan, cot, csch and coth (cosh u > 0)
+function _abs_by_sin_cos(e::Sym, x::Sym)
+    _replace_walk(e) do t
+        (t.kind == FN && t.name === :abs && has(t, x) && t.args[1].kind == FN && length(t.args[1].args) == 1) || return nothing
+        f, u = t.args[1].name, t.args[1].args[1]
+        f === :csc ? 1 / abs(sin(u)) : f === :sec ? 1 / abs(cos(u)) :
+        f === :tan ? abs(sin(u)) / abs(cos(u)) : f === :cot ? abs(cos(u)) / abs(sin(u)) :
+        f === :csch ? 1 / abs(sinh(u)) : f === :coth ? cosh(u) / abs(sinh(u)) : nothing
+    end
+end
+
+# Is F, an antiderivative of ex on each interval between the points where a |u| in ex changes,
+# without a jump at those where ex is finite? By values on both sides of them, at sample
+# values of the parameters; u a trigonometric or hyperbolic function of a k x + c, its points
+# k x + c = jπ/2 or 0. false when that cannot be told.
+function _no_jumps(F::Sym, ex::Sym, x::Sym)
+    us = Sym[]
+    _replace_walk(ex) do t
+        t.kind == FN && t.name === :abs && has(t, x) && push!(us, t.args[1])
+        nothing
+    end
+    ps = [p => Sym(113 + 37i) / 100 for (i, p) in enumerate(_sort_by_name!(Sym[p for p in union(free_symbols(F), free_symbols(ex)) if !_eq(p, x)]))]
+    Fn, en = subs(F, ps...), subs(ex, ps...)
+    val(e, t) = try ComplexF64(_evalc(subs(e, x => Sym(t)))) catch err; err isa InterruptException && rethrow(); complex(NaN) end
+    δ = 1e-6
+    for u in us
+        (u.kind == FN && length(u.args) == 1) || return false
+        zs = u.name in (:sin, :cos, :tan, :cot, :sec, :csc) ? [j * π / 2 for j in -2:3] :
+             u.name in (:sinh, :tanh, :coth, :csch) ? [0.0] : return false
+        a = subs(u.args[1], ps...)
+        k = expand(diff(a, x))
+        (k.kind == NUMBER && !iszero(k)) || return false
+        k, c = real(val(k, 0.0)), real(val(a, 0.0))
+        for z in zs
+            x0 = (z - c) / k
+            el, er = val(en, x0 - δ), val(en, x0 + δ)
+            (isnan(el) || isnan(er)) && return false
+            max(abs(el), abs(er)) > 1e-3 / δ && continue          # singular there
+            Fl, Fr = val(Fn, x0 - δ), val(Fn, x0 + δ)
+            # (not its imaginary part, which a log of a negative number shifts)
+            abs(real(Fr) - real(Fl)) <= 1e-3 * max(1, abs(Fl)) || return false
+        end
+    end
+    !isempty(us)
+end
+
+# does e have a power of an expression in x whose exponent has a symbol (not x): x^m
+_symbolic_power(e::Sym, x::Sym) = _has_node(e, t ->
+    t.kind == POW ? has(t.args[1], x) && _hassymbol(t.args[2]) && !has(t.args[2], x) :
+    t.kind == MUL && any(((b, p),) -> has(b, x) && _hassymbol(p) && !has(p, x), zip(t.args, t.exps)))
 
 # a series, term by term (SymPy #4831)
 _integral(s::SymSeries, x::Sym; kw...) = _integrate_series(s, x)
@@ -577,7 +712,7 @@ _integral(s::SymSeries, x::Sym; kw...) = _integrate_series(s, x)
 # (domain = :complex: no definite integrals in a complex variable)
 _integral(ex::Union{Sym,Cases}, xab::Tuple, more::Tuple...; kw...) =
     _iscomplex(kw) ? throw(ArgumentError("integrate: definite integration with domain = :complex is not supported")) :
-    _integrator().scope(() -> _integrate_definite(ex, xab, more...; kw...), :definite)
+    _integrator().scope(() -> with(() -> _integrate_definite(ex, xab, more...; kw...), _LOCAL_SIGNS => false), :definite)
 function _integrate_definite(ex::Union{Sym,Cases}, xab::Tuple, more::Tuple...; assume = nothing,
                              principal_value::Bool = false, drop_removable_singularities::Bool = false, kw...)
     antider = (f, x, A) -> _indefinite(f, x; assume = A, kw...)

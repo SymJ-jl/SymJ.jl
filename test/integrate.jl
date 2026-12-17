@@ -11,6 +11,26 @@
     @test_throws ArgumentError integrate(1 / (1 + x^2), x)             # no rule
     @test_throws ArgumentError integrate(x^2, x; domain = :nowhere)
 
+    # ∫ g |u|^p as (|u|/u) ∫ g u^p, an antiderivative between the points where u changes sign
+    # (∫ √(a csc²x) dx, whose points the pieces' route does not find)
+    let a = Sym(:a), m = Sym(:m), got = Ref{Any}(nothing)
+        stub(f) = (got[] = f; Sym(:F))
+        loc(e) = (got[] = nothing; SymJ._integrate_local_signs(e, x, stub))
+        @test loc(sqrt(a) * abs(csc(x))) == abs(csc(x)) / csc(x) * Sym(:F) && got[] == sqrt(a) * csc(x)
+        @test loc(abs(x)^3 * x^m) == abs(x) / x * Sym(:F) && isequal(got[], x^3 * x^m)
+        @test loc(abs(csc(x))^-5) == abs(csc(x)) / csc(x) * Sym(:F) && got[] == csc(x)^-5
+        @test loc(abs(x)^Sym(4 // 3)) === nothing && loc(x^2) === nothing && loc(abs(x) + 1) === nothing
+        @test SymJ._integrate_local_signs(abs(x), x, f -> throw(ArgumentError("no"))) === nothing
+        # taken only without a jump where the integrand is finite
+        @test SymJ._no_jumps(-sqrt(a) * abs(csc(x)) * atanh(cos(x)) / csc(x), sqrt(a) * abs(csc(x)), x)
+        @test SymJ._no_jumps(-log(cos(a * x)) * abs(tan(a * x)) / (a * tan(a * x)), abs(tan(a * x)), x)
+        @test !SymJ._no_jumps((sin(x) - x * cos(x)) * abs(sin(x)) / sin(x), x * abs(sin(x)), x)
+        @test SymJ._abs_by_sin_cos(x * abs(csc(x))^-7, x) == x * abs(sin(x))^7
+        @test SymJ._fractional_abs(a * abs(coth(x))^Sym(4 // 3), x) && SymJ._fractional_abs(1 + 1 / sqrt(abs(tan(x))), x)
+        @test !SymJ._fractional_abs(sqrt(a) * x^Sym(1 // 3) * abs(coth(x))^3, x)
+        @test SymJ._symbolic_power(x^m * abs(x), x) && !SymJ._symbolic_power(x^2 * a^m * Sym(2)^x, x)
+    end
+
     # definite: limits at ±∞, pieces, a parameter decided by assumptions
     @test integrate(x^2, (x, 0, 1)) == Sym(1) // 3
     @test integrate(exp(-2x), (x, 0, Inf)) == Sym(1) // 2
