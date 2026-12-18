@@ -5,7 +5,8 @@ module HypergeometricSupport
 
 import HypergeometricFunctions as HF
 using ..SymJ
-using ..SymJ: Sym, apply_function, register_function!, _symbolic_signatures, ONE, _check_deadline
+using ..SymJ: Sym, apply_function, register_function!, _symbolic_signatures, ONE, _check_deadline,
+    _ACCURATE_HYPERGEOMETRIC, accurate_pFq
 
 # name => (p, q): pFq with p numerator and q denominator parameters, then z
 const FUNCTIONS = [:_₁F₁ => (1, 1), :_₂F₁ => (2, 1), :_₃F₂ => (3, 2)]
@@ -43,6 +44,7 @@ _below_cut(z::Complex) = iszero(imag(z)) && real(z) > 1 ? complex(real(z), -zero
 # sign of z's zero imaginary part, and z + 0.0im is above. (A real z > 1 is its
 # DomainError.)
 function _hyp2f1(a, b, c, z)
+    _ACCURATE_HYPERGEOMETRIC[] && return accurate_pFq((a, b), (c,), z)   # from below on the cut too
     z = _below_cut(z)
     v = _hyp2f1_big(a, b, c, z)
     v === nothing ? HF._₂F₁(a, b, c, z) : v
@@ -86,10 +88,18 @@ function _hyp2f1_series(a, b, c, z)
     nothing
 end
 
+# ₁F₁ and ₃F₂ at numbers: HypergeometricFunctions, or the slow careful pFq where an answer
+# is checked (_ACCURATE_HYPERGEOMETRIC, hypergeometric_accurate.jl)
+_hyp1f1(a, b, z) = _ACCURATE_HYPERGEOMETRIC[] ? accurate_pFq((a,), (b,), z) : HF._₁F₁(a, b, z)
+_hyp3f2(a1, a2, a3, b1, b2, z) = _ACCURATE_HYPERGEOMETRIC[] ?
+    accurate_pFq((a1, a2, a3), (b1, b2), z) : HF._₃F₂(a1, a2, a3, b1, b2, z)
+
+const NUMERIC = Dict(:_₁F₁ => _hyp1f1, :_₂F₁ => _hyp2f1, :_₃F₂ => _hyp3f2)
+
 function __init__()
     for (f, (p, q)) in FUNCTIONS
         g = getfield(HF, f)
-        register_function!(f; julia = f === :_₂F₁ ? _hyp2f1 : g,
+        register_function!(f; julia = NUMERIC[f],
             # pFq(α; β; 0) = 1; ₁F₁(a; a; z) = e^z (1/₁F₁(1, 1, x) at 0 went to Gruntz,
             # which has no ₁F₁; SymPy #11465)
             eval = args -> iszero(args[end]) ? ONE : (f === :_₁F₁ && SymJ._eq(args[1], args[2])) ? exp(args[3]) : nothing,
