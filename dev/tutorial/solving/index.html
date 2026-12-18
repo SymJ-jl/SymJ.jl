@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solving — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=24823d60">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=4c37b5ac">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Solving — SymJ.jl">
   <meta property="og:title" content="Solving — SymJ.jl">
@@ -333,7 +333,7 @@ solve(x^n ~ 1, x; assume = (n in Integers, n ≫ 0))</code></pre>
 \[\left\{ 2 \cdot i \cdot n \cdot \pi + \log\left( 2 \right) \;\middle|\; n \in \mathbb{Z} \right\}\]
 </div>
 </div>
-<p>Nested functions are inverted in turn, and a family can be cut to an interval:</p>
+<p>Nested functions are inverted in turn:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -343,10 +343,20 @@ solve(x^n ~ 1, x; assume = (n in Integers, n ≫ 0))</code></pre>
 \[\left\{  - \sqrt{n \cdot \pi} \;\middle|\; n \in \mathbb{Z}, \; n \geq 0 \right\} \cup \left\{ \sqrt{n \cdot \pi} \;\middle|\; n \in \mathbb{Z}, \; n \geq 0 \right\}\]
 </div>
 </div>
+<p>The solutions in an interval, made with <code class="md-code-inline">SymJ.interval(a, b)</code> (closed unless <code class="md-code-inline">left_open</code> or <code class="md-code-inline">right_open</code> is set), come with the interval as the domain, or by <code class="md-code-inline">∩</code>:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">SymJ.solveset(cos(x) ~ 0, x) ∩ solve([x ≧ 0, x ≦ 2π], [x])</code></pre>
+<pre><code class="language-julia">SymJ.solveset(cos(x) ~ 0, x; domain = SymJ.interval(0, 2Sym(π)))</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left\{ \frac{\pi}{2}, \frac{3 \cdot \pi}{2} \right\}\]
+</div>
+</div>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.solveset(cos(x) ~ 0, x) ∩ SymJ.interval(0, 2Sym(π); right_open = true)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left\{ \frac{\pi}{2}, \frac{3 \cdot \pi}{2} \right\}\]
@@ -370,6 +380,25 @@ solve(x^n ~ 1, x; assume = (n in Integers, n ≫ 0))</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left\{ \mathrm{lambertw}\left( 1, n \right) \;\middle|\; n \in \mathbb{Z} \right\}\]
+</div>
+</div>
+<p>The points where an expression is singular (the zeros of a denominator, of a logarithm&#39;s argument, of <code class="md-code-inline">cos</code> in <code class="md-code-inline">tan</code>, …) are found the same way, with <code class="md-code-inline">SymJ.singularities</code>:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.singularities(x * (x^2 - 2) / abs(x^2 - 2)^(3//2), x)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left\{  - \sqrt{2}, \sqrt{2} \right\}\]
+</div>
+</div>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.singularities(tan(x), x; domain = SymJ.interval(0, 2Sym(π)))</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left\{ \frac{\pi}{2}, \frac{3 \cdot \pi}{2} \right\}\]
 </div>
 </div>
 <p>For equations, solutions are returned as a <code class="md-code-inline">SolutionSet</code> object. These can be tested for emptiness with <code class="md-code-inline">isempty</code>, for inclusion through <code class="md-code-inline">in</code>, and overlap with <code class="md-code-inline">intersect</code>. For finite solution sets, <code class="md-code-inline">collect</code> will return a vector of solutions.</p>
@@ -747,6 +776,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=24823d60"></script>
+  <script src="../../assets/materialdocs.js?v=4c37b5ac"></script>
 </body>
 </html>
