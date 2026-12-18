@@ -699,8 +699,8 @@ Base.float(::Type{Sym}) = Sym
 Base.float(A::AbstractArray{Sym}) = float.(A)
 
 # a big integer or rational among ex's numbers
-_has_bignum(ex::Sym) = _has_node(ex, t -> t.num isa SymNumber && t.num.tag == T_BIG ||
-    (t.kind == ADD && any(c -> c.tag == T_BIG, t.coefs)))
+_has_bignum(ex::Sym) = _has_node(ex, t -> t.num isa SymNumber && t.num.tag in (T_BIG, T_BIGFLOAT) ||
+    (t.kind == ADD && any(c -> c.tag in (T_BIG, T_BIGFLOAT), t.coefs)))
 
 # does ex have a free symbol? As _hassymbol, but the bound variable of an unevaluated
 # definite integral (which has a numeric value, by quadrature) is not free:
@@ -764,6 +764,7 @@ _liftfloat(::Type) = nothing
 function _jlnum(n::SymNumber)
     n.tag == T_FLOAT && return n.f
     n.tag == T_SMALL && return n.d == 1 ? n.n : n.n // n.d
+    n.tag == T_BIGFLOAT && return n.big::BigFloat
     r = n.big::Rational{BigInt}
     isone(denominator(r)) ? numerator(r) : r
 end
