@@ -209,11 +209,11 @@ SymJ.solveset(sin(x^2) ~ 0, x)
 The solutions in an interval, made with `SymJ.interval(a, b)` (closed unless `left_open` or `right_open` is set), come with the interval as the domain, or by `∩`:
 
 ```@example tut
-SymJ.solveset(cos(x) ~ 0, x; domain = SymJ.interval(0, 2PI))
+SymJ.solveset(cos(x) ~ 0, x; domain = SymJ.interval(0, 2Sym(π)))
 ```
 
 ```@example tut
-SymJ.solveset(cos(x) ~ 0, x) ∩ SymJ.interval(0, 2PI; right_open = true)
+SymJ.solveset(cos(x) ~ 0, x) ∩ SymJ.interval(0, 2Sym(π); right_open = true)
 ```
 
 Over ℝ, parameters are real, and the answer comes by cases on them:
@@ -235,7 +235,7 @@ SymJ.singularities(x * (x^2 - 2) / abs(x^2 - 2)^(3//2), x)
 ```
 
 ```@example tut
-SymJ.singularities(tan(x), x; domain = SymJ.interval(0, 2PI))
+SymJ.singularities(tan(x), x; domain = SymJ.interval(0, 2Sym(π)))
 ```
 
 For equations, solutions are returned as a `SolutionSet` object. These can be tested for emptiness with `isempty`, for inclusion through `in`, and overlap with `intersect`. For finite solution sets, `collect` will return a vector of solutions.
