@@ -90,5 +90,18 @@ using PrecompileTools: @setup_workload, @compile_workload
         A = [x y; 1 x]; LinearAlgebra.det(A); inv(A); LinearAlgebra.lu(A); A \ [x, 1]
         LinearAlgebra.det(Sym[1 2; 3 4]); inv(Sym[1 2; 3 4]); inv([sin(x) cos(x); -cos(x) sin(x)])
         refine(sqrt(x^2); assume = Assumptions(x ≫ 0)); simplify(sqrt(x^2) / x; assume = Assumptions(x ∈ ℝ))
+        # the careful pFq that checkers switch on: its first call in a process compiled for
+        # 0.3–0.6 s, and a checker's 2 s limit per point lost a point to it (SymJOSR #853)
+        AP = AccuratePFQ; zc = 1.21 - 0.53im
+        AP.pFq((1.5, 2.0), (2.5,), -0.1); AP.pFq((1, 2), (3,), 0.9); AP.pFq((0.5, 1), (1.5,), zc)
+        AP.pFq((0.5 + 0im, 1), (1.5 + 0im,), zc); AP.pFq((1.5,), (2.5,), 3.0); AP.pFq((1, 2, 3), (4, 5), 1.0)
+        # with the flag, as N and _evalc call the numeric ₂F₁ (complex arguments, exact
+        # integers as Ints; the symbolic ₂F₁ is registered only in __init__)
+        H = HypergeometricSupport; c(v) = ComplexF64(v)
+        with_accurate_hypergeometric() do
+            H._hyp2f1(c(0.5), 1, c(1.5), c(0.3)); H._hyp2f1(c(0.5), 1, c(1.5), zc)
+            H._hyp2f1(c(0.5), c(1), c(1.5), c(0.3)); H._hyp2f1(0.5, 1.0, 1.5, 0.3)
+            H._hyp1f1(c(0.5), c(1.5), c(2)); H._hyp3f2(1, 2, 3, 4, 5, c(0.5))
+        end
     end
 end
