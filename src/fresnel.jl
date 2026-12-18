@@ -68,7 +68,7 @@ end
 _fresnel_value(s::Bool) = args -> begin
     a = args[1]
     iszero(a) && return ZERO
-    a.kind == NUMBER && isfloat(a.num) && isinf(a.num.f) && return a.num.f > 0 ? HALF : -HALF
+    a.kind == NUMBER && isfloat(a.num) && isinf(_floatval(a.num)) && return _floatval(a.num) > 0 ? HALF : -HALF
     _odd(s ? :fresnels : :fresnelc, a)
 end
 

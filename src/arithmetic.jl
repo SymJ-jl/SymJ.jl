@@ -625,6 +625,18 @@ end
 # π^1.5); nothing when b has symbols or is negative under a fractional power
 function _floatpow(b::Sym, e::SymNumber)::Union{Sym,Nothing}
     (_hassymbol(b) || _hasparameter(b)) && return nothing
+    # a BigFloat exponent: in BigFloat, rounded to the current precision; the base with
+    # guard bits for the exponent's size, which multiplies its relative error
+    # (exp(Sym(big(1000.0))) lost its last 10 bits from e at 256 bits)
+    if _isbigfloat(e)
+        eb = _bigval(e)
+        p = precision(BigFloat)
+        q = p + 16 + max(0, exponent(eb))
+        bb = try Base.inferencebarrier(evalf)(b, BigFloat, q) catch; return nothing end
+        bb isa Real || return nothing
+        bb < 0 && !isinteger(eb) && return nothing
+        return Sym(BigFloat(setprecision(() -> bb^eb, BigFloat, q); precision = p))
+    end
     # (behind an inference barrier: N reaches the evaluator and every function's rules, and
     # back into arithmetic; inferring *(Int64, Sym) ran past 2501 frames on Julia 1.13)
     bv = try Base.inferencebarrier(N)(b) catch; return nothing end
@@ -689,7 +701,16 @@ function _minus_one_pow(e::SymNumber)
     _mkpow_node(MINUS_ONE, Sym(_frombig(r)))
 end
 
+# a power with a BigFloat base or exponent: in BigFloat at the current precision, as
+# _numpow's float case (a BigFloat is finite: no infinite cases)
+function _numpow_big(b::SymNumber, e::SymNumber)
+    bf, ef = _bigval(b), _bigval(e)
+    bf < 0 && !isinteger(ef) && return Sym(complex(bf)^ef)
+    Sym(bf^ef)
+end
+
 function _numpow(b::SymNumber, e::SymNumber)
+    (_isbigfloat(b) || _isbigfloat(e)) && return _numpow_big(b, e)
     if isfloat(b) || isfloat(e)
         bf, ef = Float64(b), Float64(e)
         # ±∞ to a negative power: an exact 0, as 1/∞ is in limits (it was the float 0.0)

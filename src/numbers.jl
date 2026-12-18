@@ -1,12 +1,19 @@
 # SymNumber: the scalar used for numeric leaves and for coefficients/constant terms.
 #
 # Exact rationals with an unboxed `Int` fast path and a `Rational{BigInt}` fallback on
-# overflow, plus `Float64` for inexact values. A tag field (rather than an abstract type)
-# keeps every container concretely typed and every operation a few predictable branches.
+# overflow, plus `Float64` and `BigFloat` for inexact values. A tag field (rather than an
+# abstract type) keeps every container concretely typed and every operation a few
+# predictable branches.
+#
+# A BigFloat keeps its own precision, as in Julia; arithmetic with one is done in BigFloat
+# at the current precision (`precision(BigFloat)`, `setprecision`), as Julia's is, also
+# when the other number is a Float64 or exact. A BigFloat infinity or NaN is stored as
+# the Float64 one: it has no digits to keep.
 
-const T_SMALL = 0x00   # n//d with d > 0, gcd(n, d) == 1, n != typemin(Int)
-const T_BIG   = 0x01   # Rational{BigInt} that does not fit in T_SMALL
-const T_FLOAT = 0x02   # Float64 stored in `f`
+const T_SMALL    = 0x00   # n//d with d > 0, gcd(n, d) == 1, n != typemin(Int)
+const T_BIG      = 0x01   # Rational{BigInt} that does not fit in T_SMALL, in `big`
+const T_FLOAT    = 0x02   # Float64 stored in `f`
+const T_BIGFLOAT = 0x03   # a finite BigFloat, in `big`
 
 """
     SymJ.DivisionByZero(msg)
@@ -35,7 +42,7 @@ struct SymNumber <: Real
     n::Int
     d::Int
     f::Float64
-    big::Union{Nothing,Rational{BigInt}}
+    big::Union{Nothing,Rational{BigInt},BigFloat}
 end
 
 @inline _small(n::Int, d::Int) = SymNumber(T_SMALL, n, d, 0.0, nothing)
@@ -75,19 +82,22 @@ SymNumber(x::AbstractFloat) = SymNumber(T_FLOAT, 0, 1, Float64(x), nothing)
     r
 end
 
-function SymNumber(x::BigFloat)
-    y = Float64(x)
-    ((isfinite(x) && !isfinite(y)) || (!iszero(x) && iszero(y))) && throw(ArgumentError(
-        "$x is outside Float64's range, in which SymJ keeps floats; use an exact number (rationalize, or big integers) instead"))
-    SymNumber(T_FLOAT, 0, 1, y, nothing)
-end
+# a BigFloat is kept as it is, with its precision (an infinity or NaN as the Float64 one)
+SymNumber(x::BigFloat) = isfinite(x) ? SymNumber(T_BIGFLOAT, 0, 1, 0.0, x) : SymNumber(T_FLOAT, 0, 1, Float64(x), nothing)
 
 const N0 = SymNumber(0)
 const N1 = SymNumber(1)
 const NM1 = SymNumber(-1)
 
-isfloat(x::SymNumber) = x.tag == T_FLOAT
-isexact(x::SymNumber) = x.tag != T_FLOAT
+isfloat(x::SymNumber) = x.tag >= T_FLOAT
+isexact(x::SymNumber) = x.tag < T_FLOAT
+_isbigfloat(x::SymNumber) = x.tag == T_BIGFLOAT
+
+# the Julia float a float SymNumber holds: a Float64 or a BigFloat
+_floatval(x::SymNumber) = x.tag == T_FLOAT ? x.f : x.big::BigFloat
+# x as a BigFloat: its own value for a BigFloat (with its precision), else rounded to the
+# current precision (exact for a Float64 at 53 bits or more)
+_bigval(x::SymNumber) = x.tag == T_BIGFLOAT ? x.big::BigFloat : x.tag == T_FLOAT ? BigFloat(x.f) : BigFloat(_rat(x))
 
 # exact 1 / exact 0 (a float 1.0 coefficient is kept, a float 0.0 is not)
 @inline _isN1(x::SymNumber) = x.tag == T_SMALL && x.n == 1 && x.d == 1
@@ -97,6 +107,7 @@ isexact(x::SymNumber) = x.tag != T_FLOAT
 @inline function _rat(x::SymNumber)
     x.tag == T_SMALL && return Base.unsafe_rational(BigInt(x.n), BigInt(x.d))
     x.tag == T_BIG && return x.big::Rational{BigInt}
+    x.tag == T_BIGFLOAT && return Rational{BigInt}(x.big::BigFloat)
     Rational{BigInt}(x.f)
 end
 
@@ -112,6 +123,7 @@ end
 function Base.Float64(x::SymNumber)
     x.tag == T_FLOAT && return x.f
     x.tag == T_SMALL && return x.n / x.d
+    x.tag == T_BIGFLOAT && return Float64(x.big::BigFloat)
     Float64(x.big::Rational{BigInt})
 end
 Base.float(x::SymNumber) = Float64(x)
@@ -119,12 +131,15 @@ Base.Rational{BigInt}(x::SymNumber) = _rat(x)
 Base.BigInt(x::SymNumber) = (_isint(x) || throw(InexactError(:BigInt, BigInt, x)); numerator(_rat(x)))
 Base.Int(x::SymNumber) = _toint(x)
 
-Base.iszero(x::SymNumber) = x.tag == T_SMALL ? x.n == 0 : (x.tag == T_FLOAT && iszero(x.f))
-Base.isone(x::SymNumber) = x.tag == T_SMALL ? (x.n == 1 && x.d == 1) : (x.tag == T_FLOAT && isone(x.f))
-Base.isinteger(x::SymNumber) = x.tag == T_FLOAT ? isinteger(x.f) : _isint(x)
+Base.iszero(x::SymNumber) = x.tag == T_SMALL ? x.n == 0 :
+    x.tag == T_FLOAT ? iszero(x.f) : x.tag == T_BIGFLOAT && iszero(x.big::BigFloat)
+Base.isone(x::SymNumber) = x.tag == T_SMALL ? (x.n == 1 && x.d == 1) :
+    x.tag == T_FLOAT ? isone(x.f) : x.tag == T_BIGFLOAT && isone(x.big::BigFloat)
+Base.isinteger(x::SymNumber) = x.tag == T_FLOAT ? isinteger(x.f) : x.tag == T_BIGFLOAT ? isinteger(x.big::BigFloat) : _isint(x)
 Base.sign(x::SymNumber) =
-    x.tag == T_SMALL ? sign(x.n) : x.tag == T_FLOAT ? Int(sign(x.f)) : sign(numerator(x.big::Rational{BigInt}))
-Base.signbit(x::SymNumber) = x.tag == T_FLOAT ? signbit(x.f) : sign(x) < 0
+    x.tag == T_SMALL ? sign(x.n) : x.tag == T_FLOAT ? Int(sign(x.f)) :
+    x.tag == T_BIGFLOAT ? Int(sign(x.big::BigFloat)) : sign(numerator(x.big::Rational{BigInt}))
+Base.signbit(x::SymNumber) = x.tag == T_FLOAT ? signbit(x.f) : x.tag == T_BIGFLOAT ? signbit(x.big::BigFloat) : sign(x) < 0
 Base.abs(x::SymNumber) = signbit(x) ? -x : x
 Base.zero(::Type{SymNumber}) = N0
 Base.one(::Type{SymNumber}) = N1
@@ -165,7 +180,8 @@ function Base.:+(a::SymNumber, b::SymNumber)
     if a.tag == T_SMALL && b.tag == T_SMALL
         r = _add_small(a.n, a.d, b.n, b.d)
         r === nothing || return r
-    elseif a.tag == T_FLOAT || b.tag == T_FLOAT
+    elseif isfloat(a) || isfloat(b)
+        (_isbigfloat(a) || _isbigfloat(b)) && return SymNumber(_bigval(a) + _bigval(b))
         return SymNumber(Float64(a) + Float64(b))
     end
     _frombig(_rat(a) + _rat(b))
@@ -175,7 +191,8 @@ function Base.:*(a::SymNumber, b::SymNumber)
     if a.tag == T_SMALL && b.tag == T_SMALL
         r = _mul_small(a.n, a.d, b.n, b.d)
         r === nothing || return r
-    elseif a.tag == T_FLOAT || b.tag == T_FLOAT
+    elseif isfloat(a) || isfloat(b)
+        (_isbigfloat(a) || _isbigfloat(b)) && return SymNumber(_bigval(a) * _bigval(b))
         x, y = Float64(a), Float64(b)
         return SymNumber(_checked_float(x * y, "product", x, y))
     end
@@ -185,6 +202,7 @@ end
 function Base.:-(a::SymNumber)
     a.tag == T_SMALL && return _small(-a.n, a.d)
     a.tag == T_FLOAT && return SymNumber(-a.f)
+    a.tag == T_BIGFLOAT && return SymNumber(-(a.big::BigFloat))
     _frombig(-(a.big::Rational{BigInt}))
 end
 Base.:-(a::SymNumber, b::SymNumber) = a + (-b)
@@ -195,6 +213,7 @@ function Base.inv(a::SymNumber)
         return a.n > 0 ? _small(a.d, a.n) : _small(-a.d, -a.n)
     end
     a.tag == T_FLOAT && return SymNumber(inv(a.f))
+    a.tag == T_BIGFLOAT && return SymNumber(inv(a.big::BigFloat))
     _frombig(inv(a.big::Rational{BigInt}))
 end
 Base.:/(a::SymNumber, b::SymNumber) = a * inv(b)
@@ -217,6 +236,7 @@ end
 
 function Base.:^(a::SymNumber, k::Integer)
     a.tag == T_FLOAT && return SymNumber(_checked_float(a.f^k, "power", a.f))
+    a.tag == T_BIGFLOAT && return SymNumber((a.big::BigFloat)^k)
     k == 0 && return N1
     if k < 0
         iszero(a) && throw(DivisionByZero("division by zero"))
@@ -236,17 +256,17 @@ end
 # (a float against an exact number: compared exactly, as Julia compares a Rational with
 # a Float64 — through Float64 a rational 1e-16 from the float was neither <, > nor ==
 # it; SymPy #8245)
-_cmpval(a::SymNumber) = a.tag == T_FLOAT ? a.f : _rat(a)
+_cmpval(a::SymNumber) = a.tag == T_FLOAT ? a.f : a.tag == T_BIGFLOAT ? a.big::BigFloat : _rat(a)
 
 function Base.:(==)(a::SymNumber, b::SymNumber)
     a.tag == T_SMALL && b.tag == T_SMALL && return a.n == b.n && a.d == b.d
-    (a.tag == T_FLOAT || b.tag == T_FLOAT) && return _cmpval(a) == _cmpval(b)
+    (isfloat(a) || isfloat(b)) && return _cmpval(a) == _cmpval(b)
     _rat(a) == _rat(b)
 end
 
 function Base.:<(a::SymNumber, b::SymNumber)
     a.tag == T_SMALL && b.tag == T_SMALL && return widemul(a.n, b.d) < widemul(b.n, a.d)
-    (a.tag == T_FLOAT || b.tag == T_FLOAT) && return _cmpval(a) < _cmpval(b)
+    (isfloat(a) || isfloat(b)) && return _cmpval(a) < _cmpval(b)
     _rat(a) < _rat(b)
 end
 Base.:<=(a::SymNumber, b::SymNumber) = a < b || a == b
@@ -260,6 +280,11 @@ function _numcmp(a::SymNumber, b::SymNumber)
         return c != 0 ? c : cmp(a.d, b.d)
     end
     a.tag == T_BIG && return cmp(a.big::Rational{BigInt}, b.big::Rational{BigInt})
+    if a.tag == T_BIGFLOAT
+        # by value, whatever the precisions (isequal, as Julia's); -0.0 before 0.0
+        x, y = a.big::BigFloat, b.big::BigFloat
+        return isless(x, y) ? -1 : isless(y, x) ? 1 : 0
+    end
     cmp(reinterpret(UInt64, a.f), reinterpret(UInt64, b.f))
 end
 
@@ -268,6 +293,7 @@ Base.isequal(a::SymNumber, b::SymNumber) = _numcmp(a, b) == 0
 function Base.hash(x::SymNumber, h::UInt)
     x.tag == T_SMALL && return x.d == 1 ? hash(x.n, h) : hash(x.n, hash(x.d, h))
     x.tag == T_FLOAT && return hash(x.f, h + 0x01)
+    x.tag == T_BIGFLOAT && return hash(x.big::BigFloat, h + 0x02)
     hash(x.big::Rational{BigInt}, h)
 end
 
@@ -284,6 +310,8 @@ Base.promote_rule(::Type{SymNumber}, ::Type{<:AbstractFloat}) = SymNumber
 function Base.show(io::IO, x::SymNumber)
     if x.tag == T_FLOAT
         print(io, x.f)
+    elseif x.tag == T_BIGFLOAT
+        print(io, x.big::BigFloat)
     elseif x.tag == T_SMALL
         print(io, x.n)
         x.d == 1 || (print(io, "//"); print(io, x.d))

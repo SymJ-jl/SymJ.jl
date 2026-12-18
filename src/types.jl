@@ -175,12 +175,14 @@ Sym(z::Complex) = Sym(real(z)) + Sym(imag(z)) * IM
 ## Structural order, equality, hashing
 
 # the Julia number a SymNumber stands for (as _jlnum, defined later), and its hash
-_julia_value(n::SymNumber) = n.tag == T_FLOAT ? n.f : n.tag == T_SMALL ? (n.d == 1 ? n.n : n.n // n.d) : n.big::Rational{BigInt}
+_julia_value(n::SymNumber) = n.tag == T_FLOAT ? n.f : n.tag == T_SMALL ? (n.d == 1 ? n.n : n.n // n.d) :
+    n.tag == T_BIGFLOAT ? n.big::BigFloat : n.big::Rational{BigInt}
 # (each branch on its own: _julia_value infers as Union{Float64, Int, Rational}, and a hash
 # of an abstract Rational let loading ForwardDiff invalidate every hash of a Sym)
 _hash_as_julia(n::SymNumber, h::UInt) =
     n.tag == T_FLOAT ? hash(n.f, h) :
     n.tag == T_SMALL ? (n.d == 1 ? hash(n.n, h) : hash(n.n // n.d, h)) :
+    n.tag == T_BIGFLOAT ? hash(n.big::BigFloat, h) :
     hash(n.big::Rational{BigInt}, h)
 
 # A Sym equal (==, isequal) to a Julia number hashes as that number, so Sets and Dicts
@@ -314,7 +316,7 @@ Base.isequal(a::Number, b::Sym) = _eq(Sym(a), b)
 # (0.0 == -0.0, NaN != NaN)
 @inline _symeq(a::Sym, b::Sym) =
     a.kind == NUMBER && b.kind == NUMBER && isfloat(a.num) && isfloat(b.num) ?
-    a.num.f == b.num.f : _eq(a, b)
+    _floatval(a.num) == _floatval(b.num) : _eq(a, b)
 
 ## Introspection
 
@@ -361,8 +363,8 @@ Base.isone(x::Sym) = x.kind == NUMBER && isone(x.num)
 # true for numbers only: a symbol such as n is not known to be an integer (assumptions
 # and refine say what is); so a pattern's ~n::isinteger takes integer values. iseven and
 # isodd likewise: false for a symbol, as its parity is not known
-Base.isinteger(x::Sym) = x.kind == NUMBER && (isfloat(x.num) ? isinteger(x.num.f) : _isint(x.num))
-Base.iseven(x::Sym) = isinteger(x) && iseven(isfloat(x.num) ? Integer(x.num.f) : _numerator(x.num))
+Base.isinteger(x::Sym) = x.kind == NUMBER && (isfloat(x.num) ? isinteger(_floatval(x.num)) : _isint(x.num))
+Base.iseven(x::Sym) = isinteger(x) && iseven(isfloat(x.num) ? Integer(_floatval(x.num)) : _numerator(x.num))
 Base.isodd(x::Sym) = isinteger(x) && !iseven(x)
 Base.zero(::Type{Sym}) = ZERO
 Base.zero(::Sym) = ZERO

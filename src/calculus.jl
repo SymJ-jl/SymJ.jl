@@ -398,7 +398,7 @@ end
 function _diff(ex::Sym, x::Sym)::Sym
     k = ex.kind
     _isnamed(ex) && return _eq(ex, x) ? ONE : ZERO
-    k == NUMBER && return ex.num.tag == T_FLOAT && isnan(ex.num.f) ? ex : ZERO    # NaN stays NaN
+    k == NUMBER && return isfloat(ex.num) && isnan(_floatval(ex.num)) ? ex : ZERO    # NaN stays NaN
     k == CONSTANT && return ZERO
     if k == ADD
         return _add_many(_scale(_diff(ex.args[i], x), ex.coefs[i]) for i in eachindex(ex.args))
