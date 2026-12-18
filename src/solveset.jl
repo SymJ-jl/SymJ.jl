@@ -67,29 +67,35 @@ angle with a parameter go through one of them (`tan(x) + cot(x) ~ a` in `tan(x)`
 `tan(x/2)`, the angle `π` decided apart (`sin(x) + cos(x) ~ a`: `-√2 ≤ a ≤ √2, a ≠ -1`,
 and `a = -1`). An equation through Lambert's W has every
 branch: over ℂ `{W_k(a) : k ∈ ℤ}` (shown `lambertw(a, n)`), over ℝ the real branches
-`W₀` and, on `[-1/e, 0)`, `W₋₁`. With Latexify loaded, the sets display as LaTeX. Not
-exported.
+`W₀` and, on `[-1/e, 0)`, `W₋₁`. With `domain` an interval ([`SymJ.interval`](@ref)),
+the real solutions in it: a family is cut to its finitely many members in a bounded
+interval (as `∩` does). With Latexify loaded, the sets display as LaTeX. Not exported.
 
 ```julia
 SymJ.solveset(sin(x) ~ 1//2, x)              # {π/6 + 2πn} ∪ {5π/6 + 2πn}
 SymJ.solveset(exp(x) ~ 2, x)                 # {log(2)}
 SymJ.solveset(exp(x) ~ 2, x; domain = ℂ)     # {log(2) + 2πin}
 SymJ.solveset(sin(x^2) ~ 0, x)               # {-√(πn), √(πn) : n ≥ 0}
-S = SymJ.solveset(cos(x) ~ 0, x)
-S ∩ solve([x ≧ 0, x ≦ 2PI], [x])             # {π/2, 3π/2}
+SymJ.solveset(cos(x) ~ 0, x; domain = SymJ.interval(0, 2PI))   # {π/2, 3π/2}
+SymJ.solveset(cos(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same
 SymJ.solveset(sin(x) ~ a, x)                 # a < -1 => ∅, -1 ≤ a ≤ 1 => {asin(a) + 2πn} ∪ …, a > 1 => ∅
 SymJ.solveset(x*exp(x) ~ 1, x; domain = ℂ)   # {lambertw(1, n) | n ∈ ℤ}
 ```
 """
 function solveset(eq::Relation, x::Sym; domain = ℝ, assume = nothing)
     _isnamed(x) || throw(ArgumentError("solveset: $x is not a symbol"))
+    if domain isa SymSet                            # the real solutions in an interval set
+        assume === nothing || throw(ArgumentError("solveset: `assume` is for domain = ℤ"))
+        S = eq.op === :eq ? solveset(eq, x; domain = ℝ) : solve(eq, x)
+        return _ss_cut(S, domain)
+    end
     if domain == ℤ                                  # (through the integer systems' method)
         S = solveset(Relation[eq], Sym[x]; domain, assume)
         return SolutionSet(x, Sym[only(p) for p in S.points],
                            ImageSet[ImageSet(only(f.exprs), f.vars, f.conds) for f in S.families], ConditionSet[])
     end
     assume === nothing || throw(ArgumentError("solveset: `assume` is for domain = ℤ"))
-    (domain == ℝ || domain == ℂ) || throw(ArgumentError("solveset: the domain is ℝ, ℂ or ℤ, not $domain"))
+    (domain == ℝ || domain == ℂ) || throw(ArgumentError("solveset: the domain is ℝ, ℂ, ℤ or an interval (SymJ.interval), not $domain"))
     if eq.op !== :eq
         domain == ℝ || throw(ArgumentError("solveset: an inequality is solved over ℝ only"))
         return solve(eq, x)
@@ -874,6 +880,66 @@ function Base.intersect(S::SolutionSet, T::SymSet)
     SolutionSet(S.x, _sort_roots!(pts), ImageSet[], ConditionSet[])
 end
 Base.intersect(T::SymSet, S::SolutionSet) = S ∩ T
+
+# a solution set (or solve's interval set), or cases of them, cut to an interval set
+_ss_cut(S::Union{SolutionSet,SymSet}, D::SymSet) = S ∩ D
+_ss_cut(S::Cases, D::SymSet) = _map_cases(s -> _ss_cut(s, D), S)
+
+## singularities
+
+"""
+    SymJ.singularities(f, x; domain = ℝ)
+
+The points where `f` is singular in `x`, as a [`SymJ.SolutionSet`](@ref), as SymPy's
+`singularities`: the zeros of the bases of negative powers (`1/x`, `|x^2 - 2|^(-3/2)`),
+of logarithms' arguments, of `cos` in `tan` and `sec`, of `sin` in `cot` and `csc`, and
+of `sinh` in `coth` and `csch`, found by [`SymJ.solveset`](@ref). The real points by
+default; with `domain = ℂ` the complex ones, and with `domain` an interval
+([`SymJ.interval`](@ref)) the real ones in it. Periodic points are families over the
+integers. A removable singularity is a point too: `sin(x)/x` has `{0}` (`limit` tells it
+apart). Points `solveset` cannot find are left as a [`SymJ.ConditionSet`](@ref). Not
+exported.
+
+```julia
+SymJ.singularities(x * (x^2 - 2) / abs(x^2 - 2)^(3//2), x)    # {-√2, √2}
+SymJ.singularities(tan(x), x)                                 # {π/2 + πn | n ∈ ℤ}
+SymJ.singularities(tan(x), x; domain = SymJ.interval(0, 2PI)) # {π/2, 3π/2}
+SymJ.singularities(1 / (x^2 + 1), x)                          # ∅
+SymJ.singularities(1 / (x^2 + 1), x; domain = ℂ)              # {-i, i}
+```
+"""
+function singularities(f, x::Sym; domain = ℝ)
+    _isnamed(x) || throw(ArgumentError("singularities: $x is not a symbol"))
+    D = domain isa SymSet ? ℝ : domain
+    (D == ℝ || D == ℂ) || throw(ArgumentError("singularities: the domain is ℝ, ℂ or an interval (SymJ.interval), not $domain"))
+    zs = Sym[]
+    _zero_sets!(zs, Sym(f), x)
+    S = SolutionSet(x, Sym[], ImageSet[], ConditionSet[])
+    for z in unique(zs)
+        T = solveset(z ~ 0, x; domain = D)
+        T isa SolutionSet || throw(ArgumentError("singularities: the points of $f depend on its parameters (where $z = 0); solve $z ~ 0 with SymJ.solveset"))
+        S = _ss_union(S, T)
+    end
+    domain isa SymSet ? S ∩ domain : S
+end
+
+# the union of two solution sets in one variable: points once, families and unsolved
+# parts once each (a point in a family is kept: membership is not always decidable)
+function _ss_union(A::SolutionSet, B::SolutionSet)
+    pts = copy(A.points)
+    for p in B.points
+        any(q -> _ss_same(p, q), pts) || push!(pts, p)
+    end
+    fs = copy(A.families)
+    for f in B.families
+        any(g -> isequal(g.expr, f.expr) && isequal(g.vars, f.vars) && isequal(g.conds, f.conds), fs) || push!(fs, f)
+    end
+    us = copy(A.unsolved)
+    for c in B.unsolved
+        any(d -> isequal(d.eq, c.eq) && d.domain == c.domain, us) || push!(us, c)
+    end
+    SolutionSet(A.x, _sort_roots!(pts), fs, us)
+end
 
 function Base.collect(S::SolutionSet)
     (isempty(S.families) && isempty(S.unsolved)) || throw(ArgumentError("the set is not finite (or not known to be)"))

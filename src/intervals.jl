@@ -34,6 +34,45 @@ struct SymSet
 end
 SymSet(ints::Vector{SymInterval}) = SymSet(ints, nothing)
 
+"""
+    SymJ.interval(a, b; left_open = false, right_open = false)
+
+The interval from `a` to `b`, as a [`SymSet`](@ref): closed unless an end is said to be
+open, as SymPy's `Interval(a, b, left_open, right_open)`. An infinite end (`-Inf`, `Inf`)
+is open. The ends are real constants, `a ≤ b`; `a == b` is the point `{a}`. For
+[`SymJ.solveset`](@ref)'s and [`SymJ.singularities`](@ref)'s `domain`, and `∩` with their
+sets. Not exported.
+
+```julia
+SymJ.interval(0, 2PI)                                   # [0, 2π]
+SymJ.interval(0, Inf; left_open = true)                 # (0, ∞)
+SymJ.solveset(sin(x) ~ 0, x; domain = SymJ.interval(0, 2PI))   # {0, π, 2π}
+SymJ.solveset(sin(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same
+```
+"""
+function interval(a, b; left_open::Bool = false, right_open::Bool = false)
+    lo, hi = _interval_end(a, -1), _interval_end(b, 1)
+    if lo !== nothing && hi !== nothing
+        x, y = _rv(lo), _rv(hi)
+        x == y && lo != hi && ((x, y) = (_rvb(lo), _rvb(hi)))
+        x <= y || throw(ArgumentError("interval: the left end $lo is greater than the right end $hi"))
+        x == y && (left_open || right_open) && return SymSet(SymInterval[])
+    end
+    SymSet([SymInterval(lo, hi, lo !== nothing && !left_open, hi !== nothing && !right_open)])
+end
+
+# an interval's end: nothing for the infinity on its side (s = -1 left, 1 right)
+function _interval_end(v, s::Int)
+    e = Sym(v)
+    if e.kind == NUMBER && isfloat(e.num) && isinf(Float64(e.num))
+        sign(Float64(e.num)) == s || throw(ArgumentError("interval: $(s < 0 ? "the left" : "the right") end is $e"))
+        return nothing
+    end
+    (_hassymbol(e) || _hasparameter(e)) && throw(ArgumentError("interval: the end $e is not a real constant"))
+    _rv(e)                                   # (an error for a complex end)
+    e
+end
+
 (S::SymSet)(v::Union{Sym,Real}) = v in S
 function (S::SymSet)(p::Pair)
     S.var !== nothing && _eq(Sym(p.first), S.var) ||
