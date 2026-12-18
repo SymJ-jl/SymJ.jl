@@ -76,7 +76,7 @@ _f64abs(x) = Float64(abs(x))
 # Public entry point
 
 """
-    pFq(α, β, z; cut = :below, maxbits = nothing)
+    SymJ.AccuratePFQ.pFq(α, β, z; cut = :below, maxbits = nothing)
 
 The generalized hypergeometric function
 ``{}_pF_q(α; β; z) = \\sum_{k≥0} \\frac{(α_1)_k⋯(α_p)_k}{(β_1)_k⋯(β_q)_k}\\frac{z^k}{k!}``

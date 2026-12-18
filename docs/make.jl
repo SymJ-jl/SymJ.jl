@@ -21,8 +21,8 @@ DocMeta.setdocmeta!(SymJ, :DocTestSetup, :(using SymJ); recursive=true)
 const REFERENCE = [
     (title = "Expressions and evaluation", file = "expressions",
      files = ["SymJ.jl", "types.jl", "numbers.jl", "functions.jl", "fresnel.jl", "arithmetic.jl", "relations.jl",
-              "manipulation.jl", "identify.jl", "lambdify.jl", "commands.jl", "appellf1.jl", "repl.jl"],
-     modules = ["SymJ", "SymJ.Commands", "SymJ.All"],
+              "manipulation.jl", "identify.jl", "lambdify.jl", "commands.jl", "appellf1.jl", "hypergeometric_accurate.jl", "repl.jl"],
+     modules = ["SymJ", "SymJ.Commands", "SymJ.All", "SymJ.AccuratePFQ"],
      first = ["SymJ", "@syms", "Sym", "SymFunction", "subs", "N"]),
     (title = "Polynomials", file = "polynomials",
      files = ["poly.jl", "polydiv.jl", "polygcd.jl", "squarefree.jl", "factor.jl", "primes.jl", "decompose.jl", "resultant.jl", "minpoly.jl", "groebner.jl",
