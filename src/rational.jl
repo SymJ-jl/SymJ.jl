@@ -98,10 +98,12 @@ function _replace_atoms(ex::Sym, D::Dict{Sym,Sym})::Sym
     k = ex.kind
     k == NUMBER && return ex
     if k == ADD
-        return Sym(ex.num) + sum(Sym(c) * _replace_atoms(a, D) for (c, a) in zip(ex.coefs, ex.args))
+        # (in one pass: a + per term rebuilt the growing sum, quadratic in a big one)
+        return _add_many(Iterators.flatten(((Sym(ex.num),), (Sym(c) * _replace_atoms(a, D) for (c, a) in zip(ex.coefs, ex.args)))))
     elseif k == MUL
         out = Sym(ex.num)
         for (b, e) in zip(ex.args, ex.exps)
+            _check_deadline()
             out *= _nonneg_int(e) ? _replace_atoms(b, D)^e : get(D, _mkpow(b, e), _mkpow(b, e))
         end
         return out
@@ -397,6 +399,7 @@ function _tog(e::Sym)
     if k == ADD
         parts = Tuple{Sym,Dict{Sym,Int}}[]
         for (c, a) in zip(e.coefs, e.args)
+            _check_deadline()
             t = _tog(Sym(c) * a)
             t === nothing && return nothing
             push!(parts, t)
@@ -411,6 +414,7 @@ function _tog(e::Sym)
     elseif k == MUL
         N, D = Sym(e.num), Dict{Sym,Int}()
         for (b, p) in zip(e.args, e.exps)
+            _check_deadline()
             t = _tog(b^p)
             t === nothing && return nothing
             N = expand(N * t[1])

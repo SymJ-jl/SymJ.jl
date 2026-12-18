@@ -311,7 +311,9 @@ end
 function _add_many(xs)
     c = N0
     d = Dict{Sym,SymNumber}()
-    for x in xs
+    # (the time limit checked every 64 terms: a sum of expansions can be long)
+    for (i, x) in enumerate(xs)
+        i % 64 == 0 && _check_deadline()
         c = _accum_sym!(d, c, Sym(x), N1)
     end
     _add_from_dict(c, d)

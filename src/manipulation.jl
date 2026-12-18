@@ -949,6 +949,7 @@ function _expand_generic(ex::Sym)::Sym
     elseif k == MUL
         r = Sym(ex.num)
         for i in eachindex(ex.args)
+            _check_deadline()
             r = _expand_mul(r, _expand(_mkpow(ex.args[i], ex.exps[i])))
         end
         return r
@@ -1036,8 +1037,10 @@ function _expand_mul(a::Sym, b::Sym)
     d = Dict{Sym,SymNumber}()
     sizehint!(d, length(ta) * length(tb))
     c = N0
+    # (the time limit checked about every 256 products)
+    step = max(1, 256 ÷ max(1, length(tb)))
     for i in eachindex(ta)
-        length(tb) >= 32 && _check_deadline()
+        i % step == 0 && _check_deadline()
         for j in eachindex(tb)
             c = _accum_sym!(d, c, mul(ta[i], tb[j]), ca[i] * cb[j])
         end

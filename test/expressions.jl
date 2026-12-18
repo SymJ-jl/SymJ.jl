@@ -354,6 +354,15 @@ end
     @test_throws SymJ.TimeLimitExceeded SymJ.with_time_limit(() -> en((x + y + z + a + b + 1)^60 / (x + 1)), 0.01)
 end
 
+@testset "the time limit inside long expansions" begin
+    # a product of many short sums of functions checked the limit only for long sums: under
+    # a 0.2 s limit it expanded for over 5 minutes (and cancel overran its 3 s limit by up
+    # to 23 s in SymJOSR's 1.2.1.1 #34)
+    P = prod(sin(k * x) + k for k in 1:24)
+    t = @elapsed @test_throws SymJ.TimeLimitExceeded SymJ.with_time_limit(() -> expand(P), 0.2)
+    @test t < 5
+end
+
 @testset "nsimplify" begin
     NS = SymJ.nsimplify
     @test NS(0.75) == Sym(3 // 4)
