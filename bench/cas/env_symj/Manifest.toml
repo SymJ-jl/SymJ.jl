@@ -1,8 +1,8 @@
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.13.4"
+julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "77f605efe9794a1a213086fc1bad57b4697b093c"
+project_hash = "16298309678199b9850b49b554fa2301086b7f8b"
 
 [[deps.ArgTools]]
 uuid = "0dad84c5-d112-42e6-8d28-ef12dabb789f"
@@ -78,10 +78,10 @@ uuid = "a0844989-3bd2-4988-8bea-c9407ab0941b"
 version = "1.2.1"
 
 [[deps.GruntzLimit]]
-deps = ["ScopedValues", "SpecialFunctions", "TermInterface"]
+deps = ["HypergeometricFunctions", "LambertW", "PolyLog", "ScopedValues", "SpecialFunctions", "TermInterface"]
 path = "../../../../GruntzLimit"
 uuid = "549ac5eb-4437-4bd1-88f1-51d4e2fa49c9"
-version = "1.9.1"
+version = "1.11.0"
 
 [[deps.HashArrayMappedTries]]
 git-tree-sha1 = "2eaa69a7cab70a52b9687c8bf950a5a93ec895ae"
@@ -95,6 +95,12 @@ git-tree-sha1 = "c28dceeadc1c9c699656a3ac9d63f79cfaa17472"
 registries = "General"
 uuid = "34004b35-14d8-5ef3-9330-4cdb6864b03a"
 version = "0.3.31"
+
+[[deps.IntegerMathUtils]]
+git-tree-sha1 = "c72458f1962faeb003bf23cbdb75164fe6280906"
+registries = "General"
+uuid = "18e54dd8-cb9d-406c-a71d-865a43cbb235"
+version = "0.1.4"
 
 [[deps.IrrationalConstants]]
 git-tree-sha1 = "d22e8bdb3f03c300a103ff23c0dd5a654c6701de"
@@ -139,7 +145,7 @@ version = "1.0.0"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "Zstd_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.22.0+0"
+version = "8.23.0+0"
 
 [[deps.LibSSH2_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl", "OpenSSL_jll", "Zlib_jll"]
@@ -178,7 +184,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2026.11.5"
+version = "2026.12.3"
 
 [[deps.NetworkOptions]]
 uuid = "ca575930-c2e3-43a9-ace4-1e988b2c1908"
@@ -197,7 +203,7 @@ version = "0.8.7+0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.8+0"
+version = "3.5.10+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -247,6 +253,13 @@ registries = "General"
 uuid = "21216c6a-2e73-6563-6e65-726566657250"
 version = "1.6.1"
 
+[[deps.Primes]]
+deps = ["IntegerMathUtils"]
+git-tree-sha1 = "25cdd1d20cd005b52fc12cb6be3f75faaf59bb9b"
+registries = "General"
+uuid = "27ebfcd6-29c5-5fa9-bf4b-fb8fc14df3ae"
+version = "0.5.7"
+
 [[deps.Printf]]
 deps = ["Unicode"]
 uuid = "de0858da-6303-5e67-8744-51eddeeeb8d7"
@@ -274,7 +287,7 @@ version = "1.11.0"
 deps = ["HypergeometricFunctions", "PolyLog", "PrecompileTools", "SpecialFunctions", "TermInterface"]
 path = "../../../../RischIntegrate"
 uuid = "c180fd1b-065d-41df-ac4d-d8d9562c1957"
-version = "1.6.0"
+version = "1.9.0"
 
 [[deps.RuntimeGeneratedFunctions]]
 deps = ["ExprTools", "PrecompileTools", "SHA", "Serialization"]
@@ -342,28 +355,32 @@ version = "2.12.1"
     Tables = "bd369af6-aec1-5ad0-b16a-f7cc5008161c"
 
 [[deps.SymJ]]
-deps = ["CommonEq", "CommonSolve", "GruntzLimit", "HypergeometricFunctions", "LambertW", "LinearAlgebra", "PolyLog", "PrecompileTools", "QuadGK", "RuntimeGeneratedFunctions", "SpecialFunctions", "TermInterface"]
+deps = ["CommonEq", "CommonSolve", "GruntzLimit", "HypergeometricFunctions", "LambertW", "LinearAlgebra", "OrderedCollections", "PolyLog", "PrecompileTools", "Primes", "QuadGK", "RuntimeGeneratedFunctions", "SpecialFunctions", "TermInterface"]
 path = "../../.."
 uuid = "73a6d648-42a5-483e-b8b5-fc71c1696ef5"
 version = "0.1.0"
 
     [deps.SymJ.extensions]
     SymJLatexifyExt = "Latexify"
+    SymJRecipesBaseExt = "RecipesBase"
+    SymJRischIntegrateExt = "RischIntegrate"
 
     [deps.SymJ.weakdeps]
     Latexify = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
+    RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
+    RischIntegrate = "c180fd1b-065d-41df-ac4d-d8d9562c1957"
 
 [[deps.SymJIntegrate]]
 deps = ["PrecompileTools", "RischIntegrate", "SymJ", "SymJOSR"]
-git-tree-sha1 = "24e9d06473d058f28a3608559b7a274e6ee3e47d"
+git-tree-sha1 = "2f64994371f81cd9a2b7bd6ee7f347d150af8b23"
 repo-rev = "main"
 repo-url = "https://github.com/SymJ-jl/SymJIntegrate.jl"
 uuid = "b698b0aa-5bc2-47ad-9e7d-6693c2c22ae1"
 version = "0.1.0-DEV"
 
 [[deps.SymJOSR]]
-deps = ["CodecZlib", "Downloads", "JSON", "QuadGK", "Random", "SHA", "Scratch", "SpecialFunctions", "SymJ", "Tar"]
-git-tree-sha1 = "f2e65c27ed62062f2054f2be6edf42e1a7921dfd"
+deps = ["CodecZlib", "Downloads", "HypergeometricFunctions", "JSON", "PrecompileTools", "QuadGK", "Random", "SHA", "Scratch", "SpecialFunctions", "SymJ", "Tar"]
+git-tree-sha1 = "b4770ec684ff68e1fda4d64b0016e1a041b79248"
 repo-rev = "main"
 repo-url = "https://github.com/SymJ-jl/SymJOSR.jl"
 uuid = "e79e1aeb-f1e6-4c79-b7b9-f0872eb2a392"
@@ -404,12 +421,12 @@ version = "1.11.0"
 [[deps.Zlib_jll]]
 deps = ["Libdl"]
 uuid = "83775a58-1f1d-513f-b197-d71354ab007a"
-version = "1.3.2+0"
+version = "1.4.0+0"
 
 [[deps.Zstd_jll]]
 deps = ["CompilerSupportLibraries_jll", "Libdl"]
 uuid = "3161d3a3-bdf6-5164-811a-617609db77b4"
-version = "1.5.7+1"
+version = "1.6.0+1"
 
 [[deps.libblastrampoline_jll]]
 deps = ["Artifacts", "Libdl"]
