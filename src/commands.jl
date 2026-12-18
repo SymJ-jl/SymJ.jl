@@ -6,7 +6,7 @@
 # internals that happen to have docstrings (`add`, `kind`, the node kinds, `ONE`).
 const _COMMANDS = (
     # solving
-    :solveset, :fsolve, :rsolve, :dsolve, :infinitesimals, :linear_eq_to_matrix,
+    :solveset, :interval, :singularities, :fsolve, :rsolve, :dsolve, :infinitesimals, :linear_eq_to_matrix,
     :real_roots, :root_intervals, :roots, :lambertw,
     # calculus
     :summation, :harmonic, :residue, :Integral, :laplace_transform,
@@ -39,7 +39,7 @@ eval(Expr(:public, _COMMANDS...))
 # the common ones, for SymJ.Commands: no types, timers, errors, rules or rarely used
 # forms; all of them public (_COMMANDS)
 const _COMMON = (
-    :solveset, :fsolve, :rsolve, :dsolve, :real_roots,
+    :solveset, :singularities, :fsolve, :rsolve, :dsolve, :real_roots,
     :summation, :residue, :laplace_transform, :inverse_laplace_transform,
     :piecewise, :heaviside, :dirac,
     :gradient, :jacobian, :hessian, :divergence, :curl, :laplacian,

@@ -200,14 +200,20 @@ SymJ.solveset(sin(x) ~ 1//2, x)
 SymJ.solveset(exp(x) ~ 2, x; domain = ℂ)
 ```
 
-Nested functions are inverted in turn, and a family can be cut to an interval:
+Nested functions are inverted in turn:
 
 ```@example tut
 SymJ.solveset(sin(x^2) ~ 0, x)
 ```
 
+The solutions in an interval, made with `SymJ.interval(a, b)` (closed unless `left_open` or `right_open` is set), come with the interval as the domain, or by `∩`:
+
 ```@example tut
-SymJ.solveset(cos(x) ~ 0, x) ∩ solve([x ≧ 0, x ≦ 2π], [x])
+SymJ.solveset(cos(x) ~ 0, x; domain = SymJ.interval(0, 2PI))
+```
+
+```@example tut
+SymJ.solveset(cos(x) ~ 0, x) ∩ SymJ.interval(0, 2PI; right_open = true)
 ```
 
 Over ℝ, parameters are real, and the answer comes by cases on them:
@@ -220,6 +226,16 @@ Equations through Lambert's W have all its branches over ℂ:
 
 ```@example tut
 SymJ.solveset(x * exp(x) ~ 1, x; domain = ℂ)
+```
+
+The points where an expression is singular (the zeros of a denominator, of a logarithm's argument, of `cos` in `tan`, …) are found the same way, with `SymJ.singularities`:
+
+```@example tut
+SymJ.singularities(x * (x^2 - 2) / abs(x^2 - 2)^(3//2), x)
+```
+
+```@example tut
+SymJ.singularities(tan(x), x; domain = SymJ.interval(0, 2PI))
 ```
 
 For equations, solutions are returned as a `SolutionSet` object. These can be tested for emptiness with `isempty`, for inclusion through `in`, and overlap with `intersect`. For finite solution sets, `collect` will return a vector of solutions.
