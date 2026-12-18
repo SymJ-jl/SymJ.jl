@@ -5,7 +5,7 @@ module HypergeometricSupport
 
 import HypergeometricFunctions as HF
 using ..SymJ
-using ..SymJ: Sym, apply_function, register_function!, _symbolic_signatures, ONE
+using ..SymJ: Sym, apply_function, register_function!, _symbolic_signatures, ONE, _check_deadline
 
 # name => (p, q): pFq with p numerator and q denominator parameters, then z
 const FUNCTIONS = [:_₁F₁ => (1, 1), :_₂F₁ => (2, 1), :_₃F₂ => (3, 2)]
@@ -31,6 +31,11 @@ _below_cut(z::Complex) = iszero(imag(z)) && real(z) > 1 ? complex(real(z), -zero
 # parameter like 1/3 leaves ϵ ≈ 1e-77 where it is 0: every digit cancels (₂F₁(1, 1/3;
 # 4/3; 3/4) gave 1.4228 for 1.3773). There the series is summed, in z or in z/(z - 1)
 # (Pfaff), whichever is smaller; elsewhere, and at other types, HypergeometricFunctions.
+# (An integer b - a matters near ∞ only. Near 1, where the series needs about
+# 177/|1 - z| terms at 256 bits, it is summed only for c - a - b at or close to an
+# integer, where HypergeometricFunctions was off by up to 40 times, and c - a or c - b
+# an integer ≤ 0, where it threw (its Γ at -1): ₂F₁(1/3, 4/3; 7/3; 0.99999) took 13 s.
+# Elsewhere near 1 it agreed with the series to 72 digits at 256 bits.)
 #
 # On the cut z > 1 the value is the one from below, as in Mathematica: there
 # 1 - z has the argument π, so (1 - z)^(-b) and ₂F₁ in an antiderivative, and the
@@ -49,7 +54,10 @@ function _hyp2f1_big(a, b, c, z)
     any(big_, (a, b, c, z)) && all(t -> t isa Integer || big_(t), (a, b, c, z)) || return nothing
     tol = big(2.0)^(8 - precision(BigFloat)) * max(1, abs(a), abs(b), abs(c))
     nearint(t) = abs(t - round(real(t))) <= tol
-    (nearint(c - a - b) || nearint(b - a)) || return nothing
+    d = c - a - b
+    close(t) = abs(t - round(real(t))) < 1 / 1000
+    series_near_1 = close(d) || any(t -> close(t) && real(t) < 1 / 2, (c - a, c - b))
+    (nearint(d) || nearint(b - a) && (abs(1 - z) > 1 / 2 || series_near_1)) || return nothing
     nearint(c) && real(c) < 1 / 2 && return nothing                # a pole in c
     w = z / (z - 1)
     min(abs(z), abs(w)) < 1 - big(2.0)^-20 || return nothing
@@ -70,6 +78,7 @@ function _hyp2f1_series(a, b, c, z)
     tol = eps(BigFloat)
     n0 = 2 * (abs(a) + abs(b) + abs(c)) + 4                       # terms may grow first
     for n in 0:10^7
+        n % 1024 == 1023 && _check_deadline()
         t *= (a + n) * (b + n) / ((c + n) * (n + 1)) * z
         s += t
         (iszero(t) || n > n0 && abs(t) <= tol * abs(s)) && return s
