@@ -88,7 +88,7 @@ last value is returned with a warning.
 """
 function pFq(α, β, z; cut::Symbol = :below, maxbits::Union{Nothing,Integer} = nothing)
     cut in (:below, :signedzero) || throw(ArgumentError("cut must be :below or :signedzero"))
-    T = float(promote_type(_eltypes(α), _eltypes(β), typeof(z)))
+    T = _result_type(α, β, z)
     T <: Union{AbstractFloat,Complex{<:AbstractFloat}} ||
         throw(ArgumentError("pFq: unsupported argument types, promoting to $T"))
     a, b, N = _prepare(α, β)
@@ -129,6 +129,9 @@ _convert(::Type{T}, v, target) where {T<:AbstractFloat} =
     T === BigFloat ? BigFloat(real(v); precision = target) : T(real(v))
 _convert(::Type{Complex{T}}, v, target) where {T<:AbstractFloat} =
     Complex(_convert(T, real(v), target), _convert(T, imag(v), target))
+
+# the floating-point type of pFq(α, β, z)
+_result_type(α, β, z) = float(promote_type(_eltypes(α), _eltypes(β), typeof(z)))
 
 # Cancel parameters common to α and β; return (a, b, N) with N ≥ 0 the degree of a
 # terminating series, or N = -1.
@@ -591,8 +594,38 @@ end
 end # module AccuratePFQ
 
 # On only where an answer is checked (see the top of this file): SymJ's numeric `_₁F₁`,
-# `_₂F₁` and `_₃F₂` read it at each call, and use `AccuratePFQ.pFq` when it is set.
+# `_₂F₁` and `_₃F₂` read it at each call, and use the careful pFq when it is set.
 const _ACCURATE_HYPERGEOMETRIC = ScopedValue(false)
+
+# Values remembered while an answer is checked (with_accurate_hypergeometric): a check
+# evaluates the same few pFqs again and again (SymJOSR 7.5.1 #177: 9,447 ₂F₁ calls, 36
+# distinct, each about 1.2 ms). Keyed by the arguments' values and types (1 and 1.0 are
+# isequal, and give different result types), the options and BigFloat's precision.
+# Errors are not kept.
+struct _PFQCache
+    values::Dict{Any,Any}
+    lock::ReentrantLock
+end
+const _ACCURATE_PFQ_CACHE = ScopedValue{Union{Nothing,_PFQCache}}(nothing)
+
+"""
+    SymJ.with_accurate_hypergeometric(f)
+
+Call `f()` with SymJ's `_₁F₁`, `_₂F₁` and `_₃F₂` evaluated at numbers by the slow, careful
+[`SymJ.accurate_pFq`](@ref) instead of HypergeometricFunctions, which can be wrong near
+special values; values are remembered until `f` returns. For code that checks answers
+numerically. Outside it, evaluation is as fast as before. Not exported.
+
+```julia
+SymJ.with_accurate_hypergeometric() do
+    N(ex)
+end
+```
+"""
+function with_accurate_hypergeometric(f)
+    cache = something(_ACCURATE_PFQ_CACHE[], _PFQCache(Dict{Any,Any}(), ReentrantLock()))
+    with(f, _ACCURATE_HYPERGEOMETRIC => true, _ACCURATE_PFQ_CACHE => cache)
+end
 
 """
     SymJ.accurate_pFq(α, β, z; cut = :below, maxbits = nothing)
@@ -603,15 +636,17 @@ evaluations agree to the precision of the result type: slow, for checking values
 HypergeometricFunctions can be wrong (near `z = 1`, large parameters, cancellation).
 The result has the floating-point type the arguments promote to. On the cut `[1, ∞)`
 the value is the one from below; a real `z > 1` is a `DomainError` (pass `complex(z)`).
-
-To have SymJ's own `_₁F₁`, `_₂F₁` and `_₃F₂` evaluate this way, for example while an
-answer is verified numerically, set the scoped flag:
-
-```julia
-using Base.ScopedValues: with
-with(() -> N(ex), SymJ._ACCURATE_HYPERGEOMETRIC => true)
-```
-
-Outside it, evaluation uses HypergeometricFunctions as before.
+Inside [`SymJ.with_accurate_hypergeometric`](@ref) values are remembered. Not exported.
 """
-accurate_pFq(α, β, z; kw...) = AccuratePFQ.pFq(α, β, z; kw...)
+function accurate_pFq(α, β, z; cut::Symbol = :below, maxbits::Union{Nothing,Integer} = nothing)
+    cache = _ACCURATE_PFQ_CACHE[]
+    cache === nothing && return AccuratePFQ.pFq(α, β, z; cut, maxbits)
+    T = AccuratePFQ._result_type(α, β, z)
+    a, b = Tuple(α), Tuple(β)
+    key = (a, map(typeof, a), b, map(typeof, b), z, typeof(z), cut, maxbits, precision(BigFloat))
+    v = @lock cache.lock get(cache.values, key, nothing)
+    v === nothing || return v::T
+    v = AccuratePFQ.pFq(a, b, z; cut, maxbits)
+    @lock cache.lock cache.values[key] = v
+    return v::T
+end

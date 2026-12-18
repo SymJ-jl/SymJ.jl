@@ -4,7 +4,7 @@
 import HypergeometricFunctions as HF
 using Base.ScopedValues: with
 
-_accurately(f) = with(f, SymJ._ACCURATE_HYPERGEOMETRIC => true)
+_accurately(f) = SymJ.with_accurate_hypergeometric(f)
 _relerr(v, ref) = abs(big(v) - ref) / abs(ref)
 
 # (name, (α, β), z at a type R, reference value); references read at 320 bits
@@ -95,5 +95,27 @@ end
         @test _accurately(() -> SymJ._evalc(HF._₂F₁(1, 1, 2, Sym(2.0)))) ≈ -im * π / 2
         # outside the flag nothing changed
         @test SymJ._ACCURATE_HYPERGEOMETRIC[] === false
+    end
+
+    @testset "values remembered while checking" begin
+        # the same value from the cache, which keeps one entry per distinct call
+        n, v1, v2 = _accurately() do
+            a = SymJ.accurate_pFq((30, 60), (125,), -3.1)
+            b = SymJ.accurate_pFq((30, 60), (125,), -3.1)
+            length(SymJ._ACCURATE_PFQ_CACHE[].values), a, b
+        end
+        @test n == 1
+        @test v1 === v2
+        # arguments isequal but of other types are other entries, with their own result type
+        @test _accurately(() -> (SymJ.accurate_pFq((1, 2), (3,), 0.5); SymJ.accurate_pFq((1, 2), (3,), 0.5f0))) isa Float32
+        @test _accurately(() -> (SymJ.accurate_pFq((1, 2), (3,), 0.5); SymJ.accurate_pFq((1.0, 2), (3,), 0.5f0))) isa Float64
+        # SymJ's ₂F₁ goes through it: one entry for repeated evaluations
+        @syms t
+        F = HF._₂F₁(Sym(30), Sym(60), Sym(125), t)
+        @test _accurately(() -> (for _ in 1:5; F(t => Sym(-3.1)); end; length(SymJ._ACCURATE_PFQ_CACHE[].values))) == 1
+        # a scope inside another keeps the outer one's values
+        @test _accurately(() -> (SymJ.accurate_pFq((1, 2), (3,), 0.5); _accurately(() -> length(SymJ._ACCURATE_PFQ_CACHE[].values)))) == 1
+        # nothing is kept outside it
+        @test SymJ._ACCURATE_PFQ_CACHE[] === nothing
     end
 end

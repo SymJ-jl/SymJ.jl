@@ -527,7 +527,7 @@ end
                     :Pattern, :Rule, :SolutionSet, :SymFunction, :SymInterval, :SymLDLt, :SymNumber,
                     :SymQR, :SymSeries, :SymSet, :TupleImageSet, :TupleSolutionSet, :ONE, :ZERO, :HALF, :MINUS_ONE, :add, :kind,
                     :apply_function, :evaluate, :ifelse, :Commands, :All, :SymJ, :eval, :include,
-                    :accurate_pFq])
+                    :accurate_pFq, :with_accurate_hypergeometric])
     documented = [n for n in names(SymJ; all = true)
                   if !startswith(string(n), '_') && !occursin('#', string(n)) && isdefined(SymJ, n) &&
                      Base.Docs.hasdoc(SymJ, n)]
