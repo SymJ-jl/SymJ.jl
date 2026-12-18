@@ -678,7 +678,10 @@ simplify(1 - cos(x)^2)                           # sin(x)^2
 function simplify(ex; assume = nothing)
     A = _assumptions(assume)
     A === nothing && (A = Assumptions())
-    e = _alpha_unify(_refine(Sym(ex), A))
+    # (a time limit that has passed leaves the expression as it is, as in _simplify: the
+    # best form so far)
+    e0 = Sym(ex)
+    e = _alpha_unify(try _refine(e0, A) catch err; err isa TimeLimitExceeded || rethrow(); e0 end)
     r = _simplify(e, A)
     # once more when the first pass changed it: a candidate of the result may reach
     # further (2cos(x)sin(x)sin(π cos x) is sin(2x)sin(π cos x); SymPy #18231)
