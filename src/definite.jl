@@ -1125,9 +1125,7 @@ function _onesided(F::Sym, x::Sym, p::Sym, dir::Symbol, A)
         e = fail[]
         if e isa GruntzError && e.kind !== :nolimit
             text = "integrate: cannot find the limit of the antiderivative $F at $x = $p ($(sprint(showerror, e)))"
-            # (GruntzLimit has no kind for an infinite limit in a complex direction, only
-            # this text: the one place that reads an error's words)
-            throw(occursin("complex plane", e.msg) ? _error_for(:complex_infinity, text) : ArgumentError(text))
+            throw(e.kind === :complex_infinity ? _error_for(:complex_infinity, text) : ArgumentError(text))
         end
         throw(ArgumentError("integrate: the integral does not converge: the antiderivative $F has no limit at $x = $p"))
     end
@@ -1142,7 +1140,7 @@ function _limit_or(F, x, x0, dir, A, fail = Ref{Any}(nothing); depth::Int = 0)
         err isa Union{GruntzError,ArgumentError,DomainError} || rethrow()
         # a sign the limit could not split on: decided here, a case for each sign of a
         # parameter whose sign is open (e^(-ax) sin x at ∞ with a ≠ 0; SymPy #21054)
-        if err isa GruntzError && err.kind === :fail && depth < 2 && A isa Assumptions
+        if err isa GruntzError && err.kind in (:fail, :complex_infinity) && depth < 2 && A isa Assumptions
             ps = [p for p in free_symbols(Sym(F)) if !_eq(p, x) && !_eq(p, _MARK_IPI) &&
                   (m = _signs(p, A); m === nothing || (m != _POS && m != _NEG))]
             if !isempty(ps)

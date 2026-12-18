@@ -965,9 +965,11 @@ end
     @test SymJ._reason(caught(() -> SymJ._solve_polynomial_system([sin(x) + a ~ 1, x * a ~ 1], [x, a]))) === :not_polynomial
     @test SymJ._reason(caught(() -> SymJ._dio_check_families([Dict(x => sqrt(25 - a^2), a => a)], [x, a],
                                                              SymJ.Assumptions(x ∈ ℤ, a ∈ ℤ)))) === :integer_family
-    # no code reads the words of an error (GruntzLimit's "complex plane" apart)
+    # an infinite limit in a complex direction, by GruntzLimit's kind
+    @test SymJ._reason(caught(() -> SymJ._onesided(log(-x) / x, x, Sym(0), :+, SymJ.Assumptions()))) === :complex_infinity
+    # no code reads the words of an error
     src = joinpath(dirname(@__DIR__), "src")
     words = [l for f in readdir(src; join = true) if endswith(f, ".jl") for l in eachline(f)
              if occursin(r"(occursin|startswith|contains)\(.*(\.msg|showerror)|\.msg\s*==", l)]
-    @test length(words) == 1
+    @test isempty(words)
 end
