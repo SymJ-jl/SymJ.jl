@@ -137,7 +137,7 @@ end
 
 function _show_num(io::IO, n::SymNumber)
     if isfloat(n)
-        print(io, n.f)
+        print(io, _floatval(n))
     elseif _isint(n)
         print(io, _numerator(n))
     else
@@ -176,7 +176,7 @@ function _show_mul(io::IO, c::SymNumber, bases::Vector{Sym}, exps::Vector{Sym})
     c = abs(c)
     if isfloat(c)
         # always shown: 1.0*k is not k, and printing it as k hid that (SymPy #27198)
-        pushfirst!(num, string(c.f))
+        pushfirst!(num, string(_floatval(c)))
     else
         isone(_numerator(c)) || pushfirst!(num, string(_numerator(c)))
         isone(_denominator(c)) || pushfirst!(den, string(_denominator(c)))

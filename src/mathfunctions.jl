@@ -142,7 +142,7 @@ Base.round(::Type{T}, x::Sym, r::RoundingMode = RoundNearest) where {T<:Integer}
 function (::Type{T})(x::Sym) where {T<:Integer}
     x.kind == NUMBER || throw(InexactError(nameof(T), T, x))
     n = x.num
-    isfloat(n) && return T(n.f)
+    isfloat(n) && return T(_floatval(n))
     _isint(n) || throw(InexactError(nameof(T), T, x))
     T(_numerator(n))
 end
@@ -155,7 +155,7 @@ end
 function (::Type{T})(x::Sym) where {T<:Rational}
     x.kind == NUMBER || throw(InexactError(:Rational, T, x))
     n = x.num
-    isfloat(n) && return T(n.f)
+    isfloat(n) && return T(_floatval(n))
     r = _rat(n)
     T === Rational || return T(r)
     # Rational{Int} when the value fits
@@ -179,7 +179,7 @@ _scope_assumptions() = (A = _assumptions(nothing); A === nothing ? Assumptions()
 
 # a float infinity or NaN among e's numbers, or zoo
 function _hasnonfinite(e::Sym)
-    nf(n) = isfloat(n) && !isfinite(n.f)
+    nf(n) = isfloat(n) && !isfinite(_floatval(n))
     e === zoo && return true
     k = e.kind
     k == NUMBER && return nf(e.num)
@@ -196,15 +196,15 @@ function Base.isreal(x::Sym)
     _isreal(x, _scope_assumptions()) === true
 end
 function Base.isfinite(x::Sym)
-    x.kind == NUMBER && return !isfloat(x.num) || isfinite(x.num.f)
+    x.kind == NUMBER && return !isfloat(x.num) || isfinite(_floatval(x.num))
     _hasnonfinite(x) && return false
     v = _const_value(x)
     v === nothing || return isfinite(v)
     _isreal(x, _scope_assumptions()) === true
 end
-Base.isinf(x::Sym) = x.kind == NUMBER ? isfloat(x.num) && isinf(x.num.f) : x === zoo ||
+Base.isinf(x::Sym) = x.kind == NUMBER ? isfloat(x.num) && isinf(_floatval(x.num)) : x === zoo ||
     (v = _const_value(x); v !== nothing && isinf(v))
-Base.isnan(x::Sym) = x.kind == NUMBER ? isfloat(x.num) && isnan(x.num.f) :
+Base.isnan(x::Sym) = x.kind == NUMBER ? isfloat(x.num) && isnan(_floatval(x.num)) :
     (v = _const_value(x); v !== nothing && isnan(v))
 
 ## sinc(x) = sin(πx)/(πx) with sinc(0) = 1, and cosc = sinc'
