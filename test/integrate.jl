@@ -66,6 +66,19 @@
         end
     end
 
+    # definite, √(u²) and |csc u|, |tan u| and the like split where sin and cos change sign
+    # (√(tan²x) over (2, 3) had the wrong sign, its pieces changing at 0 alone; √(csc²x) and
+    # 1/√(sec²x) were errors, |coth x| over (1, 2) divided by zero)
+    let A = SymJ.Assumptions()
+        @test SymJ._abs_forms(sqrt(tan(x)^2), x, A) == abs(sin(x)) / abs(cos(x))
+        @test SymJ._abs_forms(sqrt(Sym(:a) * csc(x)^2), x, A) == sqrt(Sym(:a)) / abs(sin(x))
+        @test SymJ._abs_forms(abs(coth(x)), x, A) == cosh(x) / abs(sinh(x))
+        @test SymJ._abs_forms(abs(x - 1) * sqrt(x), x, A) == abs(x - 1) * sqrt(x)        # as it was
+        @test SymJ._abs_forms(x^2 + 1, x, A) == x^2 + 1
+    end
+    @test integrate(1 / sqrt(sec(x)^2), (x, 0, 7)) == sin(Sym(7)) + 4
+    @test integrate(sqrt(cos(x)^2), (x, 0, 7)) == integrate(abs(cos(x)), (x, 0, 7))
+
     # integrate(ex): the unevaluated integrals in ex
     @test integrate(SymJ.Integral(x^3, (x, 0, 2))) == 4
 

@@ -1606,7 +1606,7 @@ end
 # [0, 2π] would come out as 2, not 4. nothing when there is nothing to split.
 function _definite_by_pieces(f::Sym, x::Sym, lo::Sym, hi::Sym, antider, A, pv::Bool)
     (_isinfpt(lo) || _isinfpt(hi) || _hassymbol(lo) || _hassymbol(hi)) && return nothing
-    g = piecewise(f)
+    g = piecewise(_abs_forms(f, x, A))
     _haspieces(g, x) || return nothing
     a, b = N(lo), N(hi)
     (a isa Real && b isa Real) || return nothing
@@ -1636,6 +1636,20 @@ function _definite_by_pieces(f::Sym, x::Sym, lo::Sym, hi::Sym, antider, A, pv::B
     v = _sum_values(terms, A)
     N(lo) <= N(hi) ? v : -v
 end
+
+# f with √(u²) as |u| (x real) and |csc u| as 1/|sin u|, and the like (_abs_by_sin_cos), so
+# the points where the pieces change are found: those of tan were 0 alone, so √(tan²x) over
+# (2, 3) came out with the wrong sign, and √(csc²x) and |coth x| were errors. f as it was
+# when nothing changes.
+function _abs_forms(f::Sym, x::Sym, A)
+    Ax = _with_fact(A, x ∈ ℝ)
+    g = Ax === nothing || !_has_pow_of(f, x) ? f : _split_radicals(f, Ax)
+    _has_fn(g, (:abs,)) || return f
+    _abs_by_sin_cos(g, x)
+end
+_has_pow_of(e::Sym, x::Sym) = (e.kind == POW && has(e.args[1], x) && e.args[2].kind == NUMBER && !_isint(e.args[2].num)) ||
+    (e.kind == MUL && any(i -> has(e.args[i], x) && e.exps[i].kind == NUMBER && !_isint(e.exps[i].num), eachindex(e.args))) ||
+    any(a -> _has_pow_of(a, x), e.args)
 
 # (for _piece_cuts) the points in n pushed to out; ok[] = false when they can't be found
 function _piece_cuts_visit(out, ok, x::Sym, a::Real, b::Real, n::Sym)
