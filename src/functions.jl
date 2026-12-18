@@ -178,17 +178,23 @@ end
 
 _float_args(args) = all(a -> a.kind == NUMBER, args) && any(a -> isfloat(a.num), args)
 
+# the numbers args as Julia floats: BigFloats (at the current precision, a BigFloat
+# argument with its own) when one is a BigFloat, as in Julia's arithmetic; else Float64s
+_float_values(args) = any(a -> _isbigfloat(a.num), args) ? map(a -> _bigval(a.num), args) : map(a -> Float64(a.num), args)
+
 # a + b i with a float among a, b (numbers: 2.0im is the product 2.0 (-1)^(1/2)), as a
 # ComplexF64; else nothing
 function _complex_float(a::Sym)
     isim(t) = t.kind == MUL && length(t.args) == 1 && t.args[1].kind == NUMBER && t.args[1].num == -1 && t.exps[1] == 1 // 2
     if isim(a)
         isfloat(a.num) || return nothing
+        _isbigfloat(a.num) && return Complex(zero(BigFloat), _bigval(a.num))
         return ComplexF64(0, Float64(a.num))
     end
     a.kind == ADD && length(a.args) == 1 && _eq(a.args[1], IM) || return nothing
     b = a.coefs[1]
     (isfloat(a.num) || isfloat(b)) || return nothing
+    (_isbigfloat(a.num) || _isbigfloat(b)) && return Complex(_bigval(a.num), _bigval(b))
     ComplexF64(Float64(a.num), Float64(b))
 end
 
@@ -220,7 +226,7 @@ end
 
 function _try_numeric(f, args)
     try
-        return Sym(f(map(a -> Float64(a.num), args)...))
+        return Sym(f(_float_values(args)...))
     catch err
         err isa Union{DomainError,MethodError,InexactError} || rethrow()   # e.g. factorial(2.5)
         return nothing

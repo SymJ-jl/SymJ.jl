@@ -560,8 +560,8 @@ end
     @test solve(abs(x) / x ~ 1, x; assume = (x ∈ ℝ,)) == solve(x ≫ 0, x)
     # f(x) => y keeps f'(x) (#21658)
     @test subs(diff(f(x), x)^2 + f(x), f(x) => y) == y + diff(f(x), x)^2
-    # a BigFloat beyond Float64's range: an error, not Inf (#21860)
-    @test_throws ArgumentError Sym(big"1.5e400")
+    # a BigFloat beyond Float64's range: kept, not Inf (#21860; an error until BigFloats were stored)
+    @test BigFloat(Sym(big"1.5e400")) == big"1.5e400"
     # |x| y = 0: generic y = 0, every y when x = 0 is assumed (#21943)
     @test solve(abs(x) * y ~ 0, y) == [0]
     @test_throws ArgumentError solve(abs(x) * y ~ 0, y; assume = (x ~ 0,))
