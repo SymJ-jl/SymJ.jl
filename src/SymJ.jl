@@ -102,6 +102,7 @@ include("lambdify.jl")
 include("fsolve.jl")
 # SpecialFunctions, HypergeometricFunctions and PolyLog on expressions
 include("specialfunctions.jl")
+include("hypergeometric_accurate.jl")
 include("hypergeometric.jl")
 include("polylog.jl")
 include("show.jl")
