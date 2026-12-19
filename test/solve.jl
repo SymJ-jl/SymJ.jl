@@ -736,6 +736,29 @@ end
     @test N.(F(x^3 - 2x ~ 0, x, (0, 10))) ≈ [0.0, sqrt(2)]
     @test N.(F((x^2 - 1) / (x - 1) ~ 0, x)) ≈ [-1.0]
     @test N.(F(x^2 - 2.0 ~ 0, x)) ≈ [-sqrt(2), sqrt(2)]
+    # a set of reals (SymJ.interval) in the place of (a, b) or as the domain; open ends
+    # keep a root at that end out, closed ends keep it in
+    let I = SymJ.interval, p = Sym(π)
+        @test N.(F(sin(x) ~ 0, x, I(0, 2p))) ≈ [0, π, 2π]
+        @test N.(F(sin(x) ~ 0, x; domain = I(0, 2p))) ≈ [0, π, 2π]
+        @test N.(F(sin(x) ~ 0, x; domain = I(0, 2p; right_open = true))) ≈ [0, π]
+        @test N.(F(sin(x) ~ 0, x; domain = I(0, 2p; left_open = true, right_open = true))) ≈ [π]
+        @test N.(F(sin(x) ~ 0, x; domain = I(p, 2p; left_open = true))) ≈ [2π]
+        @test N.(F(cos(x) ~ x, x; domain = I(0, 1))) ≈ [0.7390851332151607]
+        @test isempty(F(cos(x) ~ x, x; domain = I(1, 2)))
+        @test N.(F(x^3 - 2x ~ 0, x; domain = I(0, 10; left_open = true))) ≈ [sqrt(2)]
+        @test N.(F(x^3 - 2x ~ 0, x; domain = I(0, 10))) ≈ [0, sqrt(2)]
+        @test N.(F(x^2 - 2 ~ 0, x; domain = I(-Inf, 0))) ≈ [-sqrt(2)]
+        @test N.(F(x^2 - 2 ~ 0, x; domain = I(sqrt(Sym(2)), 3; left_open = true))) == Float64[]
+        @test N.(F(x^2 - 2 ~ 0, x; domain = I(sqrt(Sym(2)), sqrt(Sym(2))))) ≈ [sqrt(2)]
+        # a union of intervals (from solving an inequality)
+        @test N.(F(sin(x) ~ 0, x; domain = solve(x^2 ≫ 4, x) ∩ I(-4, 4))) ≈ [-π, π]
+        # the interval once; real roots only
+        @test_throws ArgumentError F(sin(x) ~ 0, x, (0, 1); domain = I(0, 1))
+        @test_throws ArgumentError F(sin(x) ~ 0, x, I(0, 1); domain = I(0, 1))
+        @test_throws ArgumentError F(sin(x) ~ 0, x, I(0, 1); domain = ℂ)
+        @test_throws ArgumentError F(sin(x) ~ y, x; domain = I(0, 1))
+    end
     # solve is unchanged: no exact method, an error
     @test_throws ArgumentError solve(cos(x) ~ x, x)
     # what fsolve does not take
