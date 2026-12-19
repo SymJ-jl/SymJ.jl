@@ -5,11 +5,19 @@
 
 """
     SymJ.fsolve(eq, x, (a, b) = (-Inf, Inf); domain = ℝ)
+    SymJ.fsolve(eq, x, S::SymSet)
+    SymJ.fsolve(eq, x; domain = S::SymSet)
 
 The roots of the equation `eq` (written with `~`) in `x`, numerically, as Maple's
 `fsolve`: by default the real roots in the interval `[a, b]` (the whole line when it is
 not given; either end may be infinite), sorted, each once, as floats. `eq` must have no
 symbol but `x`. Not exported.
+
+The interval may also be a set of reals, such as [`SymJ.interval`](@ref)`(a, b)`, given in
+the place of `(a, b)` or as the `domain`, as for [`SymJ.solveset`](@ref): its open ends
+are kept out (a root at an end is decided by the equation's exact value there), and the
+roots in each of its intervals are returned together. The interval is given once: not
+both in the place of `(a, b)` and as the `domain`.
 
 With `domain = ℂ` the complex roots too: for a polynomial (or a rational function) all of
 them; for another equation the real ones and the complex ones near the real axis that
@@ -30,26 +38,78 @@ SymJ.fsolve(cos(x) ~ x, x)                       # [0.7390851332151607]
 SymJ.fsolve(log(x) + sin(x) ~ 1, x, (0, 4))      # [1.1099…, 3.3530…]
 SymJ.fsolve(x^5 - x + 1 ~ 0, x)                  # [-1.1673039782614187]
 SymJ.fsolve(x^5 - x + 1 ~ 0, x; domain = ℂ)      # five roots
+SymJ.fsolve(sin(x) ~ 0, x; domain = SymJ.interval(0, 2Sym(π); right_open = true))  # [0.0, 3.14…]
 ```
 """
 function fsolve(eq::Relation, x::Sym, interval::Tuple{Any,Any} = (-Inf, Inf); domain = ℝ)
-    eq.op === :eq || throw(ArgumentError("fsolve: $eq is not an equation (write lhs ~ rhs)"))
-    _isnamed(x) || throw(ArgumentError("fsolve: $x is not a symbol"))
-    (domain == ℝ || domain == ℂ) || throw(ArgumentError("fsolve: the domain is ℝ or ℂ, not $domain"))
     given = interval != (-Inf, Inf)
+    if domain isa SymSet
+        given && throw(ArgumentError("fsolve: give the interval once, as the third argument or as the domain, not both"))
+        return fsolve(eq, x, domain)
+    end
+    ex = _fsolve_expr(eq, x)
+    (domain == ℝ || domain == ℂ) || throw(ArgumentError("fsolve: the domain is ℝ, ℂ or a set of reals (SymJ.interval), not $domain"))
     domain == ℂ && given && throw(ArgumentError("fsolve: an interval is for real roots; give one or domain = ℂ, not both"))
     lo, hi = Float64.(N.(Sym.(interval)))
     lo > hi && ((lo, hi) = (hi, lo))
+    _fsolve_roots(ex, x, lo, hi, domain)
+end
+fsolve(eq::Relation, x::Sym, a::Real, b::Real; kws...) = fsolve(eq, x, (a, b); kws...)
+
+# in a set of reals (SymJ.interval, or a union of intervals from solve): each interval's
+# roots, found on it widened by an ulp at each end; a root at a finite end is that end when
+# the equation is exactly zero there, and is then kept only if the end is closed
+function fsolve(eq::Relation, x::Sym, S::SymSet; domain = ℝ)
+    domain isa SymSet && throw(ArgumentError("fsolve: give the interval once, as the third argument or as the domain, not both"))
+    domain == ℝ || throw(ArgumentError("fsolve: an interval is for real roots; give one or domain = ℂ, not both"))
+    ex = _fsolve_expr(eq, x)
+    out = Sym[]
+    for I in S.intervals
+        lo = I.lo === nothing ? -Inf : Float64(N(I.lo))
+        hi = I.hi === nothing ? Inf : Float64(N(I.hi))
+        zero_at(e) = e !== nothing && _iszero_exact(subs(ex, x => e))
+        zlo, zhi = zero_at(I.lo), zero_at(I.hi)
+        near(r, e) = abs(r - e) <= 1e-12 * max(1, abs(e))
+        rs = lo == hi ? Sym[] : _fsolve_roots(ex, x, prevfloat(lo), nextfloat(hi), ℝ)
+        for r in rs
+            v = Float64(N(r))
+            if zlo && near(v, lo)
+                I.lclosed || continue
+                r = Sym(lo)
+            elseif zhi && near(v, hi)
+                I.rclosed || continue
+                r = Sym(hi)
+            else
+                lo <= v <= hi || continue
+            end
+            push!(out, r)
+        end
+        lo == hi && zlo && push!(out, Sym(lo))          # a point {a}
+    end
+    rr = unique(N, out)
+    sort!(rr; by = N)
+end
+
+# the expression whose roots fsolve finds, after the checks on what it takes
+function _fsolve_expr(eq::Relation, x::Sym)
+    eq.op === :eq || throw(ArgumentError("fsolve: $eq is not an equation (write lhs ~ rhs)"))
+    _isnamed(x) || throw(ArgumentError("fsolve: $x is not a symbol"))
     ex = eq.lhs - eq.rhs
     others = [s for s in free_symbols(ex) if !_eq(s, x)]
     isempty(others) || throw(ArgumentError("fsolve: $eq has symbols other than $x ($(join(others, ", "))); substitute values for them"))
     _hasparameter(ex) && throw(ArgumentError("fsolve: $eq has parameters; substitute values for them"))
     has(ex, x) || throw(ArgumentError("fsolve: $eq does not involve $x"))
+    ex
+end
+
+function _fsolve_roots(ex::Sym, x::Sym, lo::Float64, hi::Float64, domain)
     r = _fsolve_poly(ex, x, lo, hi, domain)
     r === nothing || return r
     _fsolve_cheb(ex, x, lo, hi, domain)
 end
-fsolve(eq::Relation, x::Sym, a::Real, b::Real; kws...) = fsolve(eq, x, (a, b); kws...)
+
+# whether an exact value is zero (a constant expression: simplified, then compared)
+_iszero_exact(v::Sym) = iszero(v) || iszero(simplify(v))
 
 # a polynomial or a rational function in x: the numerator's roots (not the denominator's),
 # real ones in [lo, hi] (domain ℝ) or all of them (ℂ); nothing for another equation
