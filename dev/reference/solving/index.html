@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solving equations — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=89720657">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=cd55a8dd">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Solving equations — SymJ.jl">
   <meta property="og:title" content="Solving equations — SymJ.jl">
@@ -81,7 +81,7 @@
 <div class="md-docstring" id="CommonSolve.solve-Tuple{Relation, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>CommonSolve.solve</code> — <span class="md-docstring-sig">Tuple{Relation, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solve.jl#L54-L186" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solve.jl#L54-L186" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -141,31 +141,8 @@ solve([x^2 - 2y^2 ~ 1], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))    # families i
 </div>
 <div class="md-docstring" id="SymJ.fsolve">
 <div class="md-docstring-header">
-<h4 class="md-docstring-binding"><code>SymJ.fsolve</code> — <span class="md-docstring-sig">Union{Tuple{Relation, Sym}, Tuple{Relation, Sym, Tuple{Any, Any}}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/fsolve.jl#L6-L34" title="View source">source</a>
-</div>
-<div class="md-docstring-content">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">SymJ.fsolve(eq, x, (a, b) = (-Inf, Inf); domain = ℝ)</code></pre>
-</div>
-<p>The roots of the equation <code class="md-code-inline">eq</code> (written with <code class="md-code-inline">~</code>) in <code class="md-code-inline">x</code>, numerically, as Maple&#39;s <code class="md-code-inline">fsolve</code>: by default the real roots in the interval <code class="md-code-inline">[a, b]</code> (the whole line when it is not given; either end may be infinite), sorted, each once, as floats. <code class="md-code-inline">eq</code> must have no symbol but <code class="md-code-inline">x</code>. Not exported.</p>
-<p>With <code class="md-code-inline">domain = ℂ</code> the complex roots too: for a polynomial (or a rational function) all of them; for another equation the real ones and the complex ones near the real axis that the rootfinder can vouch for (each polished on the equation itself), so complex roots far from the axis may be missing. An interval is for real roots only: it is not taken together with <code class="md-code-inline">domain = ℂ</code>.</p>
-<p>Polynomials are solved through their exact roots (correctly rounded real ones). Other equations are approximated on the interval by Chebyshev interpolants, piece by piece, and the roots of those checked against the equation: a feature narrower than the samples&#39; spacing can be missed. The search stops at about 120 roots, those nearest the middle of the interval (the origin on the whole line), with a warning: <code class="md-code-inline">tan(x) ~ x</code> has infinitely many.</p>
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">@syms x
-SymJ.fsolve(cos(x) ~ x, x)                       # [0.7390851332151607]
-SymJ.fsolve(log(x) + sin(x) ~ 1, x, (0, 4))      # [1.1099…, 3.3530…]
-SymJ.fsolve(x^5 - x + 1 ~ 0, x)                  # [-1.1673039782614187]
-SymJ.fsolve(x^5 - x + 1 ~ 0, x; domain = ℂ)      # five roots</code></pre>
-</div>
-</div>
-</div>
-<div class="md-docstring" id="SymJ.fsolve-2">
-<div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.fsolve</code> — <span class="md-docstring-sig">Union{Tuple{AbstractVector{&lt;:Relation}, AbstractVector}, Tuple{AbstractVector{&lt;:Relation}, AbstractVector, Any}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/fsolve.jl#L99-L125" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/fsolve.jl#L159-L185" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -184,10 +161,37 @@ SymJ.fsolve([x^3 + y^3 ~ 1, x^2 + y ~ 3], [x, y])                      # all its
 </div>
 </div>
 </div>
+<div class="md-docstring" id="SymJ.fsolve-2">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.fsolve</code> — <span class="md-docstring-sig">Union{Tuple{Relation, Sym}, Tuple{Relation, Sym, Tuple{Any, Any}}}</span></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/fsolve.jl#L6-L43" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.fsolve(eq, x, (a, b) = (-Inf, Inf); domain = ℝ)
+SymJ.fsolve(eq, x, S::SymSet)
+SymJ.fsolve(eq, x; domain = S::SymSet)</code></pre>
+</div>
+<p>The roots of the equation <code class="md-code-inline">eq</code> (written with <code class="md-code-inline">~</code>) in <code class="md-code-inline">x</code>, numerically, as Maple&#39;s <code class="md-code-inline">fsolve</code>: by default the real roots in the interval <code class="md-code-inline">[a, b]</code> (the whole line when it is not given; either end may be infinite), sorted, each once, as floats. <code class="md-code-inline">eq</code> must have no symbol but <code class="md-code-inline">x</code>. Not exported.</p>
+<p>The interval may also be a set of reals, such as <a href="../../reference/solving/#SymJ.interval-Tuple{Any, Any}"><code class="md-code-inline">SymJ.interval</code></a><code class="md-code-inline">(a, b)</code>, given in the place of <code class="md-code-inline">(a, b)</code> or as the <code class="md-code-inline">domain</code>, as for <a href="../../reference/solving/#SymJ.solveset-Tuple{AbstractVector{&lt;:Relation}, Union{Tuple, AbstractVector}}"><code class="md-code-inline">SymJ.solveset</code></a>: its open ends are kept out (a root at an end is decided by the equation&#39;s exact value there), and the roots in each of its intervals are returned together. The interval is given once: not both in the place of <code class="md-code-inline">(a, b)</code> and as the <code class="md-code-inline">domain</code>.</p>
+<p>With <code class="md-code-inline">domain = ℂ</code> the complex roots too: for a polynomial (or a rational function) all of them; for another equation the real ones and the complex ones near the real axis that the rootfinder can vouch for (each polished on the equation itself), so complex roots far from the axis may be missing. An interval is for real roots only: it is not taken together with <code class="md-code-inline">domain = ℂ</code>.</p>
+<p>Polynomials are solved through their exact roots (correctly rounded real ones). Other equations are approximated on the interval by Chebyshev interpolants, piece by piece, and the roots of those checked against the equation: a feature narrower than the samples&#39; spacing can be missed. The search stops at about 120 roots, those nearest the middle of the interval (the origin on the whole line), with a warning: <code class="md-code-inline">tan(x) ~ x</code> has infinitely many.</p>
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">@syms x
+SymJ.fsolve(cos(x) ~ x, x)                       # [0.7390851332151607]
+SymJ.fsolve(log(x) + sin(x) ~ 1, x, (0, 4))      # [1.1099…, 3.3530…]
+SymJ.fsolve(x^5 - x + 1 ~ 0, x)                  # [-1.1673039782614187]
+SymJ.fsolve(x^5 - x + 1 ~ 0, x; domain = ℂ)      # five roots
+SymJ.fsolve(sin(x) ~ 0, x; domain = SymJ.interval(0, 2Sym(π); right_open = true))  # [0.0, 3.14…]</code></pre>
+</div>
+</div>
+</div>
 <div class="md-docstring" id="SymJ.linear_eq_to_matrix-Tuple{Any, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.linear_eq_to_matrix</code> — <span class="md-docstring-sig">Tuple{Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/linsolve.jl#L595-L610" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/linsolve.jl#L595-L610" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -206,7 +210,7 @@ A, b = SymJ.linear_eq_to_matrix([x + 2y ~ 3, a*x - y ~ 1], [x, y])
 <div class="md-docstring" id="SymJ.SymInterval">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.SymInterval</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/intervals.jl#L10-L15" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/intervals.jl#L10-L15" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -219,7 +223,7 @@ A, b = SymJ.linear_eq_to_matrix([x + 2y ~ 3, a*x - y ~ 1], [x, y])
 <div class="md-docstring" id="SymJ.SymSet">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.SymSet</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/intervals.jl#L23-L30" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/intervals.jl#L23-L30" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -232,7 +236,7 @@ A, b = SymJ.linear_eq_to_matrix([x + 2y ~ 3, a*x - y ~ 1], [x, y])
 <div class="md-docstring" id="SymJ.interval-Tuple{Any, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.interval</code> — <span class="md-docstring-sig">Tuple{Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/intervals.jl#L37-L52" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/intervals.jl#L37-L52" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -252,7 +256,7 @@ SymJ.solveset(sin(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same</code
 <div class="md-docstring" id="SymJ.CylindricalSet">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.CylindricalSet</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/ineqsystems.jl#L13-L25" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/ineqsystems.jl#L13-L25" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -266,7 +270,7 @@ SymJ.solveset(sin(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same</code
 <div class="md-docstring" id="SymJ.ConditionSet">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.ConditionSet</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solveset.jl#L19-L24" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solveset.jl#L19-L24" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -279,7 +283,7 @@ SymJ.solveset(sin(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same</code
 <div class="md-docstring" id="SymJ.ImageSet">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.ImageSet</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solveset.jl#L6-L12" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solveset.jl#L6-L12" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -292,7 +296,7 @@ SymJ.solveset(sin(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same</code
 <div class="md-docstring" id="SymJ.SolutionSet">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.SolutionSet</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solveset.jl#L31-L41" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solveset.jl#L31-L41" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -305,7 +309,7 @@ SymJ.solveset(sin(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same</code
 <div class="md-docstring" id="SymJ.TupleImageSet">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.TupleImageSet</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solveset.jl#L968-L974" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solveset.jl#L968-L974" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -318,7 +322,7 @@ SymJ.solveset(sin(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same</code
 <div class="md-docstring" id="SymJ.TupleSolutionSet">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.TupleSolutionSet</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solveset.jl#L981-L989" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solveset.jl#L981-L989" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -331,7 +335,7 @@ SymJ.solveset(sin(x) ~ 0, x) ∩ SymJ.interval(0, 2PI)          # the same</code
 <div class="md-docstring" id="SymJ.singularities-Tuple{Any, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.singularities</code> — <span class="md-docstring-sig">Tuple{Any, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solveset.jl#L890-L910" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solveset.jl#L890-L910" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -352,7 +356,7 @@ SymJ.singularities(1 / (x^2 + 1), x; domain = ℂ)              # {-i, i}</code>
 <div class="md-docstring" id="SymJ.solveset-Tuple{AbstractVector{&lt;:Relation}, Union{Tuple, AbstractVector}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.solveset</code> — <span class="md-docstring-sig">Tuple{AbstractVector{&lt;:Relation}, Union{Tuple, AbstractVector}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solveset.jl#L1000-L1014" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solveset.jl#L1000-L1014" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -371,7 +375,7 @@ SymJ.solveset([x^2 - 2y^2 ~ 1], [x, y]; assume = (x ≫ 0, y ≫ 0))  # the + fa
 <div class="md-docstring" id="SymJ.solveset-Tuple{Relation, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.solveset</code> — <span class="md-docstring-sig">Tuple{Relation, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/solveset.jl#L53-L84" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/solveset.jl#L53-L84" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -395,7 +399,7 @@ SymJ.solveset(x*exp(x) ~ 1, x; domain = ℂ)   # {lambertw(1, n) | n ∈ ℤ}</c
 <div class="md-docstring" id="SymJ.ChebZeros.cheb_all_zeros-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.ChebZeros.cheb_all_zeros</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/chebzeros.jl#L500-L526" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/chebzeros.jl#L500-L526" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -420,7 +424,7 @@ cheb_all_zeros(f; kwargs...)        # whole real line</code></pre>
 <div class="md-docstring" id="SymJ.ChebZeros.cheb_zeros-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.ChebZeros.cheb_zeros</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/b5f9ef0cbaabbabb686922f941fcfdf3f18bae06/src/chebzeros.jl#L299-L335" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/chebzeros.jl#L299-L335" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -477,6 +481,6 @@ cheb_zeros(f; kwargs...)             # whole real line, same as cheb_zeros(f, -I
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=89720657"></script>
+  <script src="../../assets/materialdocs.js?v=cd55a8dd"></script>
 </body>
 </html>
