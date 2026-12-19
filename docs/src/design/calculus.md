@@ -208,7 +208,7 @@
   `(r - r₂) tʳ Σ aₘ(r) tᵐ` (roots an integer apart) at `r₂`, which is where the `log t`
   term comes from. Each series is checked: its residual is `O(tⁿ⁻ᵏ)` (Frobenius: over
   `a₂/t²`, `O(t^(r₂ + n))`).
-- **Laplace transforms** (`src/laplace.jl`). Forward, term by term: `dirac(t - a) g` is
+- **Laplace transforms** (`src/calculus/laplace.jl`). Forward, term by term: `dirac(t - a) g` is
   `e^(-as) g(a)` and `heaviside(t - a) g` is `e^(-as) L{g(t + a)}`; anything else has its
   `sin`, `cos`, `sinh`, `cosh` written as exponentials, so each term is `c tⁿ e^(αt)`
   (`α` possibly complex), with transform `c n!/(s - α)ⁿ⁺¹`; the sum is cancelled, which

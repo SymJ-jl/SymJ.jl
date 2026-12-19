@@ -439,7 +439,7 @@ the matcher, rules, their speed and their first use in `simplify`, are done.
   most 3.6 μs (ACPM's associative-commutative matcher: 13.1 and 628 μs). A 66-rule set
   rewrites a 30-term expression in 0.43 ms.
 - **Use in `simplify`.** For an expression with trigonometric or hyperbolic functions,
-  `simplify` adds three candidates: a small rule set (`src/simprules.jl`) for the
+  `simplify` adds three candidates: a small rule set (`src/expressions/simprules.jl`) for the
   identities the trig normal form does not reach (`(1 - cos(2x))/2 = sin(x)^2`,
   `sin(x)/(1 + cos(x)) = tan(x/2)`), `expand_trig`, and `expand_trig` then
   `simplify_rational`. Each is kept only when it is smaller, so `simplify` stays

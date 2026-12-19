@@ -4,7 +4,7 @@
 # now declares them with RischIntegrate's trait. (A method on RischIntegrate's function for
 # SymJ's own type: it invalidates nothing in Base.)
 #
-# RischIntegrate as an integrator for SymJ's integrate (src/integrate.jl): with SymJ and
+# RischIntegrate as an integrator for SymJ's integrate (src/calculus/integrate.jl): with SymJ and
 # RischIntegrate alone, its antiderivatives; with SymJIntegrate, its integrator combines
 # this one's with SymJOSR's. Its wrappers of root sums and special-function terms as
 # expressions where they are, their derivatives, the ₂F₁ form on an interval, its sign
