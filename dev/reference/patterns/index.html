@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pattern matching — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=31379d3f">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=44c59fd5">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Pattern matching — SymJ.jl">
   <meta property="og:title" content="Pattern matching — SymJ.jl">
@@ -80,7 +80,7 @@
 <div class="md-docstring" id="SymJ.pattern">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.pattern</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L307-L336" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L307-L336" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -136,7 +136,7 @@ occursin(SymJ.pattern(:(sin(~x)^2)), 1 + sin(t)^2)   # true</code></pre>
 <div class="md-docstring" id="SymJ.@pattern">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.@pattern</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L817-L830" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L817-L830" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -156,7 +156,7 @@ q = SymJ.@pattern ~x + $c</code></pre>
 <div class="md-docstring" id="SymJ.rule">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.rule</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L905-L918" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L905-L918" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -174,7 +174,7 @@ SymJ.rule(:((~x)^(~n)) =&gt; d -&gt; d[:n] * d[:x]^(d[:n] - 1))</code></pre>
 <div class="md-docstring" id="SymJ.@rule">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.@rule</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L880-L896" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L880-L896" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -195,7 +195,7 @@ SymJ.@rule (~f)(~x + 2π) =&gt; (~f in (sin, cos) ? (~f)(~x) : nothing)</code></
 <div class="md-docstring" id="SymJ.Pattern">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Pattern</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L295-L300" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L295-L300" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -208,7 +208,7 @@ SymJ.@rule (~f)(~x + 2π) =&gt; (~f in (sin, cos) ? (~f)(~x) : nothing)</code></
 <div class="md-docstring" id="SymJ.Rule">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Rule</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L835-L841" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L835-L841" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -221,7 +221,7 @@ SymJ.@rule (~f)(~x + 2π) =&gt; (~f in (sin, cos) ? (~f)(~x) : nothing)</code></
 <div class="md-docstring" id="Base.eachmatch-Tuple{SymJ.Pattern, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.eachmatch</code> — <span class="md-docstring-sig">Tuple{SymJ.Pattern, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L773-L778" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L773-L778" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -234,7 +234,7 @@ SymJ.@rule (~f)(~x + 2π) =&gt; (~f in (sin, cos) ? (~f)(~x) : nothing)</code></
 <div class="md-docstring" id="Base.match-Tuple{SymJ.Pattern, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.match</code> — <span class="md-docstring-sig">Tuple{SymJ.Pattern, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L761-L766" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L761-L766" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -247,7 +247,7 @@ SymJ.@rule (~f)(~x + 2π) =&gt; (~f in (sin, cos) ? (~f)(~x) : nothing)</code></
 <div class="md-docstring" id="Base.occursin-Tuple{SymJ.Pattern, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.occursin</code> — <span class="md-docstring-sig">Tuple{SymJ.Pattern, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L785-L790" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L785-L790" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -260,7 +260,7 @@ SymJ.@rule (~f)(~x + 2π) =&gt; (~f in (sin, cos) ? (~f)(~x) : nothing)</code></
 <div class="md-docstring" id="Base.replace-Tuple{Sym, SymJ.Rule}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.replace</code> — <span class="md-docstring-sig">Tuple{Sym, SymJ.Rule}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L1037-L1065" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L1037-L1065" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -292,7 +292,7 @@ replace(e -&gt; SymJ.isnumber(e) ? 2e : e, x^2 + 3x + 1)              # x^4 + 6x
 <div class="md-docstring" id="SymJ.rewrite-Tuple{Any, Vararg{Any}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.rewrite</code> — <span class="md-docstring-sig">Tuple{Any, Vararg{Any}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/3f0980fbe74d05fc15be3768e96b44f85dccf777/src/patterns.jl#L995-L1009" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/expressions/patterns.jl#L995-L1009" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -324,6 +324,6 @@ SymJ.rewrite(log(a * b * c), r)          # log(a) + log(b) + log(c)</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=31379d3f"></script>
+  <script src="../../assets/materialdocs.js?v=44c59fd5"></script>
 </body>
 </html>

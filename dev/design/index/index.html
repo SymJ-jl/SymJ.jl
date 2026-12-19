@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Design notes — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=100e70d0">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=8cce3d7f">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Design notes — SymJ.jl">
   <meta property="og:title" content="Design notes — SymJ.jl">
@@ -575,7 +575,7 @@ end</code></pre>
 </li>
 <li><p><strong>Speed.</strong> On ACPM&#39;s 62 benchmark cases the first match takes a median 0.78 μs and at most 3.6 μs (ACPM&#39;s associative-commutative matcher: 13.1 and 628 μs). A 66-rule set rewrites a 30-term expression in 0.43 ms.</p>
 </li>
-<li><p><strong>Use in <code class="md-code-inline">simplify</code>.</strong> For an expression with trigonometric or hyperbolic functions, <code class="md-code-inline">simplify</code> adds three candidates: a small rule set (<code class="md-code-inline">src/simprules.jl</code>) for the identities the trig normal form does not reach (<code class="md-code-inline">(1 - cos(2x))/2 = sin(x)^2</code>, <code class="md-code-inline">sin(x)/(1 + cos(x)) = tan(x/2)</code>), <code class="md-code-inline">expand_trig</code>, and <code class="md-code-inline">expand_trig</code> then <code class="md-code-inline">simplify_rational</code>. Each is kept only when it is smaller, so <code class="md-code-inline">simplify</code> stays size-based. A rule for <code class="md-code-inline">cos(2u)</code> asks with a predicate that the 2 be written: otherwise coefficient division would match <code class="md-code-inline">cos(x)</code> as <code class="md-code-inline">cos(2 * (x/2))</code>.</p>
+<li><p><strong>Use in <code class="md-code-inline">simplify</code>.</strong> For an expression with trigonometric or hyperbolic functions, <code class="md-code-inline">simplify</code> adds three candidates: a small rule set (<code class="md-code-inline">src/expressions/simprules.jl</code>) for the identities the trig normal form does not reach (<code class="md-code-inline">(1 - cos(2x))/2 = sin(x)^2</code>, <code class="md-code-inline">sin(x)/(1 + cos(x)) = tan(x/2)</code>), <code class="md-code-inline">expand_trig</code>, and <code class="md-code-inline">expand_trig</code> then <code class="md-code-inline">simplify_rational</code>. Each is kept only when it is smaller, so <code class="md-code-inline">simplify</code> stays size-based. A rule for <code class="md-code-inline">cos(2u)</code> asks with a predicate that the 2 be written: otherwise coefficient division would match <code class="md-code-inline">cos(x)</code> as <code class="md-code-inline">cos(2 * (x/2))</code>.</p>
 </li>
 </ul>
 <h2 id="Not-yet-done-/-open-questions" class="md-heading">Not yet done / open questions<a href="#Not-yet-done-/-open-questions" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
@@ -643,6 +643,6 @@ end</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=100e70d0"></script>
+  <script src="../../assets/materialdocs.js?v=8cce3d7f"></script>
 </body>
 </html>
