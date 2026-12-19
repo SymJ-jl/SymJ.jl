@@ -67,8 +67,8 @@ function fsolve(eq::Relation, x::Sym, S::SymSet; domain = ℝ)
     for I in S.intervals
         lo = I.lo === nothing ? -Inf : Float64(N(I.lo))
         hi = I.hi === nothing ? Inf : Float64(N(I.hi))
-        atend(e) = e !== nothing && _iszero_exact(subs(ex, x => e))
-        zlo, zhi = atend(I.lo), atend(I.hi)
+        zero_at(e) = e !== nothing && _iszero_exact(subs(ex, x => e))
+        zlo, zhi = zero_at(I.lo), zero_at(I.hi)
         near(r, e) = abs(r - e) <= 1e-12 * max(1, abs(e))
         rs = lo == hi ? Sym[] : _fsolve_roots(ex, x, prevfloat(lo), nextfloat(hi), ℝ)
         for r in rs
