@@ -969,7 +969,7 @@ end
     @test SymJ._reason(caught(() -> SymJ._onesided(log(-x) / x, x, Sym(0), :+, SymJ.Assumptions()))) === :complex_infinity
     # no code reads the words of an error
     src = joinpath(dirname(@__DIR__), "src")
-    words = [l for f in readdir(src; join = true) if endswith(f, ".jl") for l in eachline(f)
+    words = [l for (dir, _, fs) in walkdir(src) for f in fs if endswith(f, ".jl") for l in eachline(joinpath(dir, f))
              if occursin(r"(occursin|startswith|contains)\(.*(\.msg|showerror)|\.msg\s*==", l)]
     @test isempty(words)
 end

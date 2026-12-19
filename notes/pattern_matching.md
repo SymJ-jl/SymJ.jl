@@ -4,7 +4,7 @@ A proposal, written 2026-10-25, for pattern matching in SymJ: patterns with wild
 matching against expressions, and rules that rewrite with the matches. The questions
 the first draft left open were settled the same day; the answers are folded in, and
 listed at the end. Stages 1–3, the matcher, rules and speed, are implemented in
-`src/patterns.jl`, and stage 4, rules in `simplify`, in `src/simprules.jl`; see the
+`src/expressions/patterns.jl`, and stage 4, rules in `simplify`, in `src/expressions/simprules.jl`; see the
 "as built" sections at the end.
 
 ## Decision: inside SymJ, with the SymbolicUtils syntax
@@ -306,7 +306,7 @@ The first draft's open questions, as settled:
 
 ## Stage 1 as built
 
-`src/patterns.jl`, 2026-10-25: `SymJ.pattern`, `SymJ.Pattern`, and methods of `match`,
+`src/expressions/patterns.jl`, 2026-10-25: `SymJ.pattern`, `SymJ.Pattern`, and methods of `match`,
 `eachmatch` and `occursin`, with 43 tests. Beyond the design above:
 
 - **Order of slots.** Slots are tried in the order they first appear in the written
@@ -334,7 +334,7 @@ default exponents also match a power as a whole.
 
 ## Stage 2 as built
 
-`src/patterns.jl`, 2026-10-25: `SymJ.@pattern`, `SymJ.@rule`, `SymJ.rule`, `SymJ.Rule`,
+`src/expressions/patterns.jl`, 2026-10-25: `SymJ.@pattern`, `SymJ.@rule`, `SymJ.rule`, `SymJ.Rule`,
 `SymJ.rewrite` and a method of `replace`, with 21 tests.
 
 - **`@pattern` and `@rule`** quote the left side with each predicate interpolated, so
@@ -359,7 +359,7 @@ default exponents also match a power as a whole.
 
 ## Stage 3 as built
 
-`src/patterns.jl`, 2026-10-26. Times are best of five, on a machine with a load average
+`src/expressions/patterns.jl`, 2026-10-26. Times are best of five, on a machine with a load average
 near 18.
 
 - **Rule sets are indexed.** `rewrite` sorts its rules once into those whose left side is
@@ -387,7 +387,7 @@ near 18.
 
 ## Stage 4 as built
 
-`src/simprules.jl` and `_simplify` in `src/simplify.jl`, 2026-10-26.
+`src/expressions/simprules.jl` and `_simplify` in `src/expressions/simplify.jl`, 2026-10-26.
 
 - **Gaps first.** A probe of 44 trigonometric and hyperbolic expressions found the
   existing `simplify_trig` (a normal form modulo `sin^2 + cos^2 = 1`, with products
