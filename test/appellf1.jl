@@ -1,4 +1,4 @@
-# Appell's F1 (src/appellf1.jl): the numeric code with the AppellF1 package's tests, in a
+# Appell's F1 (src/specialfunctions/appellf1.jl): the numeric code with the AppellF1 package's tests, in a
 # module of their own (their helpers q, relerr), and F1 on expressions
 module AppellF1Tests
 using SymJ, Test

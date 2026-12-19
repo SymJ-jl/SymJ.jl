@@ -1,6 +1,6 @@
 # Scope: a `solveset`-like function beside `solve`
 
-Status: a first version built (2026-11-22, `src/solveset.jl`); decisions below. In it:
+Status: a first version built (2026-11-22, `src/solve/solveset.jl`); decisions below. In it:
 finite sets, image sets (several bound variables, conditions on them), ConditionSet;
 periodic equations through `solve`'s one period; exp, bᵘ, log, sin, cos, tan, cot, sec,
 csc, sinh, cosh, tanh inverted with every branch, nested; `in`, `∩` with an interval

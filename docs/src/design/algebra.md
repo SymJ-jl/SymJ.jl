@@ -120,7 +120,7 @@ expressions that are such polynomials.
   - Floating point coefficients are rejected.
 
 **The algorithm is Brown's dense modular GCD**, in the form of Geddes–Czapor–Labahn
-MGCD/PGCD (`src/modgcd.jl`).
+MGCD/PGCD (`src/polynomials/modgcd.jl`).
 
 - **Over ℤ.**
   - Compute images of the gcd modulo primes below 2^31, so products fit in an `Int`.
@@ -254,7 +254,7 @@ then by degree. The input is first reduced to squarefree primitive parts.
   the Landau–Mignotte bound.
 - **Recombination.** Try subsets of the lifted factors, smallest first. Each candidate
   `lc·Π mod p^k`, taken in the symmetric range, is tested by exact division over ℤ.
-- **van Hoeij recombination** (`src/vanhoeij.jl`). The number of subsets grows
+- **van Hoeij recombination** (`src/polynomials/vanhoeij.jl`). The number of subsets grows
   exponentially with the number of modular factors, so from 9 factors up a lattice
   replaces the search:
   - **Traces.** For each lifted factor `gᵢ`, the power sums of its roots,
@@ -284,7 +284,7 @@ then by degree. The input is first reduced to squarefree primitive parts.
 
     These are irreducible, but split into many factors modulo every prime.
 
-**Multivariate: Wang's EEZ approach** (`src/eez.jl`).
+**Multivariate: Wang's EEZ approach** (`src/polynomials/eez.jl`).
 - **Setup.** The main variable `x` is the active variable of least degree. The content
   in `x`, a polynomial in the other variables, is factored on its own.
 - **Evaluation point.** An integer point `α` for the other variables, with
@@ -350,7 +350,7 @@ is over the field `ℚ(a, b, …)`. For example,
 - **Factoring.** By Gauss's lemma, the irreducible factors of the denominator over
   `ℚ(params)[x]` are its multivariate factors over ℤ that involve `x`; the others are a
   unit there.
-- **Arithmetic.** The steps above run in `Poly{RatFun}`. `RatFun` (`src/ratfun.jl`) is
+- **Arithmetic.** The steps above run in `Poly{RatFun}`. `RatFun` (`src/polynomials/ratfun.jl`) is
   an exact rational function in the parameters, kept in a canonical form so that
   equality and zero tests are exact:
   - a constant denominator becomes 1, with rational numerator coefficients;
@@ -498,7 +498,7 @@ interface works with SymJ equations.
     membership.
   - **Not yet:** nonlinear systems in several unknowns (cylindrical algebraic
     decomposition), `≠` in several unknowns (not convex), and symbolic coefficients.
-- **Real roots, numerically** (`src/realroots.jl`): `SymJ.root_intervals` and
+- **Real roots, numerically** (`src/polynomials/realroots.jl`): `SymJ.root_intervals` and
   `SymJ.real_roots` for polynomials with rational coefficients. The square-free
   decomposition gives the multiplicities; each factor is isolated by Descartes' rule of
   signs with bisection (Vincent–Collins–Akritas), in exact `BigInt` arithmetic, the
@@ -515,7 +515,7 @@ interface works with SymJ equations.
   implementation works at worst-case precision in MPFR intervals and redoes the Möbius
   transform of the original polynomial at each node. Clusters of very close roots make bisection deep
   (where ANewDsc's Newton steps help).
-- **Exact roots with multiplicities** (`SymJ.roots`, in `src/realroots.jl`): a vector of
+- **Exact roots with multiplicities** (`SymJ.roots`, in `src/polynomials/realroots.jl`): a vector of
   `root => multiplicity`, complex roots included. The square-free factors give the
   multiplicities and `solve` the (simple) roots of each factor, so a root is whatever
   `solve` returns, a `RootOf` included, and an equation `solve` cannot finish is an
@@ -523,7 +523,7 @@ interface works with SymJ equations.
   A root or `i` among the coefficients is a symbol of its own to the factorization,
   which can then miss a repeated root (`x² - 2√2 x + 2`); when the count falls short of
   the degree, each root's multiplicity is taken from how many derivatives vanish at it.
-- **Numeric roots of other equations** (`src/fsolve.jl`, `src/chebzeros.jl`):
+- **Numeric roots of other equations** (`src/solve/fsolve.jl`, `src/solve/chebzeros.jl`):
   `SymJ.fsolve`, after Maple's. `solve` stays exact (an equation with no exact method is
   an error that points to `fsolve`), and `fsolve` is its numeric counterpart. A
   polynomial, or a rational function's numerator, goes through `real_roots` (correctly
