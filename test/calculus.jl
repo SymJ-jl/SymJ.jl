@@ -361,3 +361,43 @@ end
     @test_throws ArgumentError series(x^a + x^2, x)
 end
 
+@testset "limits of unknown functions" begin
+    @syms c h k a b x y u() v() g()
+    d(e) = limit(e, h => 0)
+    # difference quotients
+    @test d((u(c + h) - u(c)) / h) == u'(c)
+    @test limit((u(x) - u(c)) / (x - c), x => c) == u'(c)
+    @test limit(k * (u(c + 1 / k) - u(c)), k => Inf) == u'(c)
+    @test d((u(c + h) - u(c - h)) / (2h)) == u'(c)
+    @test d((u(3 + h) - u(3)) / h) == u'(3)
+    @test d((u(h) - u(0)) / sin(h)) == u'(0)
+    @test d((u'(c + h) - u'(c)) / h) == u''(c)
+    @test d((u(c + h) - 2u(c) + u(c - h)) / h^2) == u''(c)
+    @test d((u(c + 3h) - 3u(c + 2h) + 3u(c + h) - u(c)) / h^3) == u'''(c)
+    @test d((u(c + h) - u(c) - h * u'(c)) / h^2) == u''(c) / 2
+    @test d((u(c + h) - u(c)) / (v(c + h) - v(c))) == u'(c) / v'(c)
+    # the rules of differentiation: the same as diff
+    for F in (t -> u(t) * v(t), t -> u(t) / v(t), t -> u(v(t)), t -> exp(u(t)), t -> sin(t) * u(t^2),
+              t -> log(u(t)), t -> g(t, t), t -> g(t^2, u(t)), t -> u(3))
+        @test iszero(simplify(d((F(c + h) - F(c)) / h) - diff(F(c), c)))
+    end
+    # partial derivatives
+    @test d((g(x + h, y) - g(x, y)) / h) == diff(g(x, y), x)
+    @test d((g(x + h, y + h) - g(x + h, y) - g(x, y + h) + g(x, y)) / h^2) == diff(g(x, y), x, y)
+    @test d((g(x + a * h, y + b * h) - g(x, y)) / h) == a * diff(g(x, y), x) + b * diff(g(x, y), y)
+    @test subs(d((g(2 + h, 3) - g(2, 3)) / h), g => (s, t) -> s^2 * t) == 12     # ∂₁g(2, 3)
+    # checked against functions: u => sin and the like
+    F = d((u(c + h)^2 - u(c)^2) / h)
+    @test subs(F, u => sin) == 2sin(c) * cos(c)
+    # by cases where a sign is needed, or with the signs given
+    cs = limit((u(c + h) / u(c))^(1 / h), h => 0; assume = @assume(u(c) > 0))
+    @test cs == exp(u'(c) / u(c))
+    cs = limit(u(h) / h, h => 0)                       # u(0) == 0 => u'(0), else none
+    @test length(cs) == 2 && first(cs).second == u'(0)
+    @test length(limit((u(c + h) - u(c)) / h^2, h => 0; dir = :+)) == 3
+    # nothing is known at infinity, nor anywhere with smooth = false
+    @test_throws SymJ.GruntzError limit(u(x), x => Inf)
+    @test_throws SymJ.GruntzError limit(u(1 / x), x => 0)
+    @test limit(u(1 / x), x => Inf) == u(0)
+    @test_throws ArgumentError limit((u(c + h) - u(c)) / h, h => 0; smooth = false)
+end

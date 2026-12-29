@@ -88,9 +88,11 @@ end
     # floor and mod: integer parts of their shifts out
     @test floor(x + Sym(7) // 4) == floor(x + Sym(3) // 4) + 1
     @test mod(x - PI / 2, 2PI) == mod(x + 3PI / 2, 2PI)
-    # an unknown function of x: no limit; one free of x a constant (#27143)
-    @test_throws ArgumentError limit(f(x), x => a)
-    @test_throws ArgumentError limit(diff(f(x), x), x => a)
+    # an unknown function of x: taken to be smooth, or no limit; one free of x a constant (#27143)
+    @test limit(f(x), x => a) == f(a)
+    @test limit(diff(f(x), x), x => a) == f'(a)
+    @test_throws ArgumentError limit(f(x), x => a; smooth = false)
+    @test_throws ArgumentError limit(diff(f(x), x), x => a; smooth = false)
     @test limit(f(2) + x, x => a) == a + f(2)
 end
 
