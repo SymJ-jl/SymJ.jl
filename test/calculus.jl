@@ -363,7 +363,7 @@ end
 
 @testset "limits of unknown functions" begin
     @syms c h k a b x y u() v() g()
-    d(e) = limit(e, h => 0)
+    d(e; kw...) = limit(e, h => 0; kw...)
     # difference quotients
     @test d((u(c + h) - u(c)) / h) == u'(c)
     @test limit((u(x) - u(c)) / (x - c), x => c) == u'(c)
@@ -395,9 +395,24 @@ end
     cs = limit(u(h) / h, h => 0)                       # u(0) == 0 => u'(0), else none
     @test length(cs) == 2 && first(cs).second == u'(0)
     @test length(limit((u(c + h) - u(c)) / h^2, h => 0; dir = :+)) == 3
-    # nothing is known at infinity, nor anywhere with smooth = false
+    # nothing is known at infinity, nor anywhere with u ∉ Smooth
     @test_throws SymJ.GruntzError limit(u(x), x => Inf)
     @test_throws SymJ.GruntzError limit(u(1 / x), x => 0)
     @test limit(u(1 / x), x => Inf) == u(0)
-    @test_throws ArgumentError limit((u(c + h) - u(c)) / h, h => 0; smooth = false)
+    @test_throws ArgumentError limit((u(c + h) - u(c)) / h, h => 0; assume = @assume(u ∉ Smooth))
+    @test_throws ArgumentError assuming(u ∉ Smooth) do
+        limit((u(c + h) - u(c)) / h, h => 0)
+    end
+    # per function: u not smooth, v smooth
+    @test d((v(c + h) - v(c)) / h; assume = @assume(u ∉ Smooth)) == v'(c)
+    @test_throws ArgumentError d((u(v(c + h)) - u(v(c))) / h; assume = @assume(u ∉ Smooth))
+    @test_throws ArgumentError d(u'(c + h); assume = @assume(u ∉ Smooth))
+    # u free of x is a constant, smooth or not
+    @test limit(u(2) + h, h => 0; assume = @assume(u ∉ Smooth)) == u(2)
+    @test limit((u(c + h) - u(c)) / h, h => 0; assume = @assume(u ∈ Smooth, c > 0)) == u'(c)
+    # the facts: shown, combined with &&, contradictory, not in |
+    @test string(@assume(u ∉ Smooth, x > 0)) == "Assumptions(u ∉ Smooth, x > 0)"
+    @test d((v(c + h) - v(c)) / h; assume = @assume(u ∉ Smooth && c > 0)) == v'(c)
+    @test_throws ArgumentError @assume(u ∈ Smooth, u ∉ Smooth)
+    @test_throws ArgumentError @assume(u ∉ Smooth || x > 0)
 end

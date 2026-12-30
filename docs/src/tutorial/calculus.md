@@ -80,7 +80,8 @@ limit((u(c + h) * v(c + h) - u(c) * v(c)) / h, h => 0)
 )
 ```
 
-With `smooth = false` nothing is assumed of it, and such a limit is an error.
+With the fact `u ∉ Smooth` nothing is assumed of `u`, and such a limit is an error:
+`limit((u(c + h) - u(c)) / h, h => 0; assume = @assume(u ∉ Smooth))` throws.
 
 ## Derivatives
 

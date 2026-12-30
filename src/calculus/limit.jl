@@ -28,24 +28,30 @@ _depends(e::Sym, x::Sym) = !has(e, x) ? false : _eq(e, x) ? true :
     _isderivat(e) ? (has(e.args[3], x) || (!_eq(e.args[2], x) && has(e.args[1], x))) :
     any(a -> _depends(a, x), e.args) || (e.kind == MUL && any(a -> _depends(a, x), e.exps))
 
-# an unknown function (SymFunction(:f)(x), or a derivative of one) depending on x, or nothing
-function _unknown_fn(e::Sym, x::Sym)
-    _depends(e, x) || return nothing
+# the unknown functions (SymFunction(:f)(x), or derivatives of them) depending on x
+function _unknown_fns!(out, e::Sym, x::Sym)
+    _depends(e, x) || return out
     if e.kind == FN && (e.name === :Derivative ||
                         (!haskey(FUNCTION_RULES, e.name) && !(e.name in _NO_CHAIN)))
-        return e
+        any(u -> _eq(u, e), out) || push!(out, e)
+        # (a derivative's function and variable are bound: only its point, f'(x - t))
+        e.name === :Derivative && length(e.args) < 3 && return out
     end
-    for a in e.args
-        u = _unknown_fn(a, x)
-        u === nothing || return u
+    i0 = e.kind == FN && e.name === :Derivative ? 3 : 1
+    for i in i0:length(e.args)
+        _unknown_fns!(out, e.args[i], x)
     end
-    if e.kind == MUL
-        for a in e.exps
-            u = _unknown_fn(a, x)
-            u === nothing || return u
-        end
-    end
-    nothing
+    e.kind == MUL && foreach(a -> _unknown_fns!(out, a, x), e.exps)
+    out
+end
+
+# the names of the unknown functions in e (a derivative's function included)
+function _unknown_names!(out::Set{Symbol}, e::Sym)
+    e.kind == FN && e.name !== :Derivative && !haskey(FUNCTION_RULES, e.name) &&
+        !(e.name in _NO_CHAIN) && push!(out, e.name)
+    foreach(a -> _unknown_names!(out, a), e.args)
+    e.kind == MUL && foreach(a -> _unknown_names!(out, a), e.exps)
+    out
 end
 
 function _unknown_consts!(out, e::Sym, x::Sym)
@@ -62,9 +68,6 @@ function _unknown_consts!(out, e::Sym, x::Sym)
     e.kind == MUL && foreach(a -> _unknown_consts!(out, a, x), e.exps)
     out
 end
-
-# are unknown functions taken to be smooth (limit's keyword)?
-const _LIMIT_SMOOTH = ScopedValue(true)
 
 _isunknown_call(e::Sym) = e.kind == FN && !haskey(FUNCTION_RULES, e.name) && !(e.name in _NO_CHAIN)
 
@@ -159,7 +162,7 @@ function _airy_polynomial(f::Sym, x::Sym)
 end
 
 """
-    limit(f, x => x0; dir = :both, assume = nothing, smooth = true)
+    limit(f, x => x0; dir = :both, assume = nothing)
 
 The limit of `f` as `x` tends to `x0`: a number, an expression, or `±Inf`. The limit is
 two-sided unless `dir` is `:+` (from above) or `:-` (from below). Computed by Gruntz's
@@ -179,9 +182,10 @@ cases whose conditions on `x` hold near `x0` are kept, each with its limit (∫�
 takes the case `M > 1`).
 
 An unknown function (`@syms u()`) is taken to be smooth near the finite point where its
-argument tends, so limits of difference quotients are derivatives. With `smooth = false`
-nothing is assumed of it, and a limit that depends on its values near the point is an error.
-Its limit at `±Inf` is never known.
+argument tends, so limits of difference quotients are derivatives. With the fact
+`u ∉ Smooth` (`assume = @assume(u ∉ Smooth)`, see [`Smooth`](@ref)) nothing is assumed of
+`u`, and a limit that depends on its values near the point is an error. Its limit at
+`±Inf` is never known.
 
 ```julia
 limit(sin(x) / x, x => 0)                    # 1
@@ -193,8 +197,7 @@ limit(x^a, x => Inf; assume = @assume(a > 1))   # Inf
 limit((u(c + h) - u(c)) / h, h => 0)         # Derivative(u(c), c), that is u'(c)
 ```
 """
-function limit(f, xx0::Pair; dir = :both, assume = nothing, smooth::Bool = _LIMIT_SMOOTH[])
-    smooth == _LIMIT_SMOOTH[] || return with(() -> limit(f, xx0; dir, assume), _LIMIT_SMOOTH => smooth)
+function limit(f, xx0::Pair; dir = :both, assume = nothing)
     # floating point input: the answer's numbers floats again (Gruntz works with the
     # rationals the floats stand for; limit(0.36 + 1/k, k => Inf) was 9/25); limits
     # taken inside keep exact numbers
@@ -228,7 +231,6 @@ function _zeta_limit(f::Sym, x::Sym, x0, dir, assume)
 end
 
 function _limit(f, xx0::Pair, dir, assume)
-    smooth = _LIMIT_SMOOTH[]
     x, x0 = Sym(xx0.first), xx0.second
     _isnamed(x) || throw(ArgumentError("limit: $x is not a symbol"))
     dir = dir in (:+, +, "+") ? :+ : dir in (:-, -, "-") ? :- : dir in (:both, "both") ? :both :
@@ -290,10 +292,14 @@ function _limit(f, xx0::Pair, dir, assume)
     end
     # |u^r| = |u|^r, the symbols real: |(-n/(n+1))^n| = (n/(n+1))^n (SymPy #26513)
     f = _abs_of_powers(f)
-    # an unknown function of x: its limit is not known (it need not be continuous) (#27143)
-    # unless it is taken to be smooth: then GruntzLimit expands it by Taylor's formula
-    u = _unknown_fn(f, x)
-    u === nothing || smooth || throw(_unknown_limit_error(u, x))
+    # an unknown function of x: GruntzLimit expands it by Taylor's formula, as it is taken
+    # to be smooth; with u ∉ Smooth its limit is not known (it need not be continuous) (#27143)
+    A = _assumptions(assume)
+    us = _unknown_fns!(Sym[], f, x)
+    for u in us
+        all(n -> _issmooth(A, n), _unknown_names!(Set{Symbol}(), u)) || throw(_unknown_limit_error(u, x))
+    end
+    u = isempty(us) ? nothing : first(us)
     functions = u === nothing ? (;) : (; functions = _gruntz_functions(x))
     # one free of x, f(2), is a constant: a symbol for the limit, put back after (beside
     # f(2 + x), GruntzLimit must see that it is the same function)
@@ -306,7 +312,6 @@ function _limit(f, xx0::Pair, dir, assume)
         return L isa Sym ? subs(L, (k => c for (c, k) in zip(cs, ks))...) : L
     end
     x0 = x0 isa Sym && x0.kind == NUMBER && isfloat(x0.num) && isinf(Float64(x0.num)) ? Float64(x0.num) : x0
-    A = _assumptions(assume)
     signs = Pair{Sym,Symbol}[]
     if A !== nothing
         for p in _named(f)
@@ -467,8 +472,7 @@ end
 # taken (M > 1 as M → ∞; x < c from below c); each kept case's answer has its limit,
 # its conditions on other symbols kept. A condition on x that holds on one side only, with
 # dir = :both, gives the two one-sided limits, which must agree.
-function limit(cs::Cases, xx0::Pair; dir = :both, assume = nothing, smooth::Bool = _LIMIT_SMOOTH[])
-    smooth == _LIMIT_SMOOTH[] || return with(() -> limit(cs, xx0; dir, assume), _LIMIT_SMOOTH => smooth)
+function limit(cs::Cases, xx0::Pair; dir = :both, assume = nothing)
     x, x0 = Sym(xx0.first), xx0.second
     x0s = x0 isa Real && isinf(x0) ? Sym(Float64(x0)) : Sym(x0)
     if dir in (:both, "both") && !_isinfpt(x0s)

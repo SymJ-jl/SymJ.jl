@@ -91,8 +91,8 @@ end
     # an unknown function of x: taken to be smooth, or no limit; one free of x a constant (#27143)
     @test limit(f(x), x => a) == f(a)
     @test limit(diff(f(x), x), x => a) == f'(a)
-    @test_throws ArgumentError limit(f(x), x => a; smooth = false)
-    @test_throws ArgumentError limit(diff(f(x), x), x => a; smooth = false)
+    @test_throws ArgumentError limit(f(x), x => a; assume = @assume(f ∉ Smooth))
+    @test_throws ArgumentError limit(diff(f(x), x), x => a; assume = @assume(f ∉ Smooth))
     @test limit(f(2) + x, x => a) == a + f(2)
 end
 

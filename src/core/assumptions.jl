@@ -77,6 +77,44 @@ function Base.in(x::Sym, S::NumberSet)
     throw(ArgumentError("cannot decide whether $x ∈ $S"))
 end
 
+"""
+    Smooth
+
+The class of smooth functions, for facts about unknown functions (`@syms u()`) in
+[`Assumptions`](@ref): `u ∈ Smooth` or `u ∉ Smooth`. An unknown function is taken to be
+smooth unless a fact says otherwise; [`limit`](@ref) then expands it by Taylor's formula
+near the point its argument tends to, so that limits of difference quotients are
+derivatives. With `u ∉ Smooth` nothing is assumed of `u`, and a limit that depends on its
+values near the point is an error.
+"""
+struct FunctionClass
+    name::Symbol
+end
+const Smooth = FunctionClass(:Smooth)
+Base.show(io::IO, C::FunctionClass) = print(io, C.name)
+
+"""
+    FunctionMembership
+
+The fact `u ∈ C` (or `u ∉ C`) for an unknown function `u` and a function class `C`
+([`Smooth`](@ref)).
+"""
+struct FunctionMembership
+    f::SymFunction
+    class::FunctionClass
+    negated::Bool
+end
+Base.in(f::SymFunction, C::FunctionClass) = FunctionMembership(f, C, false)
+Base.:!(m::FunctionMembership) = FunctionMembership(m.f, m.class, !m.negated)
+Base.:(==)(a::FunctionMembership, b::FunctionMembership) =
+    a.f.name === b.f.name && a.class == b.class && a.negated == b.negated
+Base.hash(m::FunctionMembership, h::UInt) = hash(m.f.name, hash(m.class.name, hash(m.negated, h)))
+Base.show(io::IO, m::FunctionMembership) = print(io, m.f, m.negated ? " ∉ " : " ∈ ", m.class)
+
+# is the unknown function named `name` smooth under A? (it is, unless a fact says not)
+_issmooth(A, name::Symbol) = A === nothing ||
+    !any(f -> f isa FunctionMembership && f.negated && f.class == Smooth && f.f.name === name, A.facts)
+
 # Is a constant rational? true or false where that is provable, else nothing:
 #   - a product of powers of rationals: rational exactly when, over a coprime basis of
 #     the bases (gcds, no factoring), each base's power is (√2·√3·√6 = 6, √2·√3 is not);
@@ -194,7 +232,7 @@ struct FactOr
     facts::Vector{Any}
     FactOr(facts::Vector{Any}) = new(facts)
 end
-const _Fact = Union{Relation,Membership,FactAnd,FactOr}
+const _Fact = Union{Relation,Membership,FunctionMembership,FactAnd,FactOr}
 _parts(f, T) = f isa T ? f.facts : Any[f]
 Base.:&(a::_Fact, b::_Fact) = FactAnd(vcat(_parts(a, FactAnd), _parts(b, FactAnd)))
 Base.:|(a::_Fact, b::_Fact) = FactOr(vcat(_parts(a, FactOr), _parts(b, FactOr)))
@@ -225,6 +263,7 @@ Facts about symbols, normalized once so that operations taking them (`assume = A
   symbols in it real.
 - membership in a number set: `n ∈ ℤ`, `x ∈ ℝ`, `x ∉ ℤ` (`ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ`). Symbols are
   complex unless a fact says otherwise.
+- a fact about an unknown function: `u ∉ Smooth` (see [`Smooth`](@ref)).
 - a combination: `f & g`; `f | g` and `!f` for facts about one symbol
   (`!(0 ≦ x) | (x ≫ 1)`); `!` on a single relation or membership.
 
@@ -283,10 +322,14 @@ function _build(flat::Vector{Any})
                     Dict{Sym,Vector{Sym}}(), Sym[], _ACon[], Dict{Sym,Union{Nothing,UInt8}}())
     # membership facts first: equalities then avoid solving for those symbols
     mems = Membership[_symbol_membership(f) for f in flat if f isa Membership]
+    # facts about functions are kept in A.facts only (see `_issmooth`); u ∈ C with u ∉ C
+    # contradicts
+    fms = [f for f in flat if f isa FunctionMembership]
+    any(m -> (!m) in fms, fms) && return nothing
     # equalities: solved for a symbol where they can be, and substituted
     rels = Any[]
     for f in flat
-        f isa Membership && continue
+        f isa Union{Membership,FunctionMembership} && continue
         if f isa Relation && f.op === :eq
             _add_equality!(A, f, Set(m.x for m in mems)) || push!(rels, f)
         else
@@ -368,6 +411,8 @@ function _flatten!(out, fs)
             f || push!(out, Relation(:eq, ONE, ZERO))     # false: contradicts
         elseif f isa Assumptions
             _flatten!(out, f.facts)
+        elseif f isa FactOr && any(g -> g isa FunctionMembership, f.facts)
+            throw(ArgumentError("`|` with a fact about a function is not supported: $f"))
         elseif f isa _Fact
             push!(out, f)
         else
@@ -379,6 +424,7 @@ end
 
 _subsfact(f::Relation, sub) = Relation(f.op, sub(f.lhs), sub(f.rhs))
 _subsfact(f::Membership, sub) = f
+_subsfact(f::FunctionMembership, sub) = f
 _subsfact(f::FactAnd, sub) = FactAnd(Any[_subsfact(g, sub) for g in f.facts])
 _subsfact(f::FactOr, sub) = FactOr(Any[_subsfact(g, sub) for g in f.facts])
 
