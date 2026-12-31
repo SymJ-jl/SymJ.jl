@@ -78,6 +78,15 @@ function Base.in(x::Sym, S::NumberSet)
 end
 
 """
+    FunctionClass
+
+A class of functions, such as [`Smooth`](@ref), for facts `u ∈ C` about unknown functions.
+"""
+struct FunctionClass
+    name::Symbol
+end
+
+"""
     Smooth
 
 The class of smooth functions, for facts about unknown functions (`@syms u()`) in
@@ -87,9 +96,6 @@ near the point its argument tends to, so that limits of difference quotients are
 derivatives. With `u ∉ Smooth` nothing is assumed of `u`, and a limit that depends on its
 values near the point is an error.
 """
-struct FunctionClass
-    name::Symbol
-end
 const Smooth = FunctionClass(:Smooth)
 Base.show(io::IO, C::FunctionClass) = print(io, C.name)
 
