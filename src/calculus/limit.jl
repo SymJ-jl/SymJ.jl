@@ -236,7 +236,9 @@ argument tends, so limits of difference quotients are derivatives. With the fact
 continuous: `u(g(x))` tends to `u` at the limit of `g`, in a term that is defined there, and
 a difference quotient or a derivative of `u` is an error. With `u ∉ Continuous` (see
 [`Continuous`](@ref)) nothing is assumed of `u`, and a limit that depends on its values near
-the point is an error. Its limit at `±Inf` is never known.
+the point is an error. Its limit at `±Inf` is never known. (A function with a branch cut,
+`log(u(x))`, is taken to be continuous where it is defined, as it is for a symbol `log(a + x)`:
+on the cut, `u(c)` a negative real, the limit from one side may differ.)
 
 ```julia
 limit(sin(x) / x, x => 0)                    # 1
