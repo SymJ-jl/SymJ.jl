@@ -80,8 +80,15 @@ limit((u(c + h) * v(c + h) - u(c) * v(c)) / h, h => 0)
 )
 ```
 
-With the fact `u ∉ Smooth` nothing is assumed of `u`, and such a limit is an error:
-`limit((u(c + h) - u(c)) / h, h => 0; assume = @assume(u ∉ Smooth))` throws.
+With the fact `u ∉ Smooth`, `u` is only taken to be continuous: `u(x)` tends to `u(c)`, but a
+difference quotient has no known limit, and
+`limit((u(c + h) - u(c)) / h, h => 0; assume = @assume(u ∉ Smooth))` throws. With
+`u ∉ Continuous` (`Smooth ⊆ Continuous`) nothing is assumed of `u`, and
+`limit(u(x), x => c; assume = @assume(u ∉ Continuous))` throws too:
+
+```@example tut
+limit(sin(u(x)) + x^2, x => c; assume = @assume(u ∉ Smooth))
+```
 
 ## Derivatives
 

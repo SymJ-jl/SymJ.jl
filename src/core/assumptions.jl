@@ -80,30 +80,45 @@ end
 """
     FunctionClass
 
-A class of functions, such as [`Smooth`](@ref), for facts `u ∈ C` about unknown functions.
+A class of functions, such as [`Smooth`](@ref) or [`Continuous`](@ref), for facts `u ∈ C`
+about unknown functions. A class lies in the one above it (`super`): `Smooth ⊆ Continuous`.
 """
 struct FunctionClass
     name::Symbol
+    super::Union{Nothing,FunctionClass}
 end
+Base.show(io::IO, C::FunctionClass) = print(io, C.name)
+Base.issubset(C::FunctionClass, D::FunctionClass) = C == D || (C.super !== nothing && C.super ⊆ D)
+
+"""
+    Continuous
+
+The class of continuous functions, for facts about unknown functions (`@syms u()`) in
+[`Assumptions`](@ref): `u ∈ Continuous` or `u ∉ Continuous`. It contains
+[`Smooth`](@ref), so `u ∉ Continuous` implies `u ∉ Smooth`. With `u ∉ Continuous` nothing
+is assumed of `u`, and a [`limit`](@ref) that depends on its values near a point is an
+error. With `u ∉ Smooth` alone, `u` is still continuous: `u(x)` tends to `u(c)` as `x`
+tends to `c`, but a difference quotient of `u` has no known limit.
+"""
+const Continuous = FunctionClass(:Continuous, nothing)
 
 """
     Smooth
 
-The class of smooth functions, for facts about unknown functions (`@syms u()`) in
-[`Assumptions`](@ref): `u ∈ Smooth` or `u ∉ Smooth`. An unknown function is taken to be
-smooth unless a fact says otherwise; [`limit`](@ref) then expands it by Taylor's formula
-near the point its argument tends to, so that limits of difference quotients are
-derivatives. With `u ∉ Smooth` nothing is assumed of `u`, and a limit that depends on its
-values near the point is an error.
+The class of smooth (infinitely differentiable) functions, for facts about unknown
+functions (`@syms u()`) in [`Assumptions`](@ref): `u ∈ Smooth` or `u ∉ Smooth`. It lies in
+[`Continuous`](@ref). An unknown function is taken to be smooth unless a fact says
+otherwise; [`limit`](@ref) then expands it by Taylor's formula near the point its argument
+tends to, so that limits of difference quotients are derivatives. With `u ∉ Smooth`, `u` is
+only taken to be continuous, and with `u ∉ Continuous` nothing is assumed of it.
 """
-const Smooth = FunctionClass(:Smooth)
-Base.show(io::IO, C::FunctionClass) = print(io, C.name)
+const Smooth = FunctionClass(:Smooth, Continuous)
 
 """
     FunctionMembership
 
 The fact `u ∈ C` (or `u ∉ C`) for an unknown function `u` and a function class `C`
-([`Smooth`](@ref)).
+([`Smooth`](@ref), [`Continuous`](@ref)).
 """
 struct FunctionMembership
     f::SymFunction
@@ -117,9 +132,12 @@ Base.:(==)(a::FunctionMembership, b::FunctionMembership) =
 Base.hash(m::FunctionMembership, h::UInt) = hash(m.f.name, hash(m.class.name, hash(m.negated, h)))
 Base.show(io::IO, m::FunctionMembership) = print(io, m.f, m.negated ? " ∉ " : " ∈ ", m.class)
 
-# is the unknown function named `name` smooth under A? (it is, unless a fact says not)
-_issmooth(A, name::Symbol) = A === nothing ||
-    !any(f -> f isa FunctionMembership && f.negated && f.class == Smooth && f.f.name === name, A.facts)
+# is the unknown function named `name` in the class C under A? (it is, unless a fact
+# u ∉ D for a class D containing C says not: u ∉ Continuous makes u not smooth)
+_inclass(A, name::Symbol, C::FunctionClass) = A === nothing ||
+    !any(f -> f isa FunctionMembership && f.negated && C ⊆ f.class && f.f.name === name, A.facts)
+_issmooth(A, name::Symbol) = _inclass(A, name, Smooth)
+_iscontinuous(A, name::Symbol) = _inclass(A, name, Continuous)
 
 # Is a constant rational? true or false where that is provable, else nothing:
 #   - a product of powers of rationals: rational exactly when, over a coprime basis of
@@ -269,7 +287,8 @@ Facts about symbols, normalized once so that operations taking them (`assume = A
   symbols in it real.
 - membership in a number set: `n ∈ ℤ`, `x ∈ ℝ`, `x ∉ ℤ` (`ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ`). Symbols are
   complex unless a fact says otherwise.
-- a fact about an unknown function: `u ∉ Smooth` (see [`Smooth`](@ref)).
+- a fact about an unknown function: `u ∉ Smooth`, `u ∉ Continuous` (see [`Smooth`](@ref),
+  [`Continuous`](@ref)).
 - a combination: `f & g`; `f | g` and `!f` for facts about one symbol
   (`!(0 ≦ x) | (x ≫ 1)`); `!` on a single relation or membership.
 
@@ -328,10 +347,11 @@ function _build(flat::Vector{Any})
                     Dict{Sym,Vector{Sym}}(), Sym[], _ACon[], Dict{Sym,Union{Nothing,UInt8}}())
     # membership facts first: equalities then avoid solving for those symbols
     mems = Membership[_symbol_membership(f) for f in flat if f isa Membership]
-    # facts about functions are kept in A.facts only (see `_issmooth`); u ∈ C with u ∉ C
-    # contradicts
+    # facts about functions are kept in A.facts only (see `_inclass`); u ∈ C with u ∉ D,
+    # C ⊆ D, contradicts (u ∈ Smooth, u ∉ Continuous)
     fms = [f for f in flat if f isa FunctionMembership]
-    any(m -> (!m) in fms, fms) && return nothing
+    any(m -> !m.negated && any(n -> n.negated && n.f.name === m.f.name && m.class ⊆ n.class, fms), fms) &&
+        return nothing
     # equalities: solved for a symbol where they can be, and substituted
     rels = Any[]
     for f in flat

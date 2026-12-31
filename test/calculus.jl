@@ -415,4 +415,32 @@ end
     @test d((v(c + h) - v(c)) / h; assume = @assume(u ∉ Smooth && c > 0)) == v'(c)
     @test_throws ArgumentError @assume(u ∈ Smooth, u ∉ Smooth)
     @test_throws ArgumentError @assume(u ∉ Smooth || x > 0)
+    @test_throws ArgumentError @assume(u ∈ Smooth, u ∉ Continuous)
+    @test @assume(u ∈ Continuous, u ∉ Smooth) isa SymJ.Assumptions
+    @test Smooth ⊆ Continuous
+    @test !(Continuous ⊆ Smooth)
+end
+
+@testset "limits of continuous unknown functions" begin
+    @syms c h x u() v()
+    U = @assume(u ∉ Smooth)
+    # u ∉ Smooth: still continuous, so u(g(x)) tends to u(lim g)
+    @test limit(u(x), x => c; assume = U) == u(c)
+    @test limit(sin(u(x)) + x^2, x => 2; assume = U) == sin(u(2)) + 4
+    @test limit(u(sin(x) / x), x => 0; assume = U) == u(1)
+    @test limit(u(1 / x), x => Inf; assume = U) == u(0)
+    @test limit(u(x) * sin(x) / x, x => 0; assume = U) == u(0)
+    @test limit(u(x) + (v(x) - v(0)) / x, x => 0; assume = U) == u(0) + v'(0)
+    @test limit(u(v(x)), x => c; assume = U) == u(v(c))
+    # but not differentiable: difference quotients and derivatives have no known limit
+    @test_throws ArgumentError limit(u(x) / x, x => 0; assume = U)
+    @test_throws ArgumentError limit((u(c + h) - 2u(c) + u(c - h)) / h^2, h => 0; assume = U)
+    @test_throws ArgumentError limit(u'(x), x => c; assume = U)
+    @test_throws ArgumentError limit(u(x), x => Inf; assume = U)
+    @test_throws ArgumentError limit(sign(x - c) * u(x) + u(x), x => c; assume = U)
+    # u ∉ Continuous: nothing is assumed of u
+    @test_throws ArgumentError limit(u(x), x => c; assume = @assume(u ∉ Continuous))
+    @test_throws ArgumentError limit(sin(u(x)), x => c; assume = @assume(u ∉ Continuous))
+    @test limit(v(x), x => c; assume = @assume(u ∉ Continuous)) == v(c)
+    @test string(@assume(u ∉ Continuous)) == "Assumptions(u ∉ Continuous)"
 end

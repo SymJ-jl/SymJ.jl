@@ -130,6 +130,55 @@ function _gruntz_functions(x::Sym)
 end
 _unknown_limit_error(u, x) = ArgumentError("limit: $u is an unknown function of $x; its limit is not known")
 
+# the unknown function call a derivative is of: u(t) in Derivative(Derivative(u(t), t), t)
+_derivative_fn(e::Sym) = e.kind == FN && e.name === :Derivative ? _derivative_fn(e.args[1]) : e
+
+# functions that are not continuous where they are defined
+const _STEP_FNS = (:sign, :floor, :ceil, :trunc, :round, :heaviside, :dirac, :piecewise, :mod, :rem,
+                   :frac, :angle, :Sum, :Product)
+
+# f with unknown functions of x that are continuous and not taken to be smooth (u ∉ Smooth):
+# u(g(x)) tends to u(lim g). A term of f, or a factor of a term, with such a call is
+# continuous at x0 where it is defined (once each call is put at its limit), and tends to its
+# value there; the rest of the term must have a finite limit. A term that is not, such as a
+# difference quotient, is an error.
+function _continuous_limit(f::Sym, x::Sym, x0, dir, assume, A)
+    rough(t) = any(u -> u.name !== :Derivative && !_issmooth(A, u.name), _unknown_fns!(Sym[], t, x))
+    err() = ArgumentError("limit: $f has an unknown function of $x that is not smooth; its limit is not known")
+    atinf = (x0 isa Real && isinf(x0)) || (x0 isa Sym && _isinfpt(x0))
+    finite(v) = v isa Sym && !_has_node(v, t -> _isinfpt(t) || (t.kind == NUMBER && isfloat(t.num) && isnan(Float64(t.num))))
+    function lim(e)
+        L = try limit(e, x => x0; dir, assume) catch e; e isa GruntzError ? throw(err()) : rethrow() end
+        finite(L) ? L : throw(err())
+    end
+    # a factor with such calls: its value at x0, the outermost calls at their limits
+    function value(t::Sym)
+        calls = Sym[]
+        outer!(e) = (e.kind == FN && _isunknown_call(e) && !_issmooth(A, e.name) && _depends(e, x)) ?
+            (any(c -> _eq(c, e), calls) || push!(calls, e)) :
+            (foreach(outer!, e.args); e.kind == MUL && foreach(outer!, e.exps))
+        outer!(t)
+        t = subs(t, (c => SymFunction(c.name)((lim(a) for a in c.args)...) for c in calls)...)
+        _has_node(t, e -> e.kind == FN && e.name in _STEP_FNS && has(e, x)) && throw(err())
+        if has(t, x)
+            atinf && throw(err())
+            t = try subs(t, x => Sym(x0)) catch e; _isdivzero(e) ? throw(err()) : rethrow() end
+        end
+        finite(t) ? t : throw(err())
+    end
+    function term(t::Sym)
+        t.kind == MUL || return value(t)
+        fs = [t.args[i]^t.exps[i] for i in eachindex(t.args)]
+        r = [g for g in fs if rough(g)]
+        rest = Sym(t.num) * prod(Sym[g for g in fs if !rough(g)]; init = ONE)
+        prod(Sym[value(g) for g in r]; init = ONE) * (has(rest, x) ? lim(rest) : rest)
+    end
+    ts = f.kind == ADD ? [f.coefs[i] * f.args[i] for i in eachindex(f.args)] : [f]
+    f.kind == ADD && push!(ts, Sym(f.num))
+    g = sum(Sym[rough(t) ? term(t) : t for t in ts]; init = ZERO)
+    limit(g, x => x0; dir, assume)
+end
+
 const _LIMIT_FLOATS = ScopedValue(false)
 
 # jₙ(u) (j = true) or yₙ(u) by j₀ = sin u/u, j₁ = sin u/u² - cos u/u, y₀ = -cos u/u,
@@ -183,9 +232,11 @@ takes the case `M > 1`).
 
 An unknown function (`@syms u()`) is taken to be smooth near the finite point where its
 argument tends, so limits of difference quotients are derivatives. With the fact
-`u ∉ Smooth` (`assume = @assume(u ∉ Smooth)`, see [`Smooth`](@ref)) nothing is assumed of
-`u`, and a limit that depends on its values near the point is an error. Its limit at
-`±Inf` is never known.
+`u ∉ Smooth` (`assume = @assume(u ∉ Smooth)`, see [`Smooth`](@ref)) `u` is only taken to be
+continuous: `u(g(x))` tends to `u` at the limit of `g`, in a term that is defined there, and
+a difference quotient or a derivative of `u` is an error. With `u ∉ Continuous` (see
+[`Continuous`](@ref)) nothing is assumed of `u`, and a limit that depends on its values near
+the point is an error. Its limit at `±Inf` is never known.
 
 ```julia
 limit(sin(x) / x, x => 0)                    # 1
@@ -293,12 +344,16 @@ function _limit(f, xx0::Pair, dir, assume)
     # |u^r| = |u|^r, the symbols real: |(-n/(n+1))^n| = (n/(n+1))^n (SymPy #26513)
     f = _abs_of_powers(f)
     # an unknown function of x: GruntzLimit expands it by Taylor's formula, as it is taken
-    # to be smooth; with u ∉ Smooth its limit is not known (it need not be continuous) (#27143)
+    # to be smooth; with u ∉ Smooth it is only continuous (a derivative of it need not
+    # exist), and with u ∉ Continuous its limit is not known (#27143)
     A = _assumptions(assume)
     us = _unknown_fns!(Sym[], f, x)
     for u in us
-        all(n -> _issmooth(A, n), _unknown_names!(Set{Symbol}(), u)) || throw(_unknown_limit_error(u, x))
+        all(n -> _iscontinuous(A, n), _unknown_names!(Set{Symbol}(), u)) || throw(_unknown_limit_error(u, x))
+        u.name === :Derivative && !_issmooth(A, _derivative_fn(u).name) && throw(_unknown_limit_error(u, x))
     end
+    any(u -> u.name !== :Derivative && !_issmooth(A, u.name), us) &&
+        return _continuous_limit(f, x, x0, dir, assume, A)
     u = isempty(us) ? nothing : first(us)
     functions = u === nothing ? (;) : (; functions = _gruntz_functions(x))
     # one free of x, f(2), is a constant: a symbol for the limit, put back after (beside
