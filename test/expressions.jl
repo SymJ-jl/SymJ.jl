@@ -532,7 +532,7 @@ end
     # every documented name is exported, a command, or deliberately internal: a new
     # documented function has to be placed (exported, or added to SymJ._COMMANDS)
     internal = Set([:AbstractSymbolic, :Assumptions, :ConditionSet, :CylindricalSet, :DivisionByZero,
-                    :HugeArgumentError, :ImageSet, :Membership, :NumberSet, :ParametricSolution,
+                    :HugeArgumentError, :ImageSet, :Membership, :NumberSet, :FunctionClass, :FunctionMembership, :ParametricSolution,
                     :Pattern, :Rule, :SolutionSet, :SymFunction, :SymInterval, :SymLDLt, :SymNumber,
                     :SymQR, :SymSeries, :SymSet, :TupleImageSet, :TupleSolutionSet, :ONE, :ZERO, :HALF, :MINUS_ONE, :add, :kind,
                     :apply_function, :evaluate, :ifelse, :Commands, :All, :SymJ, :eval, :include,

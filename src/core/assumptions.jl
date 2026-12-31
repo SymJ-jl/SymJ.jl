@@ -77,6 +77,68 @@ function Base.in(x::Sym, S::NumberSet)
     throw(ArgumentError("cannot decide whether $x ∈ $S"))
 end
 
+"""
+    FunctionClass
+
+A class of functions, such as [`Smooth`](@ref) or [`Continuous`](@ref), for facts `u ∈ C`
+about unknown functions. A class lies in the one above it (`super`): `Smooth ⊆ Continuous`.
+"""
+struct FunctionClass
+    name::Symbol
+    super::Union{Nothing,FunctionClass}
+end
+Base.show(io::IO, C::FunctionClass) = print(io, C.name)
+Base.issubset(C::FunctionClass, D::FunctionClass) = C == D || (C.super !== nothing && C.super ⊆ D)
+
+"""
+    Continuous
+
+The class of continuous functions, for facts about unknown functions (`@syms u()`) in
+[`Assumptions`](@ref): `u ∈ Continuous` or `u ∉ Continuous`. It contains
+[`Smooth`](@ref), so `u ∉ Continuous` implies `u ∉ Smooth`. With `u ∉ Continuous` nothing
+is assumed of `u`, and a [`limit`](@ref) that depends on its values near a point is an
+error. With `u ∉ Smooth` alone, `u` is still continuous: `u(x)` tends to `u(c)` as `x`
+tends to `c`, but a difference quotient of `u` has no known limit.
+"""
+const Continuous = FunctionClass(:Continuous, nothing)
+
+"""
+    Smooth
+
+The class of smooth (infinitely differentiable) functions, for facts about unknown
+functions (`@syms u()`) in [`Assumptions`](@ref): `u ∈ Smooth` or `u ∉ Smooth`. It lies in
+[`Continuous`](@ref). An unknown function is taken to be smooth unless a fact says
+otherwise; [`limit`](@ref) then expands it by Taylor's formula near the point its argument
+tends to, so that limits of difference quotients are derivatives. With `u ∉ Smooth`, `u` is
+only taken to be continuous, and with `u ∉ Continuous` nothing is assumed of it.
+"""
+const Smooth = FunctionClass(:Smooth, Continuous)
+
+"""
+    FunctionMembership
+
+The fact `u ∈ C` (or `u ∉ C`) for an unknown function `u` and a function class `C`
+([`Smooth`](@ref), [`Continuous`](@ref)).
+"""
+struct FunctionMembership
+    f::SymFunction
+    class::FunctionClass
+    negated::Bool
+end
+Base.in(f::SymFunction, C::FunctionClass) = FunctionMembership(f, C, false)
+Base.:!(m::FunctionMembership) = FunctionMembership(m.f, m.class, !m.negated)
+Base.:(==)(a::FunctionMembership, b::FunctionMembership) =
+    a.f.name === b.f.name && a.class == b.class && a.negated == b.negated
+Base.hash(m::FunctionMembership, h::UInt) = hash(m.f.name, hash(m.class.name, hash(m.negated, h)))
+Base.show(io::IO, m::FunctionMembership) = print(io, m.f, m.negated ? " ∉ " : " ∈ ", m.class)
+
+# is the unknown function named `name` in the class C under A? (it is, unless a fact
+# u ∉ D for a class D containing C says not: u ∉ Continuous makes u not smooth)
+_inclass(A, name::Symbol, C::FunctionClass) = A === nothing ||
+    !any(f -> f isa FunctionMembership && f.negated && C ⊆ f.class && f.f.name === name, A.facts)
+_issmooth(A, name::Symbol) = _inclass(A, name, Smooth)
+_iscontinuous(A, name::Symbol) = _inclass(A, name, Continuous)
+
 # Is a constant rational? true or false where that is provable, else nothing:
 #   - a product of powers of rationals: rational exactly when, over a coprime basis of
 #     the bases (gcds, no factoring), each base's power is (√2·√3·√6 = 6, √2·√3 is not);
@@ -194,7 +256,7 @@ struct FactOr
     facts::Vector{Any}
     FactOr(facts::Vector{Any}) = new(facts)
 end
-const _Fact = Union{Relation,Membership,FactAnd,FactOr}
+const _Fact = Union{Relation,Membership,FunctionMembership,FactAnd,FactOr}
 _parts(f, T) = f isa T ? f.facts : Any[f]
 Base.:&(a::_Fact, b::_Fact) = FactAnd(vcat(_parts(a, FactAnd), _parts(b, FactAnd)))
 Base.:|(a::_Fact, b::_Fact) = FactOr(vcat(_parts(a, FactOr), _parts(b, FactOr)))
@@ -225,6 +287,8 @@ Facts about symbols, normalized once so that operations taking them (`assume = A
   symbols in it real.
 - membership in a number set: `n ∈ ℤ`, `x ∈ ℝ`, `x ∉ ℤ` (`ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ`). Symbols are
   complex unless a fact says otherwise.
+- a fact about an unknown function: `u ∉ Smooth`, `u ∉ Continuous` (see [`Smooth`](@ref),
+  [`Continuous`](@ref)).
 - a combination: `f & g`; `f | g` and `!f` for facts about one symbol
   (`!(0 ≦ x) | (x ≫ 1)`); `!` on a single relation or membership.
 
@@ -283,10 +347,15 @@ function _build(flat::Vector{Any})
                     Dict{Sym,Vector{Sym}}(), Sym[], _ACon[], Dict{Sym,Union{Nothing,UInt8}}())
     # membership facts first: equalities then avoid solving for those symbols
     mems = Membership[_symbol_membership(f) for f in flat if f isa Membership]
+    # facts about functions are kept in A.facts only (see `_inclass`); u ∈ C with u ∉ D,
+    # C ⊆ D, contradicts (u ∈ Smooth, u ∉ Continuous)
+    fms = [f for f in flat if f isa FunctionMembership]
+    any(m -> !m.negated && any(n -> n.negated && n.f.name === m.f.name && m.class ⊆ n.class, fms), fms) &&
+        return nothing
     # equalities: solved for a symbol where they can be, and substituted
     rels = Any[]
     for f in flat
-        f isa Membership && continue
+        f isa Union{Membership,FunctionMembership} && continue
         if f isa Relation && f.op === :eq
             _add_equality!(A, f, Set(m.x for m in mems)) || push!(rels, f)
         else
@@ -368,6 +437,8 @@ function _flatten!(out, fs)
             f || push!(out, Relation(:eq, ONE, ZERO))     # false: contradicts
         elseif f isa Assumptions
             _flatten!(out, f.facts)
+        elseif f isa FactOr && any(g -> g isa FunctionMembership, f.facts)
+            throw(ArgumentError("`|` with a fact about a function is not supported: $f"))
         elseif f isa _Fact
             push!(out, f)
         else
@@ -379,6 +450,7 @@ end
 
 _subsfact(f::Relation, sub) = Relation(f.op, sub(f.lhs), sub(f.rhs))
 _subsfact(f::Membership, sub) = f
+_subsfact(f::FunctionMembership, sub) = f
 _subsfact(f::FactAnd, sub) = FactAnd(Any[_subsfact(g, sub) for g in f.facts])
 _subsfact(f::FactOr, sub) = FactOr(Any[_subsfact(g, sub) for g in f.facts])
 

@@ -28,24 +28,30 @@ _depends(e::Sym, x::Sym) = !has(e, x) ? false : _eq(e, x) ? true :
     _isderivat(e) ? (has(e.args[3], x) || (!_eq(e.args[2], x) && has(e.args[1], x))) :
     any(a -> _depends(a, x), e.args) || (e.kind == MUL && any(a -> _depends(a, x), e.exps))
 
-# an unknown function (SymFunction(:f)(x), or a derivative of one) depending on x, or nothing
-function _unknown_fn(e::Sym, x::Sym)
-    _depends(e, x) || return nothing
+# the unknown functions (SymFunction(:f)(x), or derivatives of them) depending on x
+function _unknown_fns!(out, e::Sym, x::Sym)
+    _depends(e, x) || return out
     if e.kind == FN && (e.name === :Derivative ||
                         (!haskey(FUNCTION_RULES, e.name) && !(e.name in _NO_CHAIN)))
-        return e
+        any(u -> _eq(u, e), out) || push!(out, e)
+        # (a derivative's function and variable are bound: only its point, f'(x - t))
+        e.name === :Derivative && length(e.args) < 3 && return out
     end
-    for a in e.args
-        u = _unknown_fn(a, x)
-        u === nothing || return u
+    i0 = e.kind == FN && e.name === :Derivative ? 3 : 1
+    for i in i0:length(e.args)
+        _unknown_fns!(out, e.args[i], x)
     end
-    if e.kind == MUL
-        for a in e.exps
-            u = _unknown_fn(a, x)
-            u === nothing || return u
-        end
-    end
-    nothing
+    e.kind == MUL && foreach(a -> _unknown_fns!(out, a, x), e.exps)
+    out
+end
+
+# the names of the unknown functions in e (a derivative's function included)
+function _unknown_names!(out::Set{Symbol}, e::Sym)
+    e.kind == FN && e.name !== :Derivative && !haskey(FUNCTION_RULES, e.name) &&
+        !(e.name in _NO_CHAIN) && push!(out, e.name)
+    foreach(a -> _unknown_names!(out, a), e.args)
+    e.kind == MUL && foreach(a -> _unknown_names!(out, a), e.exps)
+    out
 end
 
 function _unknown_consts!(out, e::Sym, x::Sym)
@@ -61,6 +67,116 @@ function _unknown_consts!(out, e::Sym, x::Sym)
     end
     e.kind == MUL && foreach(a -> _unknown_consts!(out, a, x), e.exps)
     out
+end
+
+_isunknown_call(e::Sym) = e.kind == FN && !haskey(FUNCTION_RULES, e.name) && !(e.name in _NO_CHAIN)
+
+# e = u(args), or a partial derivative of an unknown function u at args, as (u, args,
+# orders), orders[i] the number of derivatives in the i-th argument; else nothing. In
+# Derivative(F, v) and Derivative(F, v, a), v must be one of the arguments of F's function
+# and occur in no other.
+function _split_unknown(e::Sym)
+    _isunknown_call(e) && return SymFunction(e.name), e.args, zeros(Int, length(e.args))
+    (e.kind == FN && e.name === :Derivative && length(e.args) in (2, 3)) || return nothing
+    r = _split_unknown(e.args[1])
+    r === nothing && return nothing
+    u, args, orders = r
+    v = e.args[2]
+    i = findfirst(a -> _eq(a, v), args)
+    (i === nothing || count(a -> has(a, v), args) != 1) && return nothing
+    orders = copy(orders)
+    orders[i] += 1
+    if length(e.args) == 3
+        args = copy(args)
+        args[i] = e.args[3]
+    end
+    u, args, orders
+end
+
+# the partial derivative of u at args, as diff writes it
+function _unknown_derivative(u::SymFunction, args, orders)
+    args = Sym[Sym(a) for a in args]
+    all(iszero, orders) && return u(args...)
+    length(args) == 1 && return SymDerivative(u, orders[1])(args[1])
+    # in new variables, then at the point (a symbol found in one argument only stays itself)
+    vs = copy(args)
+    seen = u(args...)
+    for (i, k) in enumerate(orders)
+        k == 0 && continue
+        (_isnamed(args[i]) && count(a -> has(a, args[i]), args) == 1) && continue
+        vs[i] = _fresh_dummy(seen)
+        seen += vs[i]
+    end
+    e = u(vs...)
+    for (v, k) in zip(vs, orders), _ in 1:k
+        e = diff(e, v)
+    end
+    for (v, a) in zip(vs, args)
+        _eq(v, a) || (e = subs(e, v => a))
+    end
+    e
+end
+
+# for GruntzLimit: an unknown function's term split; one that depends on x and cannot be
+# is an error
+function _gruntz_functions(x::Sym)
+    function split(t)
+        t isa Sym || return nothing
+        r = _split_unknown(t)
+        r === nothing && t.kind == FN && t.name === :Derivative && throw(_unknown_limit_error(t, x))
+        r
+    end
+    GruntzLimit.UnknownFunctions(split, _unknown_derivative)
+end
+_unknown_limit_error(u, x) = ArgumentError("limit: $u is an unknown function of $x; its limit is not known")
+
+# the unknown function call a derivative is of: u(t) in Derivative(Derivative(u(t), t), t)
+_derivative_fn(e::Sym) = e.kind == FN && e.name === :Derivative ? _derivative_fn(e.args[1]) : e
+
+# functions that are not continuous where they are defined
+const _STEP_FNS = (:sign, :floor, :ceil, :trunc, :round, :heaviside, :dirac, :piecewise, :mod, :rem,
+                   :frac, :angle, :Sum, :Product)
+
+# f with unknown functions of x that are continuous and not taken to be smooth (u ∉ Smooth):
+# u(g(x)) tends to u(lim g). A term of f, or a factor of a term, with such a call is
+# continuous at x0 where it is defined (once each call is put at its limit), and tends to its
+# value there; the rest of the term must have a finite limit. A term that is not, such as a
+# difference quotient, is an error.
+function _continuous_limit(f::Sym, x::Sym, x0, dir, assume, A)
+    rough(t) = any(u -> u.name !== :Derivative && !_issmooth(A, u.name), _unknown_fns!(Sym[], t, x))
+    err() = ArgumentError("limit: $f has an unknown function of $x that is not smooth; its limit is not known")
+    atinf = (x0 isa Real && isinf(x0)) || (x0 isa Sym && _isinfpt(x0))
+    finite(v) = v isa Sym && !_has_node(v, t -> _isinfpt(t) || (t.kind == NUMBER && isfloat(t.num) && isnan(Float64(t.num))))
+    function lim(e)
+        L = try limit(e, x => x0; dir, assume) catch e; e isa GruntzError ? throw(err()) : rethrow() end
+        finite(L) ? L : throw(err())
+    end
+    # a factor with such calls: its value at x0, the outermost calls at their limits
+    function value(t::Sym)
+        calls = Sym[]
+        outer!(e) = (e.kind == FN && _isunknown_call(e) && !_issmooth(A, e.name) && _depends(e, x)) ?
+            (any(c -> _eq(c, e), calls) || push!(calls, e)) :
+            (foreach(outer!, e.args); e.kind == MUL && foreach(outer!, e.exps))
+        outer!(t)
+        t = subs(t, (c => SymFunction(c.name)((lim(a) for a in c.args)...) for c in calls)...)
+        _has_node(t, e -> e.kind == FN && e.name in _STEP_FNS && has(e, x)) && throw(err())
+        if has(t, x)
+            atinf && throw(err())
+            t = try subs(t, x => Sym(x0)) catch e; _isdivzero(e) ? throw(err()) : rethrow() end
+        end
+        finite(t) ? t : throw(err())
+    end
+    function term(t::Sym)
+        t.kind == MUL || return value(t)
+        fs = [t.args[i]^t.exps[i] for i in eachindex(t.args)]
+        r = [g for g in fs if rough(g)]
+        rest = Sym(t.num) * prod(Sym[g for g in fs if !rough(g)]; init = ONE)
+        prod(Sym[value(g) for g in r]; init = ONE) * (has(rest, x) ? lim(rest) : rest)
+    end
+    ts = f.kind == ADD ? [f.coefs[i] * f.args[i] for i in eachindex(f.args)] : [f]
+    f.kind == ADD && push!(ts, Sym(f.num))
+    g = sum(Sym[rough(t) ? term(t) : t for t in ts]; init = ZERO)
+    limit(g, x => x0; dir, assume)
 end
 
 const _LIMIT_FLOATS = ScopedValue(false)
@@ -114,12 +230,24 @@ a `GruntzError`.
 cases whose conditions on `x` hold near `x0` are kept, each with its limit (∫₁ᴹ as `M → ∞`
 takes the case `M > 1`).
 
+An unknown function (`@syms u()`) is taken to be smooth near the finite point where its
+argument tends, so limits of difference quotients are derivatives. With the fact
+`u ∉ Smooth` (`assume = @assume(u ∉ Smooth)`, see [`Smooth`](@ref)) `u` is only taken to be
+continuous: `u(g(x))` tends to `u` at the limit of `g`, in a term that is defined there, and
+a difference quotient or a derivative of `u` is an error. With `u ∉ Continuous` (see
+[`Continuous`](@ref)) nothing is assumed of `u`, and a limit that depends on its values near
+the point is an error. Its limit at `±Inf` is never known. (A function with a branch cut,
+`log(u(x))`, is taken to be continuous where it is defined, as it is for a symbol `log(a + x)`:
+on the cut, `u(c)` a negative real, the limit from one side may differ.)
+
 ```julia
 limit(sin(x) / x, x => 0)                    # 1
 limit((1 + 1 / x)^x, x => Inf)               # ℯ
 limit(1 / x, x => 0; dir = :+)               # Inf
 limit(x^a, x => Inf)                         # a < 0 => 0, a == 0 => 1, a > 0 => Inf
 limit(x^a, x => Inf; assume = @assume(a > 1))   # Inf
+@syms c h u()
+limit((u(c + h) - u(c)) / h, h => 0)         # Derivative(u(c), c), that is u'(c)
 ```
 """
 function limit(f, xx0::Pair; dir = :both, assume = nothing)
@@ -217,19 +345,30 @@ function _limit(f, xx0::Pair, dir, assume)
     end
     # |u^r| = |u|^r, the symbols real: |(-n/(n+1))^n| = (n/(n+1))^n (SymPy #26513)
     f = _abs_of_powers(f)
-    # an unknown function of x: its limit is not known (it need not be continuous) (#27143)
-    u = _unknown_fn(f, x)
-    u === nothing || throw(ArgumentError("limit: $u is an unknown function of $x; its limit is not known"))
-    # one free of x, f(2), is a constant: a symbol for the limit, put back after
+    # an unknown function of x: GruntzLimit expands it by Taylor's formula, as it is taken
+    # to be smooth; with u ∉ Smooth it is only continuous (a derivative of it need not
+    # exist), and with u ∉ Continuous its limit is not known (#27143)
+    A = _assumptions(assume)
+    us = _unknown_fns!(Sym[], f, x)
+    for u in us
+        all(n -> _iscontinuous(A, n), _unknown_names!(Set{Symbol}(), u)) || throw(_unknown_limit_error(u, x))
+        u.name === :Derivative && !_issmooth(A, _derivative_fn(u).name) && throw(_unknown_limit_error(u, x))
+    end
+    any(u -> u.name !== :Derivative && !_issmooth(A, u.name), us) &&
+        return _continuous_limit(f, x, x0, dir, assume, A)
+    u = isempty(us) ? nothing : first(us)
+    functions = u === nothing ? (;) : (; functions = _gruntz_functions(x))
+    # one free of x, f(2), is a constant: a symbol for the limit, put back after (beside
+    # f(2 + x), GruntzLimit must see that it is the same function)
     cs = Sym[]
     _unknown_consts!(cs, f, x)
+    u === nothing || filter!(c -> _split_unknown(c) === nothing, cs)
     if !isempty(cs)
         ks = [Sym(Symbol("_lim_c", i)) for i in eachindex(cs)]
         L = limit(subs(f, (c => k for (c, k) in zip(cs, ks))...), x => x0; dir, assume)
         return L isa Sym ? subs(L, (k => c for (c, k) in zip(cs, ks))...) : L
     end
     x0 = x0 isa Sym && x0.kind == NUMBER && isfloat(x0.num) && isinf(Float64(x0.num)) ? Float64(x0.num) : x0
-    A = _assumptions(assume)
     signs = Pair{Sym,Symbol}[]
     if A !== nothing
         for p in _named(f)
@@ -284,13 +423,13 @@ function _limit(f, xx0::Pair, dir, assume)
     # nonzero, where the expression is defined); by cases only when the limit depends on a
     # sign that is not decided
     L = try
-        _gruntz_limit(f, x, x0g; dir, signs)
+        _gruntz_limit(f, x, x0g; dir, signs, functions...)
     catch err
         (err isa GruntzError && err.kind === :sign) || rethrow()
         nothing
     end
     L === nothing || return _limit_value(L)
-    cs = _gruntz_cases(f, x, x0g; dir, signs)
+    cs = _gruntz_cases(f, x, x0g; dir, signs, functions...)
     cases = Pair{Vector{Any},Any}[]
     for (conds, v) in cs
         rels = Any[_relation(c) for c in conds]

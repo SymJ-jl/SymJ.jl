@@ -28,7 +28,7 @@ export expand, factor, simplify
 export cancel, apart
 export solve, limit, series, integrate
 export OrderedDict     # (OrderedCollections'): the solutions of a system; exported so they print as OrderedDict(…)
-export assuming, @assume, @assuming, refine, ℤ, ℚ, ℝ, ℂ, Integers, Rationals, Reals, Complexes
+export assuming, @assume, @assuming, refine, ℤ, ℚ, ℝ, ℂ, Integers, Rationals, Reals, Complexes, Smooth, Continuous
 export Relation, lhs, rhs, Eq, Lt, Le, Gt, Ge, Ne, ⩵, ≪, ≦, ≫, ≧, ≶, ≷
 
 include("core/numbers.jl")

@@ -68,6 +68,28 @@ limit((a^x + b^x)^(1 / x), x => Inf; assume = @assume(a > b > 0))
 )
 ```
 
+An unknown function is taken to be smooth where the limit is taken, so difference quotients
+have derivatives as their limits:
+
+```@example tut
+@syms c h u() v()
+(
+limit((u(c + h) - u(c)) / h, h => 0),
+limit((u(c + h) - 2u(c) + u(c - h)) / h^2, h => 0),
+limit((u(c + h) * v(c + h) - u(c) * v(c)) / h, h => 0)
+)
+```
+
+With the fact `u ∉ Smooth`, `u` is only taken to be continuous: `u(x)` tends to `u(c)`, but a
+difference quotient has no known limit, and
+`limit((u(c + h) - u(c)) / h, h => 0; assume = @assume(u ∉ Smooth))` throws. With
+`u ∉ Continuous` (`Smooth ⊆ Continuous`) nothing is assumed of `u`, and
+`limit(u(x), x => c; assume = @assume(u ∉ Continuous))` throws too:
+
+```@example tut
+limit(sin(u(x)) + x^2, x => c; assume = @assume(u ∉ Smooth))
+```
+
 ## Derivatives
 
 `diff(f, x)` differentiates with respect to `x`, and `diff(f, x, n)` gives the `n`-th derivative:
