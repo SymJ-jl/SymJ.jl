@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculus — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=58063859">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=f89e0b61">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Calculus — SymJ.jl">
   <meta property="og:title" content="Calculus — SymJ.jl">
@@ -161,6 +161,31 @@ limit((a^x + b^x)^(1 / x), x =&gt; Inf; assume = @assume(a &gt; b &gt; 0))
 </div>
 <div class="md-math md-math-display">
 \[\left( \infty, \; a \right)\]
+</div>
+</div>
+<p>An unknown function is taken to be smooth where the limit is taken, so difference quotients have derivatives as their limits:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">@syms c h u() v()
+(
+limit((u(c + h) - u(c)) / h, h =&gt; 0),
+limit((u(c + h) - 2u(c) + u(c - h)) / h^2, h =&gt; 0),
+limit((u(c + h) * v(c + h) - u(c) * v(c)) / h, h =&gt; 0)
+)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left( \frac{d}{d c} u\left( c \right), \; \frac{d^{2}}{d c^{2}} u\left( c \right), \; \frac{d}{d c} u\left( c \right) \cdot v\left( c \right) + \frac{d}{d c} v\left( c \right) \cdot u\left( c \right) \right)\]
+</div>
+</div>
+<p>With the fact <code class="md-code-inline">u ∉ Smooth</code>, <code class="md-code-inline">u</code> is only taken to be continuous: <code class="md-code-inline">u(x)</code> tends to <code class="md-code-inline">u(c)</code>, but a difference quotient has no known limit, and <code class="md-code-inline">limit((u(c + h) - u(c)) / h, h =&gt; 0; assume = @assume(u ∉ Smooth))</code> throws. With <code class="md-code-inline">u ∉ Continuous</code> (<code class="md-code-inline">Smooth ⊆ Continuous</code>) nothing is assumed of <code class="md-code-inline">u</code>, and <code class="md-code-inline">limit(u(x), x =&gt; c; assume = @assume(u ∉ Continuous))</code> throws too:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">limit(sin(u(x)) + x^2, x =&gt; c; assume = @assume(u ∉ Smooth))</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[c^{2} + \sin\left( u\left( c \right) \right)\]
 </div>
 </div>
 <h2 id="Derivatives" class="md-heading">Derivatives<a href="#Derivatives" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
@@ -1118,6 +1143,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=58063859"></script>
+  <script src="../../assets/materialdocs.js?v=f89e0b61"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Assumptions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=432e74bd">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=77774612">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Assumptions — SymJ.jl">
   <meta property="og:title" content="Assumptions — SymJ.jl">
@@ -77,10 +77,36 @@
     <main class="md-content">
       <article class="md-article">
 <h1 id="Assumptions" class="md-heading">Assumptions<a href="#Assumptions" class="md-heading-anchor" aria-label="Link to this section">#</a></h1>
+<div class="md-docstring" id="SymJ.Continuous">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.Continuous</code></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L93-L102" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">Continuous</code></pre>
+</div>
+<p>The class of continuous functions, for facts about unknown functions (<code class="md-code-inline">@syms u()</code>) in <a href="../../reference/assumptions/#SymJ.Assumptions"><code class="md-code-inline">Assumptions</code></a>: <code class="md-code-inline">u ∈ Continuous</code> or <code class="md-code-inline">u ∉ Continuous</code>. It contains <a href="../../reference/assumptions/#SymJ.Smooth"><code class="md-code-inline">Smooth</code></a>, so <code class="md-code-inline">u ∉ Continuous</code> implies <code class="md-code-inline">u ∉ Smooth</code>. With <code class="md-code-inline">u ∉ Continuous</code> nothing is assumed of <code class="md-code-inline">u</code>, and a <a href="../../reference/calculus/#SymJ.limit-Tuple{Any, Pair}"><code class="md-code-inline">limit</code></a> that depends on its values near a point is an error. With <code class="md-code-inline">u ∉ Smooth</code> alone, <code class="md-code-inline">u</code> is still continuous: <code class="md-code-inline">u(x)</code> tends to <code class="md-code-inline">u(c)</code> as <code class="md-code-inline">x</code> tends to <code class="md-code-inline">c</code>, but a difference quotient of <code class="md-code-inline">u</code> has no known limit.</p>
+</div>
+</div>
+<div class="md-docstring" id="SymJ.Smooth">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.Smooth</code></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L105-L114" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">Smooth</code></pre>
+</div>
+<p>The class of smooth (infinitely differentiable) functions, for facts about unknown functions (<code class="md-code-inline">@syms u()</code>) in <a href="../../reference/assumptions/#SymJ.Assumptions"><code class="md-code-inline">Assumptions</code></a>: <code class="md-code-inline">u ∈ Smooth</code> or <code class="md-code-inline">u ∉ Smooth</code>. It lies in <a href="../../reference/assumptions/#SymJ.Continuous"><code class="md-code-inline">Continuous</code></a>. An unknown function is taken to be smooth unless a fact says otherwise; <a href="../../reference/calculus/#SymJ.limit-Tuple{Any, Pair}"><code class="md-code-inline">limit</code></a> then expands it by Taylor&#39;s formula near the point its argument tends to, so that limits of difference quotients are derivatives. With <code class="md-code-inline">u ∉ Smooth</code>, <code class="md-code-inline">u</code> is only taken to be continuous, and with <code class="md-code-inline">u ∉ Continuous</code> nothing is assumed of it.</p>
+</div>
+</div>
 <div class="md-docstring" id="SymJ.Assumptions">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Assumptions</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/core/assumptions.jl#L218-L239" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L280-L303" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -93,6 +119,8 @@
 </li>
 <li><p>membership in a number set: <code class="md-code-inline">n ∈ ℤ</code>, <code class="md-code-inline">x ∈ ℝ</code>, <code class="md-code-inline">x ∉ ℤ</code> (<code class="md-code-inline">ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ</code>). Symbols are complex unless a fact says otherwise.</p>
 </li>
+<li><p>a fact about an unknown function: <code class="md-code-inline">u ∉ Smooth</code>, <code class="md-code-inline">u ∉ Continuous</code> (see <a href="../../reference/assumptions/#SymJ.Smooth"><code class="md-code-inline">Smooth</code></a>, <a href="../../reference/assumptions/#SymJ.Continuous"><code class="md-code-inline">Continuous</code></a>).</p>
+</li>
 <li><p>a combination: <code class="md-code-inline">f &amp; g</code>; <code class="md-code-inline">f | g</code> and <code class="md-code-inline">!f</code> for facts about one symbol (<code class="md-code-inline">!(0 ≦ x) | (x ≫ 1)</code>); <code class="md-code-inline">!</code> on a single relation or membership.</p>
 </li>
 </ul>
@@ -103,10 +131,36 @@
 </div>
 </div>
 </div>
+<div class="md-docstring" id="SymJ.FunctionClass">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.FunctionClass</code></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L80-L85" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">FunctionClass</code></pre>
+</div>
+<p>A class of functions, such as <a href="../../reference/assumptions/#SymJ.Smooth"><code class="md-code-inline">Smooth</code></a> or <a href="../../reference/assumptions/#SymJ.Continuous"><code class="md-code-inline">Continuous</code></a>, for facts <code class="md-code-inline">u ∈ C</code> about unknown functions. A class lies in the one above it (<code class="md-code-inline">super</code>): <code class="md-code-inline">Smooth ⊆ Continuous</code>.</p>
+</div>
+</div>
+<div class="md-docstring" id="SymJ.FunctionMembership">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.FunctionMembership</code></h4>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L117-L122" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">FunctionMembership</code></pre>
+</div>
+<p>The fact <code class="md-code-inline">u ∈ C</code> (or <code class="md-code-inline">u ∉ C</code>) for an unknown function <code class="md-code-inline">u</code> and a function class <code class="md-code-inline">C</code> (<a href="../../reference/assumptions/#SymJ.Smooth"><code class="md-code-inline">Smooth</code></a>, <a href="../../reference/assumptions/#SymJ.Continuous"><code class="md-code-inline">Continuous</code></a>).</p>
+</div>
+</div>
 <div class="md-docstring" id="SymJ.Membership">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Membership</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/core/assumptions.jl#L43-L47" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L43-L47" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -119,7 +173,7 @@
 <div class="md-docstring" id="SymJ.NumberSet">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.NumberSet</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/core/assumptions.jl#L19-L25" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L19-L25" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -132,7 +186,7 @@
 <div class="md-docstring" id="SymJ.assuming-Tuple{Any, Vararg{Any}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.assuming</code> — <span class="md-docstring-sig">Tuple{Any, Vararg{Any}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/core/assumptions.jl#L1478-L1502" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L1550-L1574" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -156,7 +210,7 @@ end</code></pre>
 <div class="md-docstring" id="SymJ.@assume-Tuple">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.@assume</code> — <span class="md-docstring-sig">Tuple</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/core/assumptions.jl#L1434-L1447" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L1506-L1519" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -175,7 +229,7 @@ assuming(@assume(x &gt;= 1)) do … end</code></pre>
 <div class="md-docstring" id="SymJ.@assuming-Tuple">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.@assuming</code> — <span class="md-docstring-sig">Tuple</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/core/assumptions.jl#L1518-L1536" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/assumptions.jl#L1590-L1608" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -199,7 +253,7 @@ end</code></pre>
 <div class="md-docstring" id="SymJ.Cases">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Cases</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/71ebf57af435d6e86cd65c04c4b0adeb9710e11f/src/core/cases.jl#L14-L31" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/c3af3d182667a10a1faabcd33596457cd294bd36/src/core/cases.jl#L14-L31" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -233,6 +287,6 @@ cs(a =&gt; 4)     # [2]</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=432e74bd"></script>
+  <script src="../../assets/materialdocs.js?v=77774612"></script>
 </body>
 </html>
