@@ -1,8 +1,8 @@
 # Computer algebra comparison
 
 SymJ (with GruntzLimit for limits and SymJIntegrate, which combines RischIntegrate and
-SymJOSR, for integrals) and Symbolics (SymbolicUtils terms, with GruntzLimit and
-RischIntegrate), against SymPy (through SymPyPythonCall), Giac (through Giac.jl) and RSSN
+SymJOSR, for integrals) and Symbolics (SymbolicUtils terms, with SymbolicLimits for limits
+and SymbolicIntegration for integrals), against SymPy (through SymPyPythonCall), Giac (through Giac.jl) and RSSN
 (a Rust CAS, through its Julia bindings), on the everyday tasks of a computer
 algebra system. The result is a page, `results/cas_comparison.html`, with a summary
 (counts and times) for each system, the same by area, and a grid of the problems of each
