@@ -58,6 +58,15 @@ A numeric value comes from `float`, `SymJ.N`, or `SymJ.evalf` (for more digits):
 SymJ.N(r[1])
 ```
 
+`SymJ.RootOf(p, x)`, without an index, is some root of `p`, not said which.
+`SymJ.allvalues` (as Maple's `allvalues`) lists all of them, in the order of the index,
+and gives the values of an expression in such a root:
+
+```@example tut
+v = SymJ.RootOf(x^2 - 2, x)
+SymJ.allvalues(v^2 + v)
+```
+
 (Above degree 16, or with symbolic coefficients, `solve` gives an error.)
 
 `SymJ.fsolve` finds the

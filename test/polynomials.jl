@@ -1107,6 +1107,28 @@ end
     let s3 = SymJ.RootOf(x^3 - 2, x, 1)
         @test expand(s3^4 * rs[1]^5) == 2 * s3 * rs[1] + 2 * s3
     end
+
+    # all values of some root: every root, in the order of the index
+    @test SymJ.allvalues(SymJ.RootOf(p5, x)) == rs
+    @test SymJ.allvalues(SymJ.RootOf(x^2 - 2, x)) == [-sqrt(Sym(2)), sqrt(Sym(2))]
+    @test SymJ.allvalues(SymJ.RootOf(x^2 - 2, x) + 1) == [1 - sqrt(Sym(2)), 1 + sqrt(Sym(2))]
+    @test SymJ.allvalues(x * SymJ.RootOf(p5, x)) == [x * r for r in rs]
+    @test SymJ.allvalues(SymJ.RootOf((x - 1)^2 * (x^3 - 2), x)) == [SymJ.RootOf((x - 1)^2 * (x^3 - 2), x, k) for k in 1:5]
+    @test SymJ.allvalues(SymJ.RootOf((x - 1)^2 * (x^3 - 2), x))[1:2] == [1, 1]   # a double root twice
+    @test SymJ.allvalues(x + 1) == [x + 1]                                     # no root: itself
+    @test SymJ.allvalues(rs[2]) == [rs[2]]                                     # a root by its index is one value
+    @test SymJ.allvalues(3) == [3]
+    # several roots: each combination, the first root changing slowest
+    let v2 = SymJ.RootOf(x^2 - 2, x), v3 = SymJ.RootOf(x^2 - 3, x)
+        s2, s3 = sqrt(Sym(2)), sqrt(Sym(3))
+        a, b = sort([v2, v3]; lt = SymJ._lt)
+        av = [SymJ.RootOf(SymJ.minimal_polynomial(a, x), x, k) for k in 1:2]
+        bv = [SymJ.RootOf(SymJ.minimal_polynomial(b, x), x, k) for k in 1:2]
+        @test SymJ.allvalues(v2 + v3) == [av[1] + bv[1], av[1] + bv[2], av[2] + bv[1], av[2] + bv[2]]
+        @test length(SymJ.allvalues(v2 * v3 + v2)) == 4
+        @test SymJ.allvalues(v2 + v2) == [-2s2, 2s2]                             # one root, twice
+    end
+    @test_throws ArgumentError SymJ.allvalues(SymJ.RootOf(x^3 + ra * x + 1, x))    # no order
 end
 
 @testset "factor over an extension of any degree (the coefficient domain)" begin
