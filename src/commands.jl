@@ -21,7 +21,7 @@ const _COMMANDS = (
     :isconstant, :coeff, :numer_denom, :lambdify_expr, :minimal_polynomial,
     :factor_squarefree, :squarefree_part, :nterms, :divexact, :estimate_expand_size,
     :with_time_limit, :TimeLimitExceeded, :time_remaining_before_limit, :appellf1, :repl_fast_completion,
-    :Poly, :ispolynomial, :coefficients, :degree, :RootOf,
+    :Poly, :ispolynomial, :coefficients, :degree, :RootOf, :allvalues,
     :resultant, :discriminant, :groebner, :reduced, :gens, :exponent_vectors, :divides,
     # integers and primes (Primes.jl's functions, with methods for Sym)
     :factorint, :isprime, :nextprime, :prevprime, :prime, :totient, :divisors,

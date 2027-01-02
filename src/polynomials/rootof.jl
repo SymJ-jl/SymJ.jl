@@ -167,6 +167,63 @@ function RootOf(p, x::Sym)
     _mkfn_node(:RootOf, Sym[reverse(c); ZERO])
 end
 
+"""
+    SymJ.allvalues(ex)
+
+The values of `ex` for each root of each `RootOf(p, x)` in it (some root, not said which),
+as a vector. For `RootOf(p, x)` itself, all the roots of `p`, in the order of
+`RootOf(p, x, k)` for `k = 1, 2, …`: the real ones first, in increasing order, then the
+others (see [`SymJ.RootOf`](@ref)); a multiple root is repeated. An expression with
+several such roots gives a value for each combination of their roots, the first root (in
+SymJ's order of expressions) changing slowest. An expression with none is its own one
+value. The polynomials must have rational coefficients. Not exported.
+
+The name is Maple's: its `allvalues` turns an expression with `RootOf`s into the list of
+its possible values in the same way, and `RootOf(p, x)` follows Maple's `RootOf`. (SymPy's
+nearest is `Poly.all_roots`, for a polynomial's roots alone.)
+
+```julia
+@syms x
+v = SymJ.RootOf(x^5 - x - 1, x)      # some root
+SymJ.allvalues(v)                    # [RootOf(_Z^5 - _Z - 1, 1), …, RootOf(_Z^5 - _Z - 1, 5)]
+SymJ.allvalues(SymJ.RootOf(x^2 - 2, x) + 1)    # [1 - sqrt(2), 1 + sqrt(2)]
+```
+"""
+function allvalues(ex)
+    e = Sym(ex)
+    found = Sym[]
+    _some_roots!(found, e)
+    isempty(found) && return Sym[e]
+    sort!(found; lt = _lt)
+    vals = [_rootof_all(r) for r in found]
+    out = Sym[]
+    # the first root changing slowest: the product over the roots in reverse
+    for combo in Iterators.product(reverse(vals)...)
+        vs = reverse(combo)
+        push!(out, replace(e, (found[i] => vs[i] for i in eachindex(found))...))
+    end
+    out
+end
+
+# the distinct RootOf(p, x) (no index) in e, pushed to found
+function _some_roots!(found::Vector{Sym}, e::Sym)
+    if _isrootof(e)
+        _rootof_index(e) == 0 && !any(f -> _eq(f, e), found) && push!(found, e)
+        return found
+    end
+    foreach(a -> _some_roots!(found, a), e.args)
+    found
+end
+
+# all the roots of the polynomial of the RootOf node r (no index), in RootOf's order
+function _rootof_all(r::Sym)
+    c = _rootof_coefs(r)
+    all(ci -> ci.kind == NUMBER && isexact(ci.num), c) ||
+        throw(ArgumentError("allvalues: $r has a polynomial without rational coefficients; its roots cannot be ordered"))
+    p = _rootof_poly(r, _ROOTVAR)
+    Sym[RootOf(p, _ROOTVAR, k) for k in 1:(length(c)-1)]
+end
+
 # the value: the arguments are the node's, numbers (the integers as integers)
 function _rootof_value(args...)
     k = Int(real(args[end]))
