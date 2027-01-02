@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solving — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=255845ec">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=4354fd94">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Solving — SymJ.jl">
   <meta property="og:title" content="Solving — SymJ.jl">
@@ -130,6 +130,17 @@ solve(p ~ 0, x)</code></pre>
 <pre><code class="language-julia">SymJ.N(r[1])</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">-1.1673039782614187</code></pre>
+</div>
+<p><code class="md-code-inline">SymJ.RootOf(p, x)</code>, without an index, is some root of <code class="md-code-inline">p</code>, not said which. <code class="md-code-inline">SymJ.allvalues</code> (as Maple&#39;s <code class="md-code-inline">allvalues</code>) lists all of them, in the order of the index, and gives the values of an expression in such a root:</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">v = SymJ.RootOf(x^2 - 2, x)
+SymJ.allvalues(v^2 + v)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left[  - \sqrt{2} + 2, \; \sqrt{2} + 2 \right]\]
+</div>
 </div>
 <p>(Above degree 16, or with symbolic coefficients, <code class="md-code-inline">solve</code> gives an error.)</p>
 <p><code class="md-code-inline">SymJ.fsolve</code> finds the roots numerically, the real ones by default (with <code class="md-code-inline">domain = ℂ</code> all of them):</p>
@@ -776,6 +787,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=255845ec"></script>
+  <script src="../../assets/materialdocs.js?v=4354fd94"></script>
 </body>
 </html>

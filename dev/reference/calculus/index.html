@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculus — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=b813f7b8">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=144154f6">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Calculus — SymJ.jl">
   <meta property="og:title" content="Calculus — SymJ.jl">
@@ -80,7 +80,7 @@
 <div class="md-docstring" id="SymJ.limit-Tuple{Any, Pair}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.limit</code> — <span class="md-docstring-sig">Tuple{Any, Pair}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/limit.jl#L213-L252" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/limit.jl#L213-L252" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -106,7 +106,7 @@ limit((u(c + h) - u(c)) / h, h =&gt; 0)         # Derivative(u(c), c), that is u
 <div class="md-docstring" id="SymJ.subs-Tuple{SymJ.Cases, Vararg{Pair}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.subs</code> — <span class="md-docstring-sig">Tuple{SymJ.Cases, Vararg{Pair}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/limit.jl#L638-L644" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/limit.jl#L638-L644" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -119,7 +119,7 @@ limit((u(c + h) - u(c)) / h, h =&gt; 0)         # Derivative(u(c), c), that is u
 <div class="md-docstring" id="Base.diff">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.diff</code> — <span class="md-docstring-sig">Union{Tuple{Sym, Sym}, Tuple{Sym, Sym, Integer}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/calculus.jl#L1-L26" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/calculus.jl#L1-L26" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -142,7 +142,7 @@ diff(sin(x * y), x, y)       # -x*y*sin(x*y) + cos(x*y)</code></pre>
 <div class="md-docstring" id="SymJ.Integral-Tuple{Any, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Integral</code> — <span class="md-docstring-sig">Tuple{Any, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/calculus.jl#L193-L208" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/calculus.jl#L193-L208" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -162,7 +162,7 @@ integrate(I)    # sqrt(π)/2</code></pre>
 <div class="md-docstring" id="SymJ.curl-Tuple{Union{Tuple, AbstractArray}, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.curl</code> — <span class="md-docstring-sig">Tuple{Union{Tuple, AbstractArray}, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/calculus.jl#L146-L159" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/calculus.jl#L146-L159" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -181,7 +181,7 @@ SymJ.curl([-y, x, 0], [x, y, z])        # [0, 0, 2]</code></pre>
 <div class="md-docstring" id="SymJ.divergence-Tuple{Union{Tuple, AbstractArray}, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.divergence</code> — <span class="md-docstring-sig">Tuple{Union{Tuple, AbstractArray}, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/calculus.jl#L125-L137" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/calculus.jl#L125-L137" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -200,7 +200,7 @@ SymJ.divergence([x^2, x * y, y * z], [x, y, z])      # 3x + y</code></pre>
 <div class="md-docstring" id="SymJ.gradient-Tuple{Any, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.gradient</code> — <span class="md-docstring-sig">Tuple{Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/calculus.jl#L57-L69" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/calculus.jl#L57-L69" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -219,7 +219,7 @@ SymJ.gradient(x^2 * y + sin(y), [x, y])      # [2x*y, x^2 + cos(y)]</code></pre>
 <div class="md-docstring" id="SymJ.hessian-Tuple{Any, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.hessian</code> — <span class="md-docstring-sig">Tuple{Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/calculus.jl#L97-L111" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/calculus.jl#L97-L111" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -238,7 +238,7 @@ SymJ.hessian(x^3 + x * y^2, [x, y])      # [6x 2y; 2y 2x]</code></pre>
 <div class="md-docstring" id="SymJ.jacobian-Tuple{Union{Tuple, AbstractArray}, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.jacobian</code> — <span class="md-docstring-sig">Tuple{Union{Tuple, AbstractArray}, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/calculus.jl#L76-L89" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/calculus.jl#L76-L89" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -257,7 +257,7 @@ SymJ.jacobian([r * cos(θ), r * sin(θ)], [r, θ])   # [cos(θ) -r*sin(θ); sin(
 <div class="md-docstring" id="SymJ.laplacian-Tuple{Any, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.laplacian</code> — <span class="md-docstring-sig">Tuple{Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/calculus.jl#L170-L183" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/calculus.jl#L170-L183" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -277,7 +277,7 @@ SymJ.laplacian(log(x^2 + y^2), [x, y])     # 0 after simplify</code></pre>
 <div class="md-docstring" id="SymJ.SymSeries">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.SymSeries</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/series.jl#L815-L824" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/series.jl#L815-L824" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -290,7 +290,7 @@ SymJ.laplacian(log(x^2 + y^2), [x, y])     # 0 after simplify</code></pre>
 <div class="md-docstring" id="SymJ.residue">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.residue</code> — <span class="md-docstring-sig">Union{Tuple{Any, Sym}, Tuple{Any, Sym, Any}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/series.jl#L1221-L1236" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/series.jl#L1221-L1236" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -310,7 +310,7 @@ SymJ.residue(1 / (x^2 + 1), x, im)                    # -im/2</code></pre>
 <div class="md-docstring" id="SymJ.series">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.series</code> — <span class="md-docstring-sig">Union{Tuple{Any, Sym}, Tuple{Any, Sym, Any}, Tuple{Any, Sym, Any, Real}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/series.jl#L836-L886" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/series.jl#L836-L886" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -340,7 +340,7 @@ series(1 / (1 + x^π), x, 0, 7) # 1 - x^π + x^(2π) + O(x^7)</code></pre>
 <div class="md-docstring" id="SymJ.Integrator">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Integrator</code></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/integrate.jl#L9-L38" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/integrate.jl#L9-L38" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -371,7 +371,7 @@ series(1 / (1 + x^π), x, 0, 7) # 1 - x^π + x^(2π) + O(x^7)</code></pre>
 <div class="md-docstring" id="SymJ.integrate-Tuple">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.integrate</code> — <span class="md-docstring-sig">Tuple</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/integrate.jl#L98-L132" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/integrate.jl#L98-L132" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -397,7 +397,7 @@ integrate(f)</code></pre>
 <div class="md-docstring" id="SymJ.register_integrator!-Tuple{SymJ.Integrator}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.register_integrator!</code> — <span class="md-docstring-sig">Tuple{SymJ.Integrator}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/integrate.jl#L56-L61" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/integrate.jl#L56-L61" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -410,7 +410,7 @@ integrate(f)</code></pre>
 <div class="md-docstring" id="SymJ.registered_integrator-Tuple{Symbol}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.registered_integrator</code> — <span class="md-docstring-sig">Tuple{Symbol}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/integrate.jl#L79-L84" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/integrate.jl#L79-L84" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -423,7 +423,7 @@ integrate(f)</code></pre>
 <div class="md-docstring" id="SymJ.inverse_laplace_transform-Tuple{Any, Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.inverse_laplace_transform</code> — <span class="md-docstring-sig">Tuple{Any, Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/laplace.jl#L282-L298" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/laplace.jl#L282-L298" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -442,7 +442,7 @@ SymJ.inverse_laplace_transform(exp(-2s) / s^2, s, t)         # (t - 2)*heaviside
 <div class="md-docstring" id="SymJ.laplace_transform-Tuple{Any, Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.laplace_transform</code> — <span class="md-docstring-sig">Tuple{Any, Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/5164c987b28ce9e5b2fa16d6df318c77820b3a49/src/calculus/laplace.jl#L14-L31" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/SymJ-jl/SymJ.jl/blob/e0347aa01ba779ccecd3b2a12a736a23fbbdb9df/src/calculus/laplace.jl#L14-L31" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -476,6 +476,6 @@ SymJ.laplace_transform(SymJ.heaviside(t - 1), t, s)   # exp(-s)/s</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=b813f7b8"></script>
+  <script src="../../assets/materialdocs.js?v=144154f6"></script>
 </body>
 </html>
